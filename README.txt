@@ -233,3 +233,9 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 0.24.2 – INGYENES FEJLESZTÉS ADMINNAK (2026-12-30)
 --------------------------------------------------
 - Admin módban az épületek, védművek, a kovácsolás, a műhely, a gyakorlás és minden kiképzés ingyenes: nem kell hozzá CSP, arany és alapanyag.
+
+0.25 – ÚJ HELYŐRSÉG (2026-12-31)
+--------------------------------
+- Új, tágasabb táborkép, új kórház, kovácsműhely és tervezősátor (Építőudvar), kisebb épületek.
+- A laktanya minden szintje egy újabb lakósátor, legfeljebb 12. A 6. szinttől második raktár, kórház és istálló is látszik.
+- A térképen a többi helyőrség kétféle új erőd, a saját tábor a sátras helyőrség képe.
