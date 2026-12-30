@@ -239,3 +239,8 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - Új, tágasabb táborkép, új kórház, kovácsműhely és tervezősátor (Építőudvar), kisebb épületek.
 - A laktanya minden szintje egy újabb lakósátor, legfeljebb 12. A 6. szinttől második raktár, kórház és istálló is látszik.
 - A térképen a többi helyőrség kétféle új erőd, a saját tábor a sátras helyőrség képe.
+
+0.25.1 – A TÁBOR RENDJE (2026-12-31)
+------------------------------------
+- A kovácsműhely, a parancsnoki sátor és az Építőudvar kisebb, és egy sorban áll a laktanya mellett. A gyakorlótér 25%-kal kisebb.
+- A raktár, a kórház és az istálló nem duplázódik: a helyük szabad a későbbi, kétszer ekkora képeknek.

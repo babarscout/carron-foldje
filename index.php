@@ -712,7 +712,7 @@ main{max-width:1500px;margin-left:190px;padding:18px}
 .hotspot{position:absolute;border:0;background:transparent;box-shadow:none;padding:0;line-height:1;transition:.16s}
 .hotspot img{display:block;pointer-events:none;width:100%;height:auto;filter:drop-shadow(0 3px 4px #0009)}
 .hotspot span{position:absolute;top:calc(100% - 6px);left:50%;transform:translateX(-50%);white-space:nowrap;font:bold 12px var(--sans);color:#3a2413;background:linear-gradient(#f8edd2,#dfc894);border:1px solid #7a5526;padding:4px 9px;border-radius:3px;box-shadow:0 2px 4px #0007}
-.hotspot.spot-command{z-index:2}.hotspot span small{display:block;margin-top:2px;font:11px/1.1 var(--sans);text-align:center;color:#7c2f1a}
+.hotspot.spot-command{z-index:2}.camp-wrap{container-type:inline-size}.hotspot span small{display:block;margin-top:2px;font:11px/1.1 var(--sans);text-align:center;color:#7c2f1a}
 .hotspot i{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#a63420;border:1px solid #f0c18c;color:#fff;font:bold 12px/18px var(--sans);text-align:center}
 .hotspot:hover,.hotspot:focus-visible{filter:drop-shadow(0 0 8px #ffe08a)!important;transform:scale(1.06);z-index:3}
 /* [ÉPÜLETEK POZÍCIÓJA – EZEKET A SZÁZALÉKOKAT MÓDOSÍTSD!]
@@ -996,6 +996,9 @@ nav button.locked{filter:saturate(.35) brightness(.8)}nav .nav-lock{margin-left:
  .map-toolbar .sub{margin-left:0;width:100%}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Keskeny táborképen a középső felirat egy sorral lejjebb kerül, hogy a három ne érjen össze. */
+@container (max-width:770px){.hotspot.spot-command span{top:calc(100% + 36px)}}
+@container (max-width:480px){.hotspot.spot-command span{top:calc(100% + 24px)}}
 </style></head><body>
 <!-- [IKONOK] Egységes rajzkészlet; a JavaScript az ic('név') segéddel illeszti be. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1095,9 +1098,8 @@ const stepButton=(job,cost,label,action,off=false,small=false)=>{const n=paidFor
 const nextCsp=()=>`Az új CSP ${timer(S.state.next_day_at)} múlva érkezik.`;
 
 // [HELYŐRSÉG KÉPERNYŐ] Az épületek helye a camp_ground.webp (1220×752) képpontjaiban: [balról, fentről, szélesség].
-const CAMP_SPOTS={barracks:[100,84,70],command:[640,84,190],build:[915,92,180],smithy:[560,288,185],store:[970,284,135],training:[100,436,290],hospital:[440,496,165],stable:[890,555,215]};
-/** A 6. szinttől ezekből egy második épület is áll a táborban. */
-const CAMP_SECOND={store:[815,284,135],hospital:[625,496,165],stable:[890,440,215]},CAMP_SECOND_LEVEL=6;
+const CAMP_SPOTS={barracks:[100,84,70],smithy:[596,92,145],command:[776,92,145],build:[956,95,145],store:[970,284,135],training:[100,490,218],hospital:[480,500,165],stable:[890,555,215]};
+// Szabadon hagyott hely a későbbi, kétszer ekkora képeknek: raktár [850,230,270], kórház [400,410,330], istálló [700,465,420].
 /** Lakósátrak: a laktanya minden szintje egy újabb sátor, két sorban, legfeljebb tizenkettő. */
 const CAMP_TENTS=[...Array(12)].map((_,i)=>[100+i%6*80,i<6?84:214,70]);
 const campAt=([x,y,w])=>`left:${(x/12.2).toFixed(2)}%;top:${(y/7.52).toFixed(2)}%;width:${(w/12.2).toFixed(2)}%`;
@@ -1105,7 +1107,7 @@ function camp(){
  const points=S.soldiers.reduce((a,s)=>a+ +s.unspent_points,0),built=+S.buildings.find(b=>b.building_key==='hospital')?.level>0,spots=[['command','Parancsnoki sátor','camp_command.webp',S.career.letter||S.career.offer?'!':+S.commander.unspent_points],['smithy','Kovácsműhely','smithy_workshop.webp',0],['barracks','Laktanya','camp_barracks.webp',points],['training','Gyakorlótér','camp_training.webp',S.recruit.status==='completed'?'!':0],['stable','Istálló','camp_stable.webp',0],['store','Raktár','camp_store.webp',used()>=+S.state.inventory_capacity?'!':0],['build','Építőudvar','planner_tent.webp',0],...(built?[['hospital','Kórház','hospital_tent.webp',S.wounded.length]]:[])];
  const lv=k=>+S.buildings.find(b=>b.building_key===k)?.level,level={command:+S.commander.level,barracks:lv('barracks'),training:lv('training'),stable:lv('stable'),store:lv('warehouse'),hospital:lv('hospital'),smithy:lv('smithy')},plot=id=>['stable','smithy'].includes(id)&&!level[id];
  const more=(at,p,img,name)=>`<button class="extra-tent" style="${campAt(at)}" onclick="go('${p}')" title="${name}" aria-label="${name} megnyitása"><img src="${asset(img)}" alt=""></button>`;
- const extraTents=CAMP_TENTS.slice(1,Math.max(1,level.barracks)).map(at=>more(at,'barracks','camp_barracks.webp','Laktanya')).join('')+spots.filter(([id])=>CAMP_SECOND[id]&&level[id]>=CAMP_SECOND_LEVEL).map(([id,label,img])=>more(CAMP_SECOND[id],id,img,label)).join('');
+ const extraTents=CAMP_TENTS.slice(1,Math.max(1,level.barracks)).map(at=>more(at,'barracks','camp_barracks.webp','Laktanya')).join('');
  const wage=S.soldiers.length*S.rules.wage,short=+S.state.gold<wage,away=S.soldiers.filter(s=>['campaign','map_expedition','forest_journey','aid'].includes(missionOf(s.id)?.mission_type)).length;
  view('A helyőrség',`<div class="camp-layout"><div class="camp-wrap"><img class="camp-bg" src="${asset('camp_ground.webp')}" alt="A tábor felülnézetből">${extraTents}${spots.map(([id,label,img,badge])=>`<button class="hotspot spot-${id} ${shut(PAGE_LOCK[id])?'closed':plot(id)?'unbuilt':''}" style="${campAt(CAMP_SPOTS[id])}" ${shut(PAGE_LOCK[id])?`data-lock="${PAGE_LOCK[id]}"`:''} onclick="go('${id==='build'?'buildings':id}')"><img src="${asset(img)}" alt="">${shut(PAGE_LOCK[id])?'<svg class="hot-lock" viewBox="0 0 24 24"><use href="#i-lock"/></svg>':''}<span>${label}${level[id]?`<small>${level[id]}. szint</small>`:plot(id)&&!shut(PAGE_LOCK[id])?'<small>építhető</small>':''}</span>${badge&&!shut(PAGE_LOCK[id])?`<i title="Teendő van itt">${badge}</i>`:''}</button>`).join('')}</div>
  <aside class="stack camp-side"><section class="panel"><h3>Helyzetjelentés</h3><div class="status-list">
@@ -1742,7 +1744,7 @@ const HEX=18,TERRAIN={plains:['Zöld mező','#6f8a4a'],forest:['Erdő','#2f5a38'
 const PLACE_KINDS={fort:['Helyőrség','garrison'],city:['Város','city'],capital:['A birodalom fővárosa','capital']},placeKind=c=>PLACE_KINDS[c?.kind]||PLACE_KINDS.fort,known=c=>+c?.discovered===1;
 // mapView.x, mapView.y: a kamera eltolása a helyőrségtől a talaj síkján.
 let mapView={zoom:2.1,x:0,y:0},mapSelected=null,mapHover=null,drawMap=()=>{},mapGround=()=>({x:0,y:0});
-const mapImage=f=>{const i=new Image();i.onload=()=>drawMap();i.src=asset(f);return i},campImage=mapImage('camp_home.webp');
+const mapImage=f=>{const i=new Image();i.onload=()=>drawMap();i.src=asset(f);return i},campImage=mapImage('camp_map.webp');
 // A többi helyőrség kétféle erőd; a hexa helye dönti el, melyik, így mindig ugyanaz marad.
 const FORTS=['fort_timber.webp','fort_stone.webp'],fortImages=FORTS.map(mapImage),fortKind=(q,r)=>Math.abs(Math.imul(+q,73856093)^Math.imul(+r,19349663))%7%2;
 // Hegyi bejáratok és kikötők képe a térképen.

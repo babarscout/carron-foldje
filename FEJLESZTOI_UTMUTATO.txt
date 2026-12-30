@@ -371,3 +371,8 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - index.php: CAMP_SPOTS, CAMP_SECOND, CAMP_SECOND_LEVEL és CAMP_TENTS adja a helyeket a camp_ground.webp (1220x752) képpontjaiban: [balról, fentről, szélesség]. A korábbi CSS .spot-... helyek megszűntek.
 - FORTS és fortKind: melyik helyőrség melyik erődképet kapja a térképen.
 - Ha egy képet lecserélsz, adj neki új fájlnevet, különben a böngésző a régit mutathatja.
+
+0.25.1 – HELY A NAGYOBB ÉPÜLETEKNEK
+-----------------------------------
+- A CAMP_SECOND megszűnt. A kétszer ekkora raktár, kórház és istálló javasolt helye a CAMP_SPOTS alatti megjegyzésben van.
+- A saját tábor térképi képe: camp_map.webp.
