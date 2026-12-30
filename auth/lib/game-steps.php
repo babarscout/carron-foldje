@@ -22,6 +22,7 @@ function game_step_paid(PDO $pdo, string $job): int
 function game_pay_step(PDO $pdo, string $job, int $cost): bool
 {
     $paid = game_step_paid($pdo, $job);
+    if (game_free_work()) $cost = 0;
     if ($paid < $cost) {
         game_spend($pdo, 'csp', 1, 'Elfogyott a CSP. A munka megmarad, holnap folytathatod.');
         $paid++;
@@ -37,7 +38,7 @@ function game_pay_step(PDO $pdo, string $job, int $cost): bool
 /** Az alapanyag a munka első gombnyomásakor fogy el. @param array<string,int> $items tárgy => darab */
 function game_take_materials(PDO $pdo, string $job, array $items): void
 {
-    if (game_step_paid($pdo, $job) > 0) return;
+    if (game_free_work() || game_step_paid($pdo, $job) > 0) return;
     foreach ($items as $slug => $n) {
         if ($n < 1) continue;
         $q = $pdo->prepare('UPDATE items SET qty=qty-? WHERE slug=? AND qty>=?');
@@ -47,6 +48,13 @@ function game_take_materials(PDO $pdo, string $job, array $items): void
         $name->execute([$slug]);
         throw new RuntimeException('Nincs elég alapanyag: ' . $n . ' ' . mb_strtolower((string) $name->fetchColumn()) . ' kell.');
     }
+}
+
+/** Admin módban a fejlesztések ingyenesek és azonnal elkészülnek. Az index.php kapcsolja be egy-egy műveletre (FREE_ACTIONS). */
+function game_free_work(?bool $on = null): bool
+{
+    static $free = false;
+    return $free = $on ?? $free;
 }
 
 // ---------------------------------------------------------------- Alaphelyzet

@@ -99,6 +99,7 @@ function game_state_int(PDO $pdo, string $key, int $default = 0): int
 /** Levonás egyetlen utasítással, így két egyszerre érkező kérés sem költheti el kétszer ugyanazt. */
 function game_spend(PDO $pdo, string $key, int $amount, string $error): void
 {
+    if (game_free_work()) return;
     $q = $pdo->prepare('UPDATE game_state SET v=CAST(v AS INTEGER)-? WHERE k=? AND CAST(v AS INTEGER)>=?');
     $q->execute([$amount, $key, $amount]);
     if ($q->rowCount() !== 1) throw new RuntimeException($error);

@@ -229,3 +229,7 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 0.24.1 – JÁTÉKBELI ABLAKOK (2026-12-30)
 ---------------------------------------
 - A megerősítő kérdések (hazatérés, hazahívás, váltság, eladás, lemondás, törlés, adminjog) játékbeli ablakban jelennek meg, nem a böngészőében.
+
+0.24.2 – INGYENES FEJLESZTÉS ADMINNAK (2026-12-30)
+--------------------------------------------------
+- Admin módban az épületek, védművek, a kovácsolás, a műhely, a gyakorlás és minden kiképzés ingyenes: nem kell hozzá CSP, arany és alapanyag.

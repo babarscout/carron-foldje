@@ -361,3 +361,7 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 0.24.1 – MEGERŐSÍTÉS
 --------------------
 - index.php: ask(cím, szöveg, gomb, művelet, veszélyes). A böngésző confirm() és alert() ablakát ne használd a játékban.
+
+0.24.2 – INGYENES MŰVELETEK
+---------------------------
+- index.php: FREE_ACTIONS (szerver) és freeJob (felület) sorolja fel, mi ingyenes admin módban. A kapcsoló: game_free_work a game-steps.php-ban.
