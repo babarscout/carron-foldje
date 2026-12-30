@@ -244,3 +244,7 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 ------------------------------------
 - A kovácsműhely, a parancsnoki sátor és az Építőudvar kisebb, és egy sorban áll a laktanya mellett. A gyakorlótér 25%-kal kisebb.
 - A raktár, a kórház és az istálló nem duplázódik: a helyük szabad a későbbi, kétszer ekkora képeknek.
+
+0.25.2 – FOKOZATVÁLASZTÓ (2026-12-31)
+-------------------------------------
+- Felszereléskor a kard, a sisak és a pajzs egy-egy sor, az összes elérhető darabbal. Rákattintva választható ki a fokozat, mindegyiknél látszik a darabszám és a bónusz.

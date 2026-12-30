@@ -376,3 +376,7 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 -----------------------------------
 - A CAMP_SECOND megszűnt. A kétszer ekkora raktár, kórház és istálló javasolt helye a CAMP_SPOTS alatti megjegyzésben van.
 - A saját tábor térképi képe: camp_map.webp.
+
+0.25.2 – FOKOZATVÁLASZTÓ
+------------------------
+- index.php: gearBase a GAME_FORGE lánca (from) alapján keresi meg az alaptárgyat, az openGear(id, pick) ez alapján csoportosít. Új kovácsolható tárgynál nincs vele teendő.
