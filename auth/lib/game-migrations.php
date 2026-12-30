@@ -127,6 +127,10 @@ function player_game_upgrade(string $gameKey): bool
         }
         if ($version === 19) {
             player_game_migrate_v19_to_v20($db);
+            $version = 20;
+        }
+        if ($version === 20) {
+            player_game_migrate_v20_to_v21($db);
         }
         $record = null;
 

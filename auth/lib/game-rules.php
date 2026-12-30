@@ -37,12 +37,12 @@ const GAME_COMMANDER_XP = ['battle' => 1, 'quest' => 3, 'campaign_day' => 2, 'ex
 /** Minden, a hadjárattal tartó ló ennyivel növeli az aranyat. */
 const GAME_CAMPAIGN_HORSE_BONUS = 0.10;
 
-/** Kereskedő: tárgyazonosító => [vételár, eladási ár] aranyban. 0 = nem adható el. */
+/** Kereskedő: tárgyazonosító => [vételár, eladási ár] aranyban. 0 = nem vehető meg, illetve nem adható el. A tőr, a csatabárd, a láncing, a sisak és a pajzs csak tervrajzból készül. */
 const GAME_PRICES = [
-    'short_sword' => [15, 4], 'dagger' => [8, 2], 'battle_axe' => [30, 10],
-    'leather' => [12, 3], 'chainmail' => [40, 13], 'boots' => [6, 2],
+    'short_sword' => [15, 4], 'dagger' => [0, 2], 'battle_axe' => [0, 10],
+    'leather' => [12, 3], 'chainmail' => [0, 13], 'boots' => [6, 2],
     'log' => [3, 1], 'brushwood' => [1, 0], 'rope' => [4, 1], 'backpack' => [6, 2],
-    'helmet' => [14, 4], 'shield' => [12, 3], 'ring' => [60, 18],
+    'helmet' => [0, 4], 'shield' => [0, 3], 'ring' => [60, 18],
     'wheel' => [9, 3], 'cart' => [34, 10], 'iron_ore' => [6, 2], 'coal' => [3, 1],
 ];
 /** Ezt a fegyvert lövész is viselheti; minden más fegyver csak közelharci katonáé. */
@@ -64,7 +64,7 @@ const GAME_STAT_MAX = 100;
 const GAME_ATTACK = ['main' => 1.0, 'other' => 0.1, 'mind' => 0.2];
 
 /** Épületfejlesztés szintenkénti költsége. */
-const GAME_BUILDING_COSTS = ['barracks' => ['log' => 5, 'csp' => 5], 'training' => ['log' => 4, 'csp' => 5], 'warehouse' => ['log' => 3, 'csp' => 4], 'stable' => ['log' => 4, 'csp' => 5], 'smithy' => ['log' => 4, 'csp' => 5], 'hospital' => ['log' => 2, 'csp' => 3]];
+const GAME_BUILDING_COSTS = ['barracks' => ['log' => 5, 'csp' => 5], 'training' => ['log' => 4, 'csp' => 5], 'warehouse' => ['log' => 3, 'csp' => 4], 'stable' => ['log' => 4, 'csp' => 5], 'smithy' => ['log' => 3, 'csp' => 4], 'hospital' => ['log' => 2, 'csp' => 3]];
 
 const GAME_ENVOY_CSP = 2;
 const GAME_CSP_PER_DAY = 30;
@@ -213,10 +213,15 @@ function game_item_bonuses(PDO $pdo): array
     $byName = [];
     foreach ($pdo->query('SELECT name,primary_code,strength,defense,speed FROM developer_items ORDER BY id')->fetchAll(PDO::FETCH_ASSOC) as $row) $byName[$row['name']] = $row;
     $result = [];
-    foreach ($pdo->query('SELECT id,name,category FROM items')->fetchAll(PDO::FETCH_ASSOC) as $item) {
-        $dev = $byName[$item['name']] ?? null;
+    $items = $pdo->query('SELECT id,slug,name,category FROM items')->fetchAll(PDO::FETCH_ASSOC);
+    $names = array_column($items, 'name', 'slug');
+    foreach ($items as $item) {
+        // A színes és +1…+5 változat az alapdarab adatlapjából és a szabályok ráadásából áll össze.
+        $g = game_gear($item['slug']);
+        $gain = game_gear_gain($g['base'], $g['color'], $g['plus']);
+        $dev = $byName[$names[$g['base']] ?? $item['name']] ?? null;
         $result[(int) $item['id']] = [
-            'strength' => (int) ($dev['strength'] ?? 0), 'defense' => (int) ($dev['defense'] ?? 0), 'speed' => (int) ($dev['speed'] ?? 0),
+            'strength' => (int) ($dev['strength'] ?? 0) + $gain[0], 'defense' => (int) ($dev['defense'] ?? 0) + $gain[1], 'speed' => (int) ($dev['speed'] ?? 0) + $gain[2],
             'type' => (string) ($dev['primary_code'] ?? (['weapon' => 'fegyver', 'armor' => 'vért', 'boots' => 'cipő'][$item['category']] ?? 'tárgy')),
         ];
     }
@@ -391,7 +396,7 @@ function game_rules_for_client(): array
         'find' => GAME_FIND_CHANCE, 'clashRounds' => GAME_CLASH_ROUNDS, 'clashAgain' => GAME_CLASH_AGAIN_CSP,
         'provinces' => GAME_PROVINCES, 'provinceDefault' => GAME_PROVINCE_DEFAULT, 'maxService' => GAME_CAMPAIGN_MAX_SERVICE,
         'retireAge' => GAME_RETIRE_AGE, 'recruitAge' => GAME_RECRUIT_AGE, 'veteransPerCrate' => GAME_VETERANS_PER_CRATE, 'seasons' => GAME_SEASONS, 'traits' => GAME_TRAITS, 'medals' => GAME_MEDALS, 'medalAttack' => GAME_MEDAL_ATTACK, 'friendAttack' => GAME_FRIEND_ATTACK, 'scars' => GAME_SCARS,
-        'attack' => GAME_ATTACK, 'forge' => GAME_FORGE, 'works' => GAME_WORKS, 'winterFire' => GAME_WINTER_FIRE, 'hospitalBeds' => GAME_HOSPITAL_BEDS, 'doctorLevels' => GAME_DOCTOR_LEVELS, 'herbs' => GAME_HERBS, 'grooms' => GAME_GROOMS,
+        'attack' => GAME_ATTACK, 'smith' => game_smith_rules(), 'works' => GAME_WORKS, 'winterFire' => GAME_WINTER_FIRE, 'hospitalBeds' => GAME_HOSPITAL_BEDS, 'doctorLevels' => GAME_DOCTOR_LEVELS, 'herbs' => GAME_HERBS, 'grooms' => GAME_GROOMS,
         'merchant' => GAME_MERCHANT, 'palisade' => GAME_PALISADE, 'tactics' => GAME_TACTICS, 'virtues' => GAME_COMMANDER_VIRTUES, 'treaties' => GAME_TREATIES, 'treatyCsp' => GAME_TREATY_CSP, 'passageRange' => GAME_PASSAGE_RANGE, 'aidDays' => GAME_AID_DAYS, 'requests' => GAME_REQUESTS,
         'ranks' => GAME_RANKS, 'promotionCsp' => GAME_PROMOTION_CSP, 'patrons' => GAME_PATRONS, 'patronChange' => GAME_PATRON_CHANGE, 'fame' => GAME_FAME,
         'drills' => GAME_DRILLS, 'statMax' => GAME_STAT_MAX, 'buildings' => GAME_BUILDING_COSTS,

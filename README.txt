@@ -248,3 +248,12 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 0.25.2 – FOKOZATVÁLASZTÓ (2026-12-31)
 -------------------------------------
 - Felszereléskor a kard, a sisak és a pajzs egy-egy sor, az összes elérhető darabbal. Rákattintva választható ki a fokozat, mindegyiknél látszik a darabszám és a bónusz.
+
+0.26 – KOVÁCSMŰHELY: SZÍN, SZINT, TERVRAJZOK (2026-12-31)
+---------------------------------------------------------
+- Nyolc tárgynak van sárga, zöld, kék, lila és piros fényű változata: rövid kard, tőr, csatabárd, bőr felszerelés, láncing, sisak, pajzs, cipő.
+- Két külön fejlesztési út: a szín és a szint (+1-től +5-ig). Színváltáskor a szint megmarad. A legerősebb a piros +5.
+- A műhely tízszintű, a szintek váltakoznak: 1. sárga, 2. +1, 3. zöld, 4. +2, 5. kék, 6. +3, 7. lila, 8. +4, 9. piros, 10. +5. A régi műhelyek átszámolódtak.
+- A színekhez és az új tárgyakhoz tervrajz kell, lapokból áll össze. Források: a vándorkereskedő hírei, az utakon elejtett levelek és a városok mesterei (jó kapcsolat és 3 CSP).
+- Tőr, pajzs, sisak, csatabárd és láncing nem vehető meg, csak a műhelyben készül. A rövid kard, a bőr felszerelés és a cipő a piacon is kapható.
+- Vasérc és faszén az ösvények végén: rövid 10%, közepes 25%, hosszú 50%. A többi lelet főleg ellátmány.

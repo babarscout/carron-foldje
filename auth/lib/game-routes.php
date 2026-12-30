@@ -36,9 +36,13 @@ const GAME_ROUTE_NAMES = [
 /** Különleges lelet az ösvény végén, hosszúság szerint. */
 const GAME_ROUTE_PRIZES = [
     'short' => ['rope', 'supplies', 'log'],
-    'mid' => ['backpack', 'boots', 'dagger', 'leather'],
-    'long' => ['helmet', 'shield', 'ring', 'battle_axe', 'chainmail'],
+    'mid' => ['supplies', 'backpack', 'supplies', 'boots'],
+    'long' => ['supplies', 'leather', 'supplies', 'backpack', 'ring'],
 ];
+/** Ha a lelet ellátmány, hosszabb ösvényen több láda van belőle. */
+const GAME_ROUTE_SUPPLIES = ['short' => 1, 'mid' => 2, 'long' => 3];
+/** Kovácsalapanyag az ösvény végén, a lelettől függetlenül: esély (%), darab. A hosszú ösvényen vasérc és faszén is jár, a többin az egyik. */
+const GAME_ROUTE_ORES = ['short' => ['chance' => 10, 'qty' => [1, 2]], 'mid' => ['chance' => 25, 'qty' => [1, 2]], 'long' => ['chance' => 50, 'qty' => [1, 2]]];
 
 function game_route_place(array $hex): ?string
 {
@@ -61,7 +65,7 @@ function game_hex_routes(int $q, int $r, string $place, int $homeDistance): arra
         $prizes = GAME_ROUTE_PRIZES[$k];
         $rule = GAME_ROUTES[$k];
         if ($place === 'mountain') $rule['gold'] = array_map(static fn (int $n): int => $n + 2, $rule['gold']);
-        $list[$k] = ['kind' => $k, 'q' => $q, 'r' => $r, 'place' => $place, 'name' => $name, 'animal' => $animal, 'text' => $text, 'item' => $prizes[$dice($k . 'prize') % count($prizes)]] + $rule;
+        $list[$k] = ['kind' => $k, 'q' => $q, 'r' => $r, 'place' => $place, 'name' => $name, 'animal' => $animal, 'text' => $text, 'item' => $item = $prizes[$dice($k . 'prize') % count($prizes)], 'item_qty' => $item === 'supplies' ? GAME_ROUTE_SUPPLIES[$k] : 1] + $rule;
     }
     return $list;
 }
@@ -130,7 +134,23 @@ function game_route_reward(PDO $pdo): array
         $q = $pdo->prepare('SELECT name,image FROM items WHERE slug=?');
         $q->execute([$x['item']]);
         $found = $q->fetch(PDO::FETCH_ASSOC) ?: null;
-        if ($found) $lost = !game_store_item($pdo, $x['item'], 1);
+        if ($found) {
+            $got = game_store_item($pdo, $x['item'], $x['item_qty'] ?? 1);
+            $lost = !$got;
+            $found['qty'] = $got ?: 1;
+        }
+    }
+    // Vasérc és faszén a kovácsműhelybe.
+    $ores = [];
+    $ore = GAME_ROUTE_ORES[$x['kind']];
+    if (!$evaded && random_int(1, 100) <= $ore['chance']) {
+        $slugs = ['iron_ore', 'coal'];
+        foreach ($x['kind'] === 'long' ? $slugs : [$slugs[random_int(0, 1)]] as $slug) {
+            $q = $pdo->prepare('SELECT name,image FROM items WHERE slug=?');
+            $q->execute([$slug]);
+            $qty = random_int(...$ore['qty']);
+            $ores[] = $q->fetch(PDO::FETCH_ASSOC) + ['got' => $got = game_store_item($pdo, $slug, $qty), 'lost' => $qty - $got];
+        }
     }
     foreach (['stat_trips'] + ($x['kind'] === 'long' ? [1 => 'stat_long'] : []) as $k) game_set_state($pdo, $k, (string) (game_state_int($pdo, $k) + 1));
     if ($x['q'] !== null) {
@@ -142,6 +162,6 @@ function game_route_reward(PDO $pdo): array
     $mountain = $pdo->query('SELECT place FROM journey WHERE id=1')->fetchColumn() === 'mountain';
     if ($x['kind'] === 'long' && !$evaded) game_relic_roll($pdo, $mountain ? 'mountain' : 'forest', GAME_RELIC_CHANCE['long'], 'Veszélyes ösvény: ' . $x['name'], game_simulated_time($pdo));
     game_finish_journey($pdo);
-    game_log_event($pdo, game_simulated_time($pdo), 'home', 'Végigjárt ösvény: ' . $x['name'] . '. +' . $gold . ' arany' . ($found && !$lost ? ', +1 ' . mb_strtolower($found['name']) : '') . '.');
-    return ['message' => '', 'reward' => ['name' => $x['name'], 'gold' => $gold, 'xp' => $x['xp'], 'lead' => $x['lead'], 'item' => $found, 'lost' => $lost, 'evaded' => $evaded, 'leveled' => $up]];
+    game_log_event($pdo, game_simulated_time($pdo), 'home', 'Végigjárt ösvény: ' . $x['name'] . '. +' . $gold . ' arany' . ($found && !$lost ? ', +' . $found['qty'] . ' ' . mb_strtolower($found['name']) : '') . implode('', array_map(static fn (array $o): string => $o['got'] ? ', +' . $o['got'] . ' ' . mb_strtolower($o['name']) : '', $ores)) . '.');
+    return ['message' => '', 'reward' => ['name' => $x['name'], 'gold' => $gold, 'xp' => $x['xp'], 'lead' => $x['lead'], 'item' => $found, 'lost' => $lost, 'ores' => $ores, 'evaded' => $evaded, 'leveled' => $up]];
 }

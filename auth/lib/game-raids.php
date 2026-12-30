@@ -232,7 +232,7 @@ function game_process_raids(PDO $pdo, string $now): void
         game_add_gold($pdo, $gold);
         $lines[] = '+' . $gold . ' arany zsákmány';
         if (!$demo && random_int(1, 100) <= 35) {
-            $slug = ['battle_axe', 'dagger', 'leather', 'iron_ore'][random_int(0, 3)];
+            $slug = ['iron_ore', 'coal', 'leather', 'iron_ore'][random_int(0, 3)];
             if (game_store_item($pdo, $slug, 1)) $lines[] = '+1 ' . mb_strtolower((string) $pdo->query("SELECT name FROM items WHERE slug='$slug'")->fetchColumn());
         }
         $gain = $demo ? 0 : game_add_prestige($pdo, 'raid');

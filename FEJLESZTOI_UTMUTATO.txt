@@ -380,3 +380,13 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 0.25.2 – FOKOZATVÁLASZTÓ
 ------------------------
 - index.php: gearBase a GAME_FORGE lánca (from) alapján keresi meg az alaptárgyat, az openGear(id, pick) ez alapján csoportosít. Új kovácsolható tárgynál nincs vele teendő.
+
+0.26 – KOVÁCSMŰHELY: SZÍN, SZINT, TERVRAJZOK
+--------------------------------------------
+- game-forge.php: a GAME_FORGE helyett GAME_SMITH_BASES, _COLORS, _PLUS, _GAIN, _MAIN, _NEW és GAME_PLANS, GAME_PLAN_SOURCES. Itt állíthatók az árak, a szükséges műhelyszintek, a bónuszok és a tervlapok száma.
+- Tárgyazonosító: alap[_szín][_pSZINT], például short_sword_green_p3. A változat csak akkor kerül az items táblába, amikor először elkészül (game_gear_ensure). A bónusza az alaptárgy adatlapjából és a ráadásból jön össze, saját adatlapja nincs.
+- Új fegyver (például lándzsa): alaptárgy az items és a developer_items táblába, egy sor a GAME_SMITH_BASES, a GAME_SMITH_NEW, a GAME_PLANS és a GAME_PRICES táblába, valamint öt kép: gear_<alap>_<szín>.webp.
+- game-routes.php: GAME_ROUTE_ORES (érc és szén esélye), GAME_ROUTE_SUPPLIES. A GAME_PRICES 0 vételára: a piacon nem árulják.
+- Új műveletek: forge_new, plan_copy; a forge új mezője: line (color vagy plus). Adatbázis-verzió: 21. Állapotkulcsok: plans, plans_rest.
+- Admin módban a tervrajz nem akadály, a műhely szintje igen.
+- index.php: smithy (smithUpgrade, smithNew, smithPlans), forgeCard, forgeWork, gearInfo, cityPlanBox.

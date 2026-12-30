@@ -56,7 +56,7 @@ const GAME_DIG_FINDS = [
     [30, 'gold', 3, 7, 'Egy agyagfazék kerül elő, benne pénzérmék. Valaki sietve rejtette el.'],
     [20, 'rope', 1, 2, 'Olajos vászonba csavart kötelek. Csempészek rejtekhelye lehetett.'],
     [20, 'supplies', 1, 2, 'Lepecsételt láda, benne gabona és szárított hús. Még jó mind.'],
-    [15, 'dagger', 1, 1, 'Bőrbe tekert tőr fekszik a gödör alján, alig rozsdás.'],
+    [15, 'coal', 1, 3, 'Egy régi szénégető gödör. Az alján még jó néhány darab faszén maradt.'],
     [15, 'backpack', 1, 1, 'Egy jó állapotú hátizsák, benne csak egy fél pár harisnya.'],
 ];
 const GAME_DIG_EMPTY = [
@@ -142,7 +142,7 @@ function game_journey_letter(PDO $pdo): array
         }
     }
     $day = game_state_int($pdo, 'day_counter');
-    $n ??= game_fresh_news($pdo, $day);
+    $n ??= game_plan_news($pdo, GAME_PLAN_SOURCES['letter'], 'egy futár elejtett levele') ?? game_fresh_news($pdo, $day);
     $pdo->prepare('INSERT INTO news_heard(day,kind,title,text,q,r,source) VALUES(?,?,?,?,?,?,?)')->execute([$day, $n['kind'], $n['title'], $n['text'], $n['q'] ?? null, $n['r'] ?? null, 'Egy futár elejtett levele']);
     return game_journey_note($pdo, 'letter', 'Egy futár elejtett levele', '{név} összehajtott viasztáblát talál az út szélén. Egy futár ejthette el. Ez áll benne:', '', ['news' => ['title' => $n['title'], 'text' => $n['text'], 'q' => $n['q'] ?? null, 'r' => $n['r'] ?? null]]);
 }

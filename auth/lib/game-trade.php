@@ -22,7 +22,8 @@ function game_merchant(PDO $pdo): array
 function game_prices(PDO $pdo): array
 {
     $off = game_building_level($pdo, 'warehouse') >= 3 ? 0.9 : 1.0;
-    $scale = static fn (array $p): array => [max($p[1], (int) ceil(round($p[0] * $off, 2))), $p[1]];
+    // A 0 vételár azt jelenti, hogy a tárgyat a piacon nem árulják, csak megveszik.
+    $scale = static fn (array $p): array => [$p[0] ? max($p[1], (int) ceil(round($p[0] * $off, 2))) : 0, $p[1]];
     if ($pdo->query('SELECT status FROM merchant WHERE id=1')->fetchColumn() !== 'here') return array_map($scale, GAME_PRICES);
     $buy = $pdo->query("SELECT 1 FROM treaties WHERE kind='trade' LIMIT 1")->fetchColumn() ? GAME_MERCHANT['treaty_buy'] : GAME_MERCHANT['buy'];
     return array_map($scale, array_map(static fn (array $p): array => [(int) ceil(round($p[0] * $buy, 2)), (int) round($p[1] * GAME_MERCHANT['sell'])], GAME_PRICES) + GAME_MERCHANT_GOODS);
@@ -88,6 +89,11 @@ function game_hear_merchant(PDO $pdo, int $day): array
         }
         $n ??= game_fresh_news($pdo, $day);
         $save->execute([$day, $n['kind'], $n['title'], $n['text'], $n['q'] ?? null, $n['r'] ?? null, $m['name'] . ($m['city'] ? ', ' . $m['city'] : '')]);
+        $told[] = $n;
+    }
+    // A rendes hírei után néha egy tervrajz lapját is hozza a kovácsnak.
+    if ($n = game_plan_news($pdo, GAME_PLAN_SOURCES['merchant'], $m['name'] . ', a kereskedő')) {
+        $save->execute([$day, $n['kind'], $n['title'], $n['text'], null, null, $m['name'] . ($m['city'] ? ', ' . $m['city'] : '')]);
         $told[] = $n;
     }
     $pdo->prepare('UPDATE merchant SET news_told=1,heard=heard+? WHERE id=1')->execute([$count]);

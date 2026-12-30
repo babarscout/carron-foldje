@@ -26,7 +26,7 @@ require_once __DIR__ . '/game-relics.php';
 require_once __DIR__ . '/game-offers.php';
 require_once __DIR__ . '/game-forge.php';
 
-const PLAYER_GAME_SCHEMA_VERSION = 20;
+const PLAYER_GAME_SCHEMA_VERSION = 21;
 
 function player_game_directory(): string
 {
@@ -155,6 +155,8 @@ function player_game_seed(PDO $pdo): void
     player_game_v16_content($pdo);
     game_commander_items($pdo);
     player_game_v20_content($pdo);
+    game_set_state($pdo, 'plans', '{}');
+    game_set_state($pdo, 'plans_rest', '');
     // Az istállót a játékos építi fel; akkor érkezik bele az első két ló.
     $pdo->exec("UPDATE game_buildings SET level=0 WHERE building_key='stable'");
     game_set_state($pdo, 'unlocked', '[]');
