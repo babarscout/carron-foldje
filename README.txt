@@ -208,3 +208,20 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 -----------------------------------------
 - A Fejlesztői fülön a tulajdonos látja a regisztrált játékosokat, és adminjogot adhat vagy visszavehet.
 - Más admin nem láthatja a listát, és jogot sem oszthat.
+
+0.24 – KOVÁCSMŰHELY, DIPLOMÁCIAI TÁBLA, TÉL (2026-12-30)
+--------------------------------------------------------
+- A Küldetések saját oldalt kaptak a bal oldali menüben.
+- Kovácsműhely (parancsnok 3. szint): a rövid kard sárga, zöld, kék, lila és piros fényűvé fejleszthető, vasérccel, faszénnel, arannyal és CSP-vel.
+  A sisak és a pajzs három lépcsős. A piacon csak a legegyszerűbb darab kapható. Sisakot minden katona viselhet, pajzsot csak a közelharcosok.
+- Diplomácia: a települések a laktanya seregtáblájához hasonló sorokban állnak, viszony vagy provincia szerint. Kattintásra alul nyílik az adatlapjuk.
+- Hadjáratok: Germania Superior és Hispania nyitott, nyolc másik provincia lakattal látszik a térképen. Egyszerre egy hadjárat folyhat.
+- Eques: a képzéséhez szabad ló kell az istállóból. A ló az övé marad, és továbbra is foglalja a helyét.
+- Lovászok: a Gyakorlótéren képezhetők. Nélkülük 2 ló fér el, beosztott lovászonként öttel több. A seregben tovább szolgálnak.
+- Védelem: őrtornyok, árok, szöges fák. A katapult külön oszlopban áll; a későbbi ostromokhoz kell, most még nincs hatása.
+- A lövészek támadását az ügyesség, a közelharcosokét az erő adja.
+- Lakomák és házassági ajánlatok a 10., 20., 30. nap körül jönnek; nagyobb hírnévvel jobbak.
+- Kórház: 12 szint (ágyak, négy orvosi hely, műszerek, kert, fürdő). A régi szintek átszámítva: 1-ből 3, 2-ből 7, 3-ból 10.
+- A Helyőrség bárhány főből állhat, de az emberei nem küldhetők el sehová; mindannyian megkapják az őrség előnyét.
+- Két vezető nem kerülhet egy alakulatba. Akinek emiatt eltűnt a beosztása, másik alakulatot kapott.
+- A játék október 1-jén kezdődik. Télen minden zsoldnapon 3 katonánként egy rőzse kell a tűzhöz, különben csökken a morál.

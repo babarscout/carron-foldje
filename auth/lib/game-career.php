@@ -66,9 +66,11 @@ function game_career_day(PDO $pdo, int $day, string $now): void
     game_log_event($pdo, $now, 'quest', (isset(GAME_FAMILY_LETTERS[$key]) ? 'Levél otthonról: ' : 'Levél Rómából: ') . game_letter($pdo, $key)[0] . '. A Parancsnoki sátorban válaszolhatsz.');
 }
 
-function game_answer_letter(PDO $pdo, int $choice): string
+/** Válasz egy levélre, vagy ha $offer igaz, a házassági ajánlatra, meghívásra. */
+function game_answer_letter(PDO $pdo, int $choice, bool $offer = false): string
 {
-    $key = (string) $pdo->query("SELECT v FROM game_state WHERE k='career_letter'")->fetchColumn();
+    $from = $offer ? 'career_offer' : 'career_letter';
+    $key = (string) $pdo->query("SELECT v FROM game_state WHERE k='$from'")->fetchColumn();
     $answer = game_letter($pdo, $key)[2][$choice] ?? throw new RuntimeException('Erre a levélre már válaszoltál.');
     foreach ($answer[1] as $what => $n) {
         if ($what === 'gold' || $what === 'csp') { game_spend($pdo, $what, $n, $what === 'gold' ? 'Nincs elég aranyad: ' . $n . ' kell.' : 'Nincs elég CSP: ' . $n . ' kell.'); continue; }
@@ -85,8 +87,8 @@ function game_answer_letter(PDO $pdo, int $choice): string
         $got[] = '+' . $n . ' ' . ['fame' => 'hírnév', 'gold' => 'arany', 'xp' => 'parancsnoki XP', 'morale' => 'morál'][$what];
     }
     game_letter_effects($pdo, $key, $answer);
-    game_set_state($pdo, 'career_letter', '');
-    game_set_state($pdo, 'next_letter_day', (string) (game_state_int($pdo, 'day_counter') + GAME_LETTER_EVERY));
+    game_set_state($pdo, $from, '');
+    if (!$offer) game_set_state($pdo, 'next_letter_day', (string) (game_state_int($pdo, 'day_counter') + GAME_LETTER_EVERY));
     return 'A válaszodat elvitte a futár.' . ($got ? ' ' . implode(', ', $got) . '.' : '');
 }
 

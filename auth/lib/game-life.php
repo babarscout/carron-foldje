@@ -8,10 +8,10 @@ declare(strict_types=1);
 
 /** need: ennyiszeres az ellátmányigény zsoldnapon. hours, yield: földmunka ideje és termése fejenként. */
 const GAME_SEASONS = [
-    'winter' => ['name' => 'Tél', 'need' => 1.5, 'hours' => 48, 'yield' => 1, 'text' => 'Hidegben többet esznek a katonák, a földmunka pedig kétszer annyi ideig tart.'],
+    'winter' => ['name' => 'Tél', 'need' => 1.5, 'hours' => 48, 'yield' => 1, 'text' => 'Hidegben többet esznek a katonák, a tüzekhez hetente rőzse kell, a földmunka pedig kétszer annyi ideig tart.'],
     'spring' => ['name' => 'Tavasz', 'need' => 1.0, 'hours' => 24, 'yield' => 1, 'text' => 'Zsendül a vetés. A föld átlagosan terem.'],
     'summer' => ['name' => 'Nyár', 'need' => 1.0, 'hours' => 24, 'yield' => 2, 'text' => 'Aratás: a földek kétszeres termést adnak. Itt az ideje készletezni.'],
-    'autumn' => ['name' => 'Ősz', 'need' => 1.0, 'hours' => 24, 'yield' => 2, 'text' => 'Betakarítás: a földek még kétszeres termést adnak. Töltsétek fel a raktárt a télre.'],
+    'autumn' => ['name' => 'Ősz', 'need' => 1.0, 'hours' => 24, 'yield' => 2, 'text' => 'Betakarítás: a földek még kétszeres termést adnak. Töltsétek fel a raktárt ellátmánnyal és rőzsével a télre.'],
 ];
 
 /** Ebben a korban a katona leszerel, és földet kap. Minden zsoldnap egy év. */
@@ -65,6 +65,31 @@ function game_payday_need(PDO $pdo): int
 {
     $need = game_supply_need((int) $pdo->query('SELECT COUNT(*) FROM soldiers')->fetchColumn(), game_state_int($pdo, 'next_payday_day'));
     return max(1, $need - (int) (game_building_level($pdo, 'warehouse') >= 2));
+}
+
+/** Télen zsoldnaponként ennyi katonára kell egy köteg rőzse a tüzekhez; ha semennyi sincs, ennyi morál vész el. */
+const GAME_WINTER_FIRE = ['each' => 3, 'morale' => 6];
+
+/** A következő zsoldnapon elégetett rőzse; télen kívül semmi. */
+function game_fire_need(PDO $pdo): int
+{
+    if (game_season(game_state_int($pdo, 'next_payday_day')) !== 'winter') return 0;
+    return (int) ceil((int) $pdo->query('SELECT COUNT(*) FROM soldiers')->fetchColumn() / GAME_WINTER_FIRE['each']);
+}
+
+/** A téli hét tüzei: a rőzse elfogy, a hiánya morálba kerül. */
+function game_winter_fire(PDO $pdo, string $now): void
+{
+    if (!$need = game_fire_need($pdo)) return;
+    $burned = min($need, (int) $pdo->query("SELECT qty FROM items WHERE slug='brushwood'")->fetchColumn());
+    $pdo->prepare("UPDATE items SET qty=qty-? WHERE slug='brushwood'")->execute([$burned]);
+    if ($burned === $need) {
+        game_log_event($pdo, $now, 'home', 'Téli tüzek: −' . $burned . ' rőzse. A sátrakban meleg volt a héten.');
+        return;
+    }
+    $loss = max(1, (int) round(GAME_WINTER_FIRE['morale'] * ($need - $burned) / $need));
+    game_change_morale($pdo, array_map('intval', $pdo->query('SELECT id FROM soldiers')->fetchAll(PDO::FETCH_COLUMN)), -$loss);
+    game_log_event($pdo, $now, 'warning', 'Fáznak a katonák: a téli tüzekhez ' . $need . ' rőzse kellett volna, de csak ' . $burned . ' volt. −' . $loss . ' morál.');
 }
 
 // ---------------------------------------------------------------- Kitüntetés, bajtársak, sebek
@@ -122,7 +147,7 @@ function game_after_battle(PDO $pdo, array $kills, bool $win, array $saved, stri
 /** Súlyos sebesülés után néha maradandó nyom marad. */
 function game_maybe_scar(PDO $pdo, int $id, string $now): void
 {
-    if (random_int(1, 100) > GAME_SCAR_CHANCE / (game_building_level($pdo, 'hospital') >= 2 ? 2 : 1)) return;
+    if (random_int(1, 100) > GAME_SCAR_CHANCE / (game_building_level($pdo, 'hospital') >= GAME_HOSPITAL_TOOLS ? 2 : 1)) return;
     $key = array_rand(GAME_SCARS);
     [$name, $stat, $loss] = GAME_SCARS[$key];
     $q = $pdo->prepare("UPDATE soldiers SET scar=?,$stat=MAX(1,$stat-?) WHERE id=? AND scar=''");
@@ -143,13 +168,11 @@ function game_retire_veterans(PDO $pdo, int $day, string $now): void
         $id = (int) $s['id'];
         $horse = $mounts[$id] ?? null;
         $pdo->prepare('UPDATE horses SET soldier_id=NULL WHERE soldier_id=?')->execute([$id]);
-        if ($s['busy'] === 'post') {
-            $pdo->prepare('UPDATE garrison_posts SET soldier_id=NULL WHERE soldier_id=?')->execute([$id]);
-            game_release_mission($pdo, 'post', (string) $s['mission_ref']);
-        }
+        $pdo->prepare('UPDATE garrison_posts SET soldier_id=NULL WHERE soldier_id=?')->execute([$id]);
+        if ($s['busy'] === 'post') game_release_mission($pdo, 'post', (string) $s['mission_ref']);
         $pdo->prepare('UPDATE items SET qty=qty+(SELECT SUM(g.qty) FROM soldier_gear g WHERE g.item_id=items.id AND g.soldier_id=?) WHERE id IN (SELECT item_id FROM soldier_gear WHERE soldier_id=?)')->execute([$id, $id]);
         foreach (['soldier_gear', 'squad_leaders', 'map_expedition_soldiers', 'soldier_specialties'] as $table) $pdo->prepare("DELETE FROM $table WHERE soldier_id=?")->execute([$id]);
-        $pdo->prepare("DELETE FROM work_progress WHERE job LIKE ? OR job IN (?,?)")->execute(['drill:' . $id . ':%', 'training:leader:' . $id, 'training:doctor:' . $id]);
+        $pdo->prepare("DELETE FROM work_progress WHERE job LIKE ? OR job LIKE ? OR job IN (?,?,?)")->execute(['drill:' . $id . ':%', 'forge:' . $id . ':%', 'training:leader:' . $id, 'training:doctor:' . $id, 'training:groom:' . $id]);
         $pdo->prepare('UPDATE soldiers SET friend_id=NULL WHERE friend_id=?')->execute([$id]);
         $pdo->prepare('INSERT INTO veterans(name,class,level,kills,wins,medals,day) VALUES(?,?,?,?,?,?,?)')->execute([$s['name'], game_unit_label($s['class'], $horse !== null), $s['level'], $s['kills'], $s['wins'], $s['medals'], $day]);
         $pdo->prepare('DELETE FROM soldiers WHERE id=?')->execute([$id]);

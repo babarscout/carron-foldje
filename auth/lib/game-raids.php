@@ -14,8 +14,8 @@ const GAME_RAIDS = ['every' => [10, 15], 'warning' => [66, 84], 'rounds' => 10, 
  * Csak a Helyőrség katonái állnak ki ellene; ha ott kevesebben vannak, a többiekből late főre egészülnek ki. next: ennyi nap múlva jön az első igazi csapat.
  */
 const GAME_RAID_DEMO = ['day' => 3, 'hours' => 24, 'late' => 2, 'next' => [6, 8], 'hp' => 1.5, 'attack' => 1.1, 'gold' => 3];
-/** A Helyőrség katonái őrségben várják a támadást: legfeljebb max főnek jár a többlet. */
-const GAME_GUARD = ['attack' => 0.10, 'defense' => 3, 'max' => 8];
+/** A Helyőrség bárhány katonája őrségben várja a támadást: ennyivel erősebbek a palánknál. */
+const GAME_GUARD = ['attack' => 0.10, 'defense' => 3];
 /** Egy támadó egy kezdő helyőrség ellen: életerő, támadás, védelem, gyorsaság. A törzsfő erősebb. */
 const GAME_RAIDER = ['hp' => 34, 'attack' => 11, 'defense' => 2, 'speed' => 4];
 const GAME_CHIEF = 1.5;
@@ -23,8 +23,18 @@ const GAME_CHIEF = 1.5;
 const GAME_RAID_SCALE = ['base' => 24, 'follow' => 0.5];
 /** A palánk szintenként ennyi védelmet ad, és ennyivel gyengíti a támadók csapásait. */
 const GAME_PALISADE = ['max' => 5, 'log' => 4, 'csp' => 4, 'defense' => 2, 'weaken' => 0.07];
+/**
+ * Védművek a palánk mellett. Költség: a hozzávalók és a CSP szorozva a következő szinttel. need: [mi kell hozzá, hányadik szint].
+ * Hatás szintenként, ha a palánkon védekeztek: ranged = a lövészek támadása, slow = a támadók gyorsasága és csapásai, hp = a támadók életereje.
+ */
+const GAME_WORKS = [
+    'tower' => ['name' => 'Őrtornyok', 'one' => 'őrtorony', 'max' => 4, 'items' => ['log' => 3, 'rope' => 1], 'csp' => 3, 'need' => ['palisade', 1], 'group' => 'defence', 'ranged' => 0.08, 'text' => 'Magasról messzebbre száll a nyíl: a lövészek támadása tornyonként 8%-kal nő.'],
+    'ditch' => ['name' => 'Árok', 'one' => 'árok', 'max' => 3, 'items' => [], 'csp' => 5, 'need' => ['palisade', 1], 'group' => 'defence', 'slow' => 0.04, 'text' => 'A mélyebb árokban lelassul a roham: a támadók szintenként lassabbak, és 4%-kal gyengébbet ütnek. Csak ásni kell, anyag nem fogy.'],
+    'abatis' => ['name' => 'Szöges fák', 'one' => 'szöges fák', 'max' => 3, 'items' => ['log' => 3], 'csp' => 3, 'need' => ['palisade', 1], 'group' => 'defence', 'hp' => 0.05, 'text' => 'Kihegyezett ágú, ledöntött fák gyűrűje a tábor körül. A támadók szintenként 5% életerőt veszítenek, mire a palánkhoz érnek.'],
+    'catapult' => ['name' => 'Katapult', 'one' => 'katapult', 'max' => 2, 'items' => ['log' => 6, 'rope' => 3, 'iron_ore' => 3], 'csp' => 10, 'need' => ['tower', 2], 'group' => 'siege', 'text' => 'Ostromgép. A palánk védelmében nem vesz részt: a későbbi ostromokhoz készíted elő.'],
+];
 const GAME_TACTICS = [
-    'wall' => ['Védelem a palánkon', 'A katonák a palánk mögül harcolnak. A palánk minden szintje véd.'],
+    'wall' => ['Védelem a palánkon', 'A katonák a palánk mögül harcolnak. A palánk, a tornyok, az árok és a szöges fák minden szintje véd.'],
     'sortie' => ['Kirohanás', 'A nyílt mezőn, a palánk védelme nélkül támadtok: +15% támadás, győzelemnél másfélszeres zsákmány, de az elesettek 15%-kal gyakrabban kerülnek kórházba.'],
 ];
 const GAME_SORTIE = ['attack' => 1.15, 'loot' => 1.5, 'wound' => 15];
@@ -66,9 +76,10 @@ function game_raid_sides(PDO $pdo, array $raid): array
 {
     $demo = game_raid_is_demo($raid);
     $team = game_battle_team($pdo, game_defenders($pdo, $demo));
-    $guard = array_slice(array_map('intval', $pdo->query('SELECT id FROM soldiers WHERE squad=0 ORDER BY id')->fetchAll(PDO::FETCH_COLUMN)), 0, GAME_GUARD['max']);
+    $guard = array_map('intval', $pdo->query('SELECT id FROM soldiers WHERE squad=0')->fetchAll(PDO::FETCH_COLUMN));
     if ($raid['tactic'] === 'sortie') $team['wound'] += GAME_SORTIE['wound'];
     $wall = $raid['tactic'] === 'wall' ? game_state_int($pdo, 'palisade') : 0;
+    $works = $raid['tactic'] === 'wall' ? game_works($pdo) : array_fill_keys(array_keys(GAME_WORKS), 0);
     $scale = (float) $raid['level'];
     // Az otthonukat védők tovább kitartanak, mint egy szakasz az erdőben.
     $team['breaks'] = GAME_RAIDS['breaks'];
@@ -82,6 +93,7 @@ function game_raid_sides(PDO $pdo, array $raid): array
         $u['attack'] *= $relic;
         if (in_array($u['id'], $guard, true)) { $u['attack'] *= 1 + GAME_GUARD['attack']; $u['defense'] += GAME_GUARD['defense']; }
         $u['defense'] += $wall * GAME_PALISADE['defense'];
+        if ($u['ranged']) $u['attack'] *= 1 + $works['tower'] * GAME_WORKS['tower']['ranged'];
         if ($raid['tactic'] === 'sortie') $u['attack'] *= GAME_SORTIE['attack'];
     }
     unset($u);
@@ -94,7 +106,35 @@ function game_raid_sides(PDO $pdo, array $raid): array
         $hp = (int) round(GAME_RAIDER['hp'] * $k);
         $foes[] = ['id' => $i, 'name' => $i === 1 ? 'Törzsfő' : 'Harcos ' . ($i - 1), 'ranged' => $i % 5 === 0, 'hp' => $hp, 'max' => $hp, 'slug' => 'raider', 'attack' => GAME_RAIDER['attack'] * $k * (1 - $wall * GAME_PALISADE['weaken']), 'defense' => (float) GAME_RAIDER['defense'], 'speed' => GAME_RAIDER['speed'], 'crit' => 8];
     }
+    foreach ($foes as &$f) {
+        $f['attack'] *= 1 - $works['ditch'] * GAME_WORKS['ditch']['slow'];
+        $f['speed'] = max(0, $f['speed'] - $works['ditch']);
+        $f['hp'] = (int) max(1, round($f['hp'] * (1 - $works['abatis'] * GAME_WORKS['abatis']['hp'])));
+    }
+    unset($f);
     return ['team' => $team, 'foes' => $foes, 'allies' => $allies];
+}
+
+/** @return array<string,int> a védművek szintjei */
+function game_works(PDO $pdo): array
+{
+    $list = [];
+    foreach (array_keys(GAME_WORKS) as $k) $list[$k] = game_state_int($pdo, 'work_' . $k);
+    return $list;
+}
+
+/** Egy CSP-nyi munka egy védművön. */
+function game_build_work(PDO $pdo, string $key, bool $free): string
+{
+    $w = GAME_WORKS[$key] ?? throw new RuntimeException('Ismeretlen védmű.');
+    $n = game_state_int($pdo, 'work_' . $key) + 1;
+    if ($n > $w['max']) throw new RuntimeException($w['name'] . ': ez már a legmagasabb szint.');
+    [$need, $level] = $w['need'];
+    if (game_state_int($pdo, $need === 'palisade' ? 'palisade' : 'work_' . $need) < $level) throw new RuntimeException('Előbb kell hozzá: ' . ($need === 'palisade' ? 'palánk, ' : mb_strtolower(GAME_WORKS[$need]['name']) . ', ') . $level . '. szint.');
+    game_take_materials($pdo, 'build:work_' . $key, $free ? [] : array_map(static fn (int $x): int => $x * $n, $w['items']));
+    if (!game_pay_step($pdo, 'build:work_' . $key, $free ? 0 : $w['csp'] * $n)) return '';
+    game_set_state($pdo, 'work_' . $key, (string) $n);
+    return $w['name'] . ': elkészült ' . ($n === 1 ? 'az ' : 'a ') . $n . '. szint.';
 }
 
 /** A védők akkor tartják meg a helyőrséget, ha a soruk nem bomlik fel. */
@@ -109,7 +149,7 @@ function game_raid_view(PDO $pdo): array
     $raid = game_raid_current($pdo);
     $last = $pdo->query("SELECT id,tribe,status,arrive_at,report FROM raids WHERE status IN ('won','lost') ORDER BY id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC) ?: null;
     if ($last) $last['report'] = json_decode((string) $last['report'], true);
-    $view = ['coming' => null, 'last' => $last, 'palisade' => game_state_int($pdo, 'palisade'), 'won' => (int) $pdo->query("SELECT COUNT(*) FROM raids WHERE status='won'")->fetchColumn(), 'defenders' => count(game_defenders($pdo))];
+    $view = ['coming' => null, 'last' => $last, 'works' => game_works($pdo), 'palisade' => game_state_int($pdo, 'palisade'), 'won' => (int) $pdo->query("SELECT COUNT(*) FROM raids WHERE status='won'")->fetchColumn(), 'defenders' => count(game_defenders($pdo))];
     if (!$raid) return $view;
     $demo = game_raid_is_demo($raid);
     $view['defenders'] = count(game_defenders($pdo, $demo));

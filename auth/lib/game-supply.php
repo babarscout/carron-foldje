@@ -59,7 +59,9 @@ function game_process_work(PDO $pdo, string $now): void
             $qty = intdiv(count($ids), 2) + random_int(0, 2) + $skilled('woodsman') + game_backpack_extra($pdo, $ids);
             $stored = game_store_item($pdo, 'log', $qty);
             game_set_state($pdo, 'stat_wood', (string) (game_state_int($pdo, 'stat_wood') + 1));
-            $text = ($w['squad_name'] ?: 'A szakasz') . ' hazatért a favágásból: +' . $stored . ' farönk';
+            // A kivágott fák ágaiból rőzse lesz: két ember után egy köteg.
+            $twigs = game_store_item($pdo, 'brushwood', intdiv(count($ids), 2));
+            $text = ($w['squad_name'] ?: 'A szakasz') . ' hazatért a favágásból: +' . $stored . ' farönk' . ($twigs ? ', +' . $twigs . ' rőzse' : '');
         }
         game_log_event($pdo, (string) $w['return_at'], $stored < $qty ? 'warning' : 'home', $text . ($stored < $qty ? ', a többi nem fért be a raktárba.' : '.'));
     }
@@ -129,8 +131,8 @@ function game_horse_limit(int $soldiers): int
     return max(1, (int) ceil($soldiers / 2));
 }
 
-/** Az úton lévő lovak azonosítói, SQL-részletként. */
-const GAME_BUSY_HORSES = "SELECT horse_id FROM campaign_horses UNION SELECT horse_id FROM journey_horses";
+/** Az úton lévő és a kiképzésre lefoglalt lovak azonosítói, SQL-részletként. */
+const GAME_BUSY_HORSES = "SELECT horse_id FROM campaign_horses UNION SELECT horse_id FROM journey_horses UNION SELECT horse_id FROM recruit_training WHERE horse_id IS NOT NULL";
 
 // ---------------------------------------------------------------- v12 -> v13
 
@@ -167,7 +169,7 @@ function player_game_v13_content(PDO $pdo): void
     foreach ([['supplies', 'Ellátmány', 'item_supplies.webp', $supplies], ['wheel', 'Kerék', 'item_wheel.webp', 0], ['cart', 'Szekér', 'item_cart.webp', 0], ['iron_ore', 'Vasérc', 'item_iron_ore.png', 0]] as $row) $item->execute($row);
     $post = $pdo->prepare("INSERT OR IGNORE INTO garrison_posts(post_key,role,label,unlocked) VALUES(?,'doctor',?,0)");
     foreach ([3, 4] as $n) $post->execute(['hospital-doctor-' . $n, 'Kórházi orvos ' . $n]);
-    game_unlock_doctor_posts($pdo);
+    game_unlock_posts($pdo);
 }
 
 function player_game_migrate_v12_to_v13(PDO $pdo): void

@@ -16,7 +16,7 @@ const GAME_UNITS = [
     'Sagittarius' => ['name' => 'Sagittarius', 'text' => 'Íjász. A közelharc előtt egyszer ingyen lő, és ritkábban éri támadás.', 'effect' => 'Egy nyitó lövés', 'icon' => '➶', 'role' => 'ranged', 'main' => 'ügyesség', 'csp' => 10, 'gold' => 0, 'need' => null, 'hp' => 0, 'defense' => 0, 'speed' => 0, 'attack' => 1.0, 'volleys' => 1, 'pierce' => false],
     'Funditor' => ['name' => 'Funditor', 'text' => 'Parittyás. Gyengébbet üt, mint az íjász, de kétszer lő a közelharc előtt, és a köve a vastag bőrön is átüt.', 'effect' => 'Két nyitó lövés, a védelem nem számít ellene', 'icon' => '●', 'role' => 'ranged', 'main' => 'ügyesség', 'csp' => 10, 'gold' => 0, 'need' => ['training', 5], 'lead' => 5, 'hp' => 0, 'defense' => 0, 'speed' => 1, 'attack' => 0.75, 'volleys' => 2, 'pierce' => true],
     'Legionarius' => ['name' => 'Legionarius', 'text' => 'Egy légió kikülönített, nehéz fegyverzetű katonája nagy pajzzsal és vassal erősített vérttel. Lassabb, de nagyon kitart.', 'effect' => '+8 életerő, +4 védelem, −2 gyorsaság', 'icon' => '▣', 'role' => 'melee', 'main' => 'erő', 'csp' => 15, 'gold' => 10, 'need' => ['training', 8], 'lead' => 8, 'hp' => 8, 'defense' => 4, 'speed' => -2, 'attack' => 1.0, 'volleys' => 0, 'pierce' => false],
-    'Eques' => ['name' => 'Eques', 'text' => 'Igazi lovas: nyeregben tanult harcolni, és a saját lovával érkezik. A legerősebb közelharcos, de drága.', 'effect' => '+25% támadás, +6 életerő, +2 védelem, +4 gyorsaság, és a lova is erősíti', 'icon' => '♞', 'role' => 'melee', 'main' => 'erő', 'csp' => 20, 'gold' => 45, 'need' => ['stable', 2], 'hp' => 6, 'defense' => 2, 'speed' => 4, 'attack' => 1.25, 'volleys' => 0, 'pierce' => false],
+    'Eques' => ['name' => 'Eques', 'text' => 'Igazi lovas: nyeregben tanult harcolni. A képzéséhez egy szabad ló kell az istállóból, amely utána nála marad.', 'effect' => '+25% támadás, +6 életerő, +2 védelem, +4 gyorsaság, és a lova is erősíti', 'icon' => '♞', 'role' => 'melee', 'main' => 'erő', 'csp' => 20, 'gold' => 25, 'need' => ['stable', 2], 'hp' => 6, 'defense' => 2, 'speed' => 4, 'attack' => 1.25, 'volleys' => 0, 'pierce' => false],
 ];
 /** Melyik katona kaphat saját lovat, és hányas istálló kell hozzá. Attól még gyalogos marad; az igazi lovas az Eques. */
 const GAME_RIDERS = ['Pedes' => 1, 'Eques' => 1, 'Sagittarius' => 3];
@@ -45,9 +45,21 @@ const GAME_BUILDING_PERKS = [
     'training' => [2 => ['Palus, a gyakorlókaró', 'Az újoncok minden attribútuma eggyel magasabb.'], 3 => ['Gyrus, a lovaglókör', 'Megnyílik a Lovasroham harcmodor.'], 4 => ['Tapasztalt oktatók', 'Alakulatvezetőt képezhetsz, ha van 3. szintű katonád. Minden gyakorlat 1 CSP-vel olcsóbb.'], 5 => ['Funditor', 'Parittyást képezhetsz, ha a parancsnok is 5. szintű.'], 6 => ['Campus', 'Az újoncok két nap helyett egy nap alatt elkészülnek.'], 8 => ['Legionarius', 'Nehézgyalogost képezhetsz, ha a parancsnok is 8. szintű.']],
     'stable' => [2 => ['Turma', 'Equest, vagyis igazi lovast képezhetsz a Gyakorlótéren. A lovak naponta 15%-ot pihennek 10% helyett.'], 3 => ['Lovas íjászok', 'A sagittarius is kaphat saját lovat.'], 4 => ['Négyszarvú nyereg', 'A lovasok +2 gyorsasággal harcolnak.']],
     'warehouse' => [2 => ['Horreum', 'A szellős magtárban kevesebb romlik meg: zsoldnapon 1 ládával kevesebb ellátmány kell.'], 3 => ['Piaci mérleg', 'A kereskedőnél minden 10%-kal olcsóbb.']],
-    'hospital' => [2 => ['Seborvosi műszerek', 'Feleannyi súlyos seb hagy maradandó nyomot.'], 3 => ['Balneum', 'Aki felépül, a fürdő után +3 morállal tér vissza.']],
+    'smithy' => [1 => ['Sárga fény', 'Az első fokozat a kardokon.'], 2 => ['Zöld fény, sisak, pajzs', 'A kardok második fokozata, orrvédős sisak és vasalt pajzs.'], 3 => ['Kék fény', 'A kardok harmadik fokozata.'], 4 => ['Lila fény, vaspajzs', 'A kardok negyedik fokozata, pofalemezes sisak és vaspajzs.'], 5 => ['Piros fény', 'A legerősebb kard, amit ember kovácsolhat.']],
+    'hospital' => [1 => ['Első orvos', '+2 ágy, és egy orvos szolgálhat itt.'], 2 => ['Új ágyak', '+2 ágy.'], 3 => ['Második orvos', '+2 ágy, és még egy orvosi hely.'], 4 => ['Új ágyak', '+2 ágy.'], 5 => ['Harmadik orvos', '+2 ágy, és még egy orvosi hely.'], 6 => ['Új ágyak', '+2 ágy.'], 7 => ['Seborvosi műszerek', 'Feleannyi súlyos seb hagy maradandó nyomot.'], 8 => ['Új ágyak', '+2 ágy.'], 9 => ['Gyógynövénykert', 'Az ágyon fekvők 10%-kal gyorsabban gyógyulnak.'], 10 => ['Negyedik orvos', '+2 ágy, és még egy orvosi hely.'], 11 => ['Új ágyak', '+2 ágy.'], 12 => ['Balneum', '+2 ágy. Aki felépül, a fürdő után +3 morállal tér vissza.']],
 ];
-const GAME_BUILDING_MAX = ['hospital' => 3, 'training' => 8];
+const GAME_BUILDING_MAX = ['hospital' => 12, 'training' => 8, 'smithy' => 5];
+/** Ágyak a kórház szintjei szerint. Új szint felvételéhez a perkeket és a legmagasabb szintet is bővítsd. */
+const GAME_HOSPITAL_BEDS = [0, 2, 4, 6, 8, 10, 12, 12, 14, 14, 16, 18, 20];
+/** Hányadik szinten nyílik az első, második, harmadik és negyedik orvosi hely, és a lovászhelyek az istállóban. */
+const GAME_DOCTOR_LEVELS = [1, 3, 5, 10];
+/** free: ennyi ló fér el lovász nélkül; each: ennyivel többet lát el egy lovász; levels: az istálló melyik szintjén nyílik hely. */
+const GAME_GROOMS = ['free' => 2, 'each' => 5, 'levels' => [1, 3, 5]];
+/** A kórház képességeinek szintje; a gyógynövénykert ennyivel rövidíti a gyógyulást. */
+const GAME_HOSPITAL_TOOLS = 7;
+const GAME_HOSPITAL_HERBS = 9;
+const GAME_HOSPITAL_BATH = 12;
+const GAME_HERBS = 0.10;
 
 function game_building_level(PDO $pdo, string $key): int
 {
@@ -105,10 +117,10 @@ function game_scout_hours(PDO $pdo, array $ids, int $hours): int
 }
 
 /**
- * Új katona véletlen névvel, jellemmel, attribútumokkal. Az Eques a saját lovával érkezik.
+ * Új katona véletlen névvel, jellemmel, attribútumokkal. Az Eques a megadott lovat kapja meg.
  * @return array{id:int,name:string,trait:string}
  */
-function game_new_soldier(PDO $pdo, string $class, int $squad = 0, int $level = 1, int $bonus = 0): array
+function game_new_soldier(PDO $pdo, string $class, int $squad = 0, int $level = 1, int $bonus = 0, ?int $horse = null): array
 {
     // A nevek egyediek: ha mind foglalt, sorszámmal folytatódnak (pl. „Silvanus 2”).
     $names = ['Gnaeus', 'Marcellus', 'Octavius', 'Silvanus', 'Valens', 'Crispus', 'Drusus', 'Fabius', 'Hilarus', 'Linus', 'Nerva', 'Priscus', 'Regulus', 'Severus', 'Varro'];
@@ -124,7 +136,7 @@ function game_new_soldier(PDO $pdo, string $class, int $squad = 0, int $level = 
     $stat = static fn (): int => random_int(1, 5) + $bonus;
     $pdo->prepare('INSERT INTO soldiers(squad,name,class,age,strength,dexterity,constitution,intelligence,combat_role,trait,level) VALUES(?,?,?,?,?,?,?,?,?,?,?)')->execute([$squad, $name, $class, random_int(...GAME_RECRUIT_AGE), $stat(), $stat(), $stat(), $stat(), GAME_UNITS[$class]['role'], $trait, $level]);
     $id = (int) $pdo->lastInsertId();
-    if ($class === 'Eques') $pdo->prepare('INSERT INTO horses(name,condition,soldier_id) VALUES(?,100,?)')->execute([game_horse_name($pdo), $id]);
+    if ($class === 'Eques' && $horse) $pdo->prepare('UPDATE horses SET soldier_id=? WHERE id=? AND soldier_id IS NULL')->execute([$id, $horse]);
     return ['id' => $id, 'name' => $name, 'trait' => $trait];
 }
 
@@ -147,6 +159,15 @@ function game_make_leader(PDO $pdo, int $id): void
 {
     $pdo->prepare('UPDATE soldiers SET leader=1,strength=MIN(100,strength+2),dexterity=MIN(100,dexterity+2),constitution=MIN(100,constitution+2),intelligence=MIN(100,intelligence+2) WHERE id=?')->execute([$id]);
     $pdo->prepare('INSERT OR IGNORE INTO squad_leaders(squad,soldier_id) SELECT squad,id FROM soldiers WHERE id=?')->execute([$id]);
+}
+
+/** Miért nem kerülhet ez a vezető az alakulatba? Üres szöveg: nincs akadálya. */
+function game_leader_clash(PDO $pdo, int $squad): string
+{
+    $name = $pdo->query('SELECT s.name FROM squad_leaders l JOIN soldiers s ON s.id=l.soldier_id WHERE l.squad=' . $squad)->fetchColumn();
+    if ($name !== false) return 'Ennek az alakulatnak már van vezetője: ' . $name . '. Két vezető nem szolgálhat egy alakulatban.';
+    $name = $pdo->query("SELECT s.name FROM trainings t JOIN soldiers s ON s.id=t.soldier_id WHERE t.kind='leader' AND s.squad=" . $squad)->fetchColumn();
+    return $name === false ? '' : 'Ennek az alakulatnak már tanul egy vezetője: ' . $name . '.';
 }
 
 // ---------------------------------------------------------------- v18 -> v19
@@ -181,7 +202,8 @@ function player_game_migrate_v18_to_v19(PDO $pdo): void
 /** @return array<int,int> katonánként a nála lévő holmik száma */
 function game_loads(PDO $pdo): array
 {
-    return array_map('intval', $pdo->query('SELECT s.id,COALESCE(SUM(g.qty),0) FROM soldiers s LEFT JOIN soldier_gear g ON g.soldier_id=s.id GROUP BY s.id')->fetchAll(PDO::FETCH_KEY_PAIR));
+    // A sisak és a pajzs viselet, nem teher.
+    return array_map('intval', $pdo->query("SELECT s.id,COALESCE(SUM(CASE WHEN i.category IN ('helmet','shield') THEN 0 ELSE g.qty END),0) FROM soldiers s LEFT JOIN soldier_gear g ON g.soldier_id=s.id LEFT JOIN items i ON i.id=g.item_id GROUP BY s.id")->fetchAll(PDO::FETCH_KEY_PAIR));
 }
 
 /** Ennyi fér még a katonához ebből a tárgyból. */

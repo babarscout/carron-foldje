@@ -10,10 +10,16 @@ declare(strict_types=1);
 
 /** Provinciák: menetidő napokban, napi bevétel katonánként, és a szakasz kötelező használati tárgyai (tárgy => darab). */
 const GAME_PROVINCES = [
-    'Pannonia' => ['days' => 2, 'pay' => 0.8, 'needs' => ['backpack' => 1, 'rope' => 1, 'brushwood' => 2]],
-    'Dalmatia' => ['days' => 3, 'pay' => 1.0, 'needs' => ['backpack' => 2, 'rope' => 2, 'brushwood' => 2, 'wheel' => 1]],
-    'Italia' => ['days' => 4, 'pay' => 1.2, 'needs' => ['backpack' => 2, 'rope' => 2, 'brushwood' => 2]],
-    'Moesia' => ['days' => 4, 'pay' => 1.4, 'needs' => ['backpack' => 3, 'rope' => 2, 'brushwood' => 2, 'cart' => 1]],
+    'Germania Superior' => ['open' => true, 'map' => 'Germania Superior', 'days' => 2, 'pay' => 0.8, 'needs' => ['backpack' => 1, 'rope' => 1, 'brushwood' => 2], 'text' => 'A Rajna felső folyása. A chattusok tavasszal betörtek, a határ mentén minden őrszem számít.'],
+    'Hispania' => ['open' => true, 'map' => 'Hispania Tarraconensis', 'days' => 3, 'pay' => 1.0, 'needs' => ['backpack' => 2, 'rope' => 2, 'brushwood' => 2], 'text' => 'A Pireneusokon túl. Az ezüst- és aranybányák útjait kell őrizni.'],
+    'Britannia' => ['open' => false, 'map' => 'Britannia', 'days' => 3, 'pay' => 1.3, 'needs' => ['backpack' => 2, 'rope' => 2, 'brushwood' => 3], 'text' => 'Hét éve új provincia. A hegyekben a silurok még harcolnak.'],
+    'Raetia' => ['open' => false, 'map' => 'Raetia', 'days' => 3, 'pay' => 1.0, 'needs' => ['backpack' => 2, 'rope' => 3, 'brushwood' => 2], 'text' => 'Az Alpok hágói és a Duna forrásvidéke.'],
+    'Pannonia' => ['open' => false, 'map' => 'Pannonia Superior', 'days' => 4, 'pay' => 1.1, 'needs' => ['backpack' => 2, 'rope' => 1, 'brushwood' => 3]],
+    'Dalmatia' => ['open' => false, 'map' => 'Dalmatia', 'days' => 4, 'pay' => 1.2, 'needs' => ['backpack' => 2, 'rope' => 2, 'brushwood' => 2, 'wheel' => 1]],
+    'Italia' => ['open' => false, 'map' => 'Italia', 'days' => 4, 'pay' => 1.2, 'needs' => ['backpack' => 2, 'rope' => 2, 'brushwood' => 2]],
+    'Moesia' => ['open' => false, 'map' => 'Moesia Superior', 'days' => 5, 'pay' => 1.4, 'needs' => ['backpack' => 3, 'rope' => 2, 'brushwood' => 2, 'cart' => 1]],
+    'Africa' => ['open' => false, 'map' => 'Africa Proconsularis', 'days' => 6, 'pay' => 1.6, 'needs' => ['backpack' => 3, 'rope' => 2, 'cart' => 1], 'text' => 'Róma éléskamrája a tenger túlpartján. A gabonahajókat a sivatagi törzsektől is óvni kell.'],
+    'Syria' => ['open' => false, 'map' => 'Syria', 'days' => 8, 'pay' => 2.0, 'needs' => ['backpack' => 4, 'rope' => 2, 'cart' => 1], 'text' => 'A birodalom keleti kapuja, a parthusok szomszédságában.'],
 ];
 const GAME_PROVINCE_DEFAULT = ['days' => 3, 'pay' => 1.0, 'needs' => ['backpack' => 1, 'rope' => 1, 'brushwood' => 2]];
 /** Az egyedül induló katona bárhová ennyivel mehet, így egy fegyver is marad nála. */
@@ -36,8 +42,8 @@ const GAME_PRICES = [
     'short_sword' => [15, 4], 'dagger' => [8, 2], 'battle_axe' => [30, 10],
     'leather' => [12, 3], 'chainmail' => [40, 13], 'boots' => [6, 2],
     'log' => [3, 1], 'brushwood' => [1, 0], 'rope' => [4, 1], 'backpack' => [6, 2],
-    'helmet' => [45, 12], 'shield' => [40, 11], 'ring' => [60, 18],
-    'wheel' => [9, 3], 'cart' => [34, 10], 'iron_ore' => [6, 2],
+    'helmet' => [14, 4], 'shield' => [12, 3], 'ring' => [60, 18],
+    'wheel' => [9, 3], 'cart' => [34, 10], 'iron_ore' => [6, 2], 'coal' => [3, 1],
 ];
 /** Ezt a fegyvert lövész is viselheti; minden más fegyver csak közelharci katonáé. */
 const GAME_ANY_ROLE_WEAPONS = ['dagger'];
@@ -54,9 +60,11 @@ const GAME_DRILLS = [
 ];
 const GAME_STAT_NAMES = ['strength' => 'Erő', 'dexterity' => 'Ügyesség', 'constitution' => 'Alkat', 'intelligence' => 'Intelligencia'];
 const GAME_STAT_MAX = 100;
+/** Ennyi támadást ad egy pont a fő attribútumból (közelharcos: erő, lövész: ügyesség), a másikból és az intelligenciából. */
+const GAME_ATTACK = ['main' => 1.0, 'other' => 0.1, 'mind' => 0.2];
 
 /** Épületfejlesztés szintenkénti költsége. */
-const GAME_BUILDING_COSTS = ['barracks' => ['log' => 5, 'csp' => 5], 'training' => ['log' => 4, 'csp' => 5], 'warehouse' => ['log' => 3, 'csp' => 4], 'stable' => ['log' => 4, 'csp' => 5], 'hospital' => ['log' => 6, 'csp' => 8]];
+const GAME_BUILDING_COSTS = ['barracks' => ['log' => 5, 'csp' => 5], 'training' => ['log' => 4, 'csp' => 5], 'warehouse' => ['log' => 3, 'csp' => 4], 'stable' => ['log' => 4, 'csp' => 5], 'smithy' => ['log' => 4, 'csp' => 5], 'hospital' => ['log' => 2, 'csp' => 3]];
 
 const GAME_ENVOY_CSP = 2;
 const GAME_CSP_PER_DAY = 30;
@@ -109,6 +117,15 @@ function game_log_event(PDO $pdo, string $at, string $kind, string $message): vo
 }
 
 function game_capacity(PDO $pdo, string $building): int
+{
+    if ($building === 'hospital') return GAME_HOSPITAL_BEDS[game_building_level($pdo, 'hospital')] ?? max(GAME_HOSPITAL_BEDS);
+    // Lovász nélkül hiába van több hely az istállóban.
+    if ($building === 'stable') return min(game_building_places($pdo, 'stable'), game_horse_care($pdo));
+    return game_building_places($pdo, $building);
+}
+
+/** Az épület helyei a szintje szerint. */
+function game_building_places(PDO $pdo, string $building): int
 {
     $q = $pdo->prepare('SELECT CASE WHEN level>0 THEN base_capacity+(level-1)*capacity_per_level ELSE 0 END FROM game_buildings WHERE building_key=?');
     $q->execute([$building]);
@@ -210,7 +227,7 @@ function game_item_slots(string $category, string $slug): array
 {
     $category = strtolower($category);
     $has = static fn (string ...$words): bool => (bool) array_filter($words, static fn (string $w): bool => str_contains($category, $w) || str_contains($slug, $w));
-    if (in_array($slug, ['log', 'brushwood', 'supplies', 'wheel', 'cart', 'iron_ore'], true)) return []; // a nyersanyag nem felszerelés
+    if (in_array($slug, ['log', 'brushwood', 'supplies', 'wheel', 'cart', 'iron_ore', 'coal'], true)) return []; // a nyersanyag nem felszerelés
     $slots = [];
     if ($has('head', 'helmet', 'sisak')) $slots[] = 'head';
     if ($has('weapon')) $slots[] = 'main_hand';
@@ -221,10 +238,10 @@ function game_item_slots(string $category, string $slug): array
     return $slots ?: ['accessory'];
 }
 
-/** Adható-e katonának: fegyver, vért, cipő vagy a málhába való holmi. */
+/** Adható-e katonának: fegyver, vért, cipő, sisak, pajzs vagy a málhába való holmi. */
 function game_soldier_can_carry(array $item): bool
 {
-    return in_array($item['category'], ['weapon', 'armor', 'boots'], true) || isset(GAME_PACK_ITEMS[$item['slug']]);
+    return in_array($item['category'], ['weapon', 'armor', 'boots', 'helmet', 'shield'], true) || isset(GAME_PACK_ITEMS[$item['slug']]);
 }
 
 /** Van-e ilyen tárgy a megadott katonák valamelyikénél? */
@@ -243,8 +260,22 @@ function game_morale_factor(int $morale): float
     return 0.75 + max(0, min(100, $morale)) / 200;
 }
 
+/** Támadó érték az attribútumokból: a lövészé szinte csak az ügyességtől, a közelharcosé az erőtől függ. */
+function game_attack(int $strength, int $dexterity, int $intelligence, bool $ranged): float
+{
+    [$main, $other] = $ranged ? [$dexterity, $strength] : [$strength, $dexterity];
+    return 4 + GAME_ATTACK['main'] * $main + GAME_ATTACK['other'] * $other + GAME_ATTACK['mind'] * $intelligence;
+}
+
+/** Küldhető-e már hadjárat ebbe a provinciába? A később nyíló provinciák neve a provinces_open állapotba kerül. */
+function game_province_open(PDO $pdo, string $name): bool
+{
+    $later = json_decode((string) $pdo->query("SELECT v FROM game_state WHERE k='provinces_open'")->fetchColumn(), true) ?: [];
+    return (GAME_PROVINCES[$name]['open'] ?? false) || in_array($name, $later, true);
+}
+
 /**
- * Egy katona harcértéke. A közelharcosnál az erő, a lövésznél az ügyesség számít duplán; a csapatnem és a saját ló is benne van.
+ * Egy katona harcértéke. A közelharcosnál az erő, a lövésznél az ügyesség számít a legtöbbet; a csapatnem és a saját ló is benne van.
  * @param array<string,mixed> $soldier @param array{strength:int,defense:int,speed:int} $gear
  */
 function game_soldier_power(array $soldier, array $gear, bool $mounted = false): int
@@ -254,7 +285,7 @@ function game_soldier_power(array $soldier, array $gear, bool $mounted = false):
     // A ló attribútumot ad; a kimerült ló gazdája gyalog, az eques is csak pedesként harcol.
     $unit = game_unit($soldier['class'] === 'Eques' && !$mounted ? 'Pedes' : (string) ($soldier['class'] ?? ''));
     $dexterity = (int) $soldier['dexterity'] + $gear['speed'] + ($mounted ? GAME_MOUNTED['dexterity'] : 0);
-    $base = 5 + $strength * ($ranged ? 1 : 2) + $dexterity * ($ranged ? 2 : 1) + (int) $soldier['constitution'] + ($mounted ? GAME_MOUNTED['constitution'] : 0) + (int) $soldier['intelligence'] + $gear['defense'] * 2 + $unit['defense'] * 2 + intdiv($unit['hp'], 2);
+    $base = 5 + $strength * ($ranged ? 0.5 : 2.5) + $dexterity * ($ranged ? 2.5 : 0.5) + (int) $soldier['constitution'] + ($mounted ? GAME_MOUNTED['constitution'] : 0) + (int) $soldier['intelligence'] + $gear['defense'] * 2 + $unit['defense'] * 2 + intdiv($unit['hp'], 2);
     return (int) round($base * max(1, $unit['attack']) * game_morale_factor((int) $soldier['morale']));
 }
 
@@ -359,6 +390,7 @@ function game_rules_for_client(): array
         'find' => GAME_FIND_CHANCE, 'clashRounds' => GAME_CLASH_ROUNDS, 'clashAgain' => GAME_CLASH_AGAIN_CSP,
         'provinces' => GAME_PROVINCES, 'provinceDefault' => GAME_PROVINCE_DEFAULT, 'maxService' => GAME_CAMPAIGN_MAX_SERVICE,
         'retireAge' => GAME_RETIRE_AGE, 'recruitAge' => GAME_RECRUIT_AGE, 'veteransPerCrate' => GAME_VETERANS_PER_CRATE, 'seasons' => GAME_SEASONS, 'traits' => GAME_TRAITS, 'medals' => GAME_MEDALS, 'medalAttack' => GAME_MEDAL_ATTACK, 'friendAttack' => GAME_FRIEND_ATTACK, 'scars' => GAME_SCARS,
+        'attack' => GAME_ATTACK, 'forge' => GAME_FORGE, 'works' => GAME_WORKS, 'winterFire' => GAME_WINTER_FIRE, 'hospitalBeds' => GAME_HOSPITAL_BEDS, 'doctorLevels' => GAME_DOCTOR_LEVELS, 'herbs' => GAME_HERBS, 'grooms' => GAME_GROOMS,
         'merchant' => GAME_MERCHANT, 'palisade' => GAME_PALISADE, 'tactics' => GAME_TACTICS, 'virtues' => GAME_COMMANDER_VIRTUES, 'treaties' => GAME_TREATIES, 'treatyCsp' => GAME_TREATY_CSP, 'passageRange' => GAME_PASSAGE_RANGE, 'aidDays' => GAME_AID_DAYS, 'requests' => GAME_REQUESTS,
         'ranks' => GAME_RANKS, 'promotionCsp' => GAME_PROMOTION_CSP, 'patrons' => GAME_PATRONS, 'patronChange' => GAME_PATRON_CHANGE, 'fame' => GAME_FAME,
         'drills' => GAME_DRILLS, 'statMax' => GAME_STAT_MAX, 'buildings' => GAME_BUILDING_COSTS,

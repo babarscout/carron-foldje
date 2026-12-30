@@ -23,8 +23,10 @@ require_once __DIR__ . '/game-unlocks.php';
 require_once __DIR__ . '/game-routes.php';
 require_once __DIR__ . '/game-units.php';
 require_once __DIR__ . '/game-relics.php';
+require_once __DIR__ . '/game-offers.php';
+require_once __DIR__ . '/game-forge.php';
 
-const PLAYER_GAME_SCHEMA_VERSION = 19;
+const PLAYER_GAME_SCHEMA_VERSION = 20;
 
 function player_game_directory(): string
 {
@@ -90,6 +92,7 @@ function player_game_initialize_schema(PDO $pdo): void
     player_game_v15_schema($pdo);
     player_game_v16_schema($pdo);
     player_game_v19_schema($pdo);
+    player_game_v20_schema($pdo);
     $q = $pdo->prepare('INSERT INTO game_schema_migrations(version) VALUES (:version)');
     $q->execute(['version' => PLAYER_GAME_SCHEMA_VERSION]);
 }
@@ -151,6 +154,7 @@ function player_game_seed(PDO $pdo): void
     player_game_v15_content($pdo);
     player_game_v16_content($pdo);
     game_commander_items($pdo);
+    player_game_v20_content($pdo);
     // Az istállót a játékos építi fel; akkor érkezik bele az első két ló.
     $pdo->exec("UPDATE game_buildings SET level=0 WHERE building_key='stable'");
     game_set_state($pdo, 'unlocked', '[]');

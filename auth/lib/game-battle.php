@@ -96,7 +96,7 @@ function game_battle_team(PDO $pdo, array $ids): array
         $units[] = [
             'id' => (int) $s['id'], 'name' => $s['name'], 'ranged' => $ranged, 'mounted' => $mounted, 'unit' => game_unit_label((string) $s['class'], $riding), 'volleys' => $unit['volleys'], 'pierce' => $unit['pierce'], 'charge' => 0,
             'hp' => 20 + 2 * $con + 2 * (int) $s['level'] + ($s['trait'] === 'tough' ? 8 : 0) + $unit['hp'],
-            'attack' => (4 + ($ranged ? 0.8 * $dex + 0.3 * $str : 0.8 * $str + 0.3 * $dex) + 0.2 * $int) * game_morale_factor((int) $s['morale']) * $boost * $unit['attack']
+            'attack' => game_attack($str, $dex, $int, $ranged) * game_morale_factor((int) $s['morale']) * $boost * $unit['attack']
                 * (1 + ($s['trait'] === 'brave' ? 0.10 : 0) + GAME_MEDAL_ATTACK * count(array_filter(explode(',', $s['medals']))) + (isset($here[(int) $s['friend_id']]) ? GAME_FRIEND_ATTACK : 0)),
             'defense' => $g['defense'] + 0.3 * $con + $unit['defense'],
             'speed' => $dex + ($s['trait'] === 'swift' ? 3 : 0) + $unit['speed'] + ($riding ? $saddle : 0),

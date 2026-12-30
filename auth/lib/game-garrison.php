@@ -17,6 +17,7 @@ const GAME_DOCTOR_SAVES = 0.15;
 const GAME_TRAININGS = [
     'leader' => ['name' => 'Alakulatvezető', 'csp' => 15, 'days' => 3, 'level' => 3],
     'doctor' => ['name' => 'Orvos', 'csp' => 8, 'days' => 2, 'level' => 1],
+    'groom' => ['name' => 'Lovász', 'csp' => 6, 'days' => 2, 'level' => 1],
 ];
 /** Az alakulatvezető szintenként ennyi elosztható pontot kap (más katona egyet). */
 const GAME_LEADER_POINTS = 2;
@@ -67,16 +68,18 @@ function game_hospital(PDO $pdo): array
 {
     $beds = game_capacity($pdo, 'hospital');
     $doctors = $beds ? (int) $pdo->query("SELECT COUNT(*) FROM garrison_posts WHERE role='doctor' AND unlocked=1 AND soldier_id IS NOT NULL")->fetchColumn() : 0;
-    return ['beds' => $beds, 'doctors' => $doctors, 'speed' => 1 / (1 - GAME_DOCTOR_SAVES) ** $doctors];
+    $herbs = game_building_level($pdo, 'hospital') >= GAME_HOSPITAL_HERBS ? 1 - GAME_HERBS : 1;
+    return ['beds' => $beds, 'doctors' => $doctors, 'speed' => 1 / ((1 - GAME_DOCTOR_SAVES) ** $doctors * $herbs)];
 }
 
-/** Az első szinten két orvosnak van helye, minden további szint eggyel többet ad. */
-function game_unlock_doctor_posts(PDO $pdo): void
+/** Kinyitja az orvosi és lovászhelyeket, amelyekhez a kórház vagy az istálló szintje már elég. */
+function game_unlock_posts(PDO $pdo): void
 {
-    $level = (int) $pdo->query("SELECT level FROM game_buildings WHERE building_key='hospital'")->fetchColumn();
-    if ($level < 1) return;
     $q = $pdo->prepare('UPDATE garrison_posts SET unlocked=1 WHERE post_key=?');
-    for ($n = 1; $n <= $level + 1; $n++) $q->execute(['hospital-doctor-' . $n]);
+    foreach ([['hospital', 'hospital-doctor-', GAME_DOCTOR_LEVELS], ['stable', 'stable-hand-', GAME_GROOMS['levels']]] as [$building, $post, $levels]) {
+        $level = game_building_level($pdo, $building);
+        foreach ($levels as $i => $need) if ($level >= $need) $q->execute([$post . ($i + 1)]);
+    }
 }
 
 /** A sebesültek érkezési sorrendben; akinek nem jut ágy, lassabban gyógyul. A left a valós hátralévő idő percben. */
@@ -113,7 +116,7 @@ function game_process_healing(PDO $pdo, string $now): void
             $healed[] = $id;
         }
         if (!$healed) return;
-        if (game_building_level($pdo, 'hospital') >= 3) game_change_morale($pdo, $healed, 3);
+        if (game_building_level($pdo, 'hospital') >= GAME_HOSPITAL_BATH) game_change_morale($pdo, $healed, 3);
         $names = $pdo->query('SELECT name FROM soldiers WHERE id IN (' . implode(',', $healed) . ') ORDER BY name')->fetchAll(PDO::FETCH_COLUMN);
         game_log_event($pdo, gmdate('Y-m-d H:i:s', $until), 'home', 'Felépült, és visszatért az alakulatához: ' . implode(', ', $names) . '.');
     }
@@ -134,12 +137,26 @@ function game_process_trainings(PDO $pdo, int $day, string $now): void
             game_log_event($pdo, $now, 'home', $t['name'] . ' orvos lett. A Kórházban adhatsz neki beosztást.');
             continue;
         }
+        if ($t['kind'] === 'groom') {
+            $pdo->prepare("INSERT OR REPLACE INTO soldier_specialties(soldier_id,specialty,trained_at) VALUES(?,'stable_hand',?)")->execute([$id, $now]);
+            // Ha van üres hely az istállóban, rögtön munkába áll. A seregben közben ugyanúgy szolgál.
+            $post = $pdo->prepare("UPDATE garrison_posts SET soldier_id=? WHERE post_key=(SELECT post_key FROM garrison_posts WHERE role='stable_hand' AND unlocked=1 AND soldier_id IS NULL ORDER BY post_key LIMIT 1)");
+            $post->execute([$id]);
+            game_log_event($pdo, $now, 'home', $t['name'] . ' lovász lett' . ($post->rowCount() ? ', és átvette a lovak gondozását' : '. Az Istállóban adhatsz neki beosztást') . '. A seregben továbbra is szolgál.');
+            continue;
+        }
         game_make_leader($pdo, $id);
         game_log_event($pdo, $now, 'home', $t['name'] . ' alakulatvezető lett: minden attribútuma +2, és az alakulata mostantól +' . GAME_LEADER_XP . '% tapasztalatot kap.');
     }
 }
 
 // ---------------------------------------------------------------- Istálló
+
+/** Ennyi lovat tudnak ellátni az istállóban: lovász nélkül kettőt, minden lovász öttel többet. */
+function game_horse_care(PDO $pdo): int
+{
+    return GAME_GROOMS['free'] + GAME_GROOMS['each'] * (int) $pdo->query("SELECT COUNT(*) FROM garrison_posts WHERE role='stable_hand' AND unlocked=1 AND soldier_id IS NOT NULL")->fetchColumn();
+}
 
 /** @return array<int,array<string,mixed>> az itthon lévő, gazdátlan lovak, a leggyengébb elöl */
 function game_free_horses(PDO $pdo): array

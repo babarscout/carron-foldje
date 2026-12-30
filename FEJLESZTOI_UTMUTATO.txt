@@ -346,3 +346,14 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 ---------------
 - A tulajdonos az auth/owner-config.php-ban rögzített fiók (auth_is_owner). Művelet: set_player_role, naplózva az auth_audit táblában.
 - accounts.sqlite 4-es séma: megszűnt az egyetlen admint kikényszerítő index.
+
+0.24 – SZABÁLYOK HELYE
+----------------------
+- Adatbázis: 20-as séma. recruit_training.horse_id, trainings kind = groom, új épület: smithy; game_state: work_*, career_offer, last_offer, next_offer_day, offers_seen.
+- game-forge.php: GAME_FORGE a fejlesztési láncok (from = miből, level = műhelyszint, items, gold, csp). Új fegyverlánc ide egy-egy sorral vehető fel, képpel együtt.
+- game-offers.php: GAME_BRIDES és GAME_FEASTS (szükséges hírnévvel), GAME_OFFER_EVERY.
+- game-raids.php: GAME_WORKS (tornyok, árok, szöges fák, katapult). A katapult group értéke siege: a csatában még nem számít.
+- game-rules.php: GAME_PROVINCES open = nyitva van-e. Egy provincia kinyitása: game_province_open. GAME_ATTACK = melyik attribútum mennyit ér.
+- game-units.php: GAME_HOSPITAL_BEDS, GAME_DOCTOR_LEVELS, GAME_GROOMS. game-life.php: GAME_WINTER_FIRE. game-news.php: GAME_START.
+- Új műveletek: forge, build_work. A career_answer új mezője: offer. Az útra küldhető katonát a soldier_for_road ellenőrzi.
+- index.php: quests, smithy, diplomacy (townBoard, townSheet), drawEmpire, workCard, postCard.

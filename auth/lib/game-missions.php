@@ -267,7 +267,7 @@ function game_process_day(PDO $pdo, int $day, string $now): void
 
     game_process_trainings($pdo, $day, $now);
     game_unlocks_refresh($pdo);
-    if ($quests = game_offer_quests($pdo, $day)) game_log_event($pdo, $now, 'quest', 'Megérkeztek a heti küldetések Rómából: ' . implode(', ', $quests) . '. A Parancsnoki sátorban fogadhatod el őket.');
+    if ($quests = game_offer_quests($pdo, $day)) game_log_event($pdo, $now, 'quest', 'Megérkeztek a heti küldetések Rómából: ' . implode(', ', $quests) . '. A Küldetések oldalon fogadhatod el őket.');
 
     $csp = game_state_int($pdo, 'csp');
     game_set_state($pdo, 'csp', (string) max($csp, min(GAME_CSP_MAX, $csp + GAME_CSP_PER_DAY + game_rank($pdo)['csp'])));
@@ -275,6 +275,7 @@ function game_process_day(PDO $pdo, int $day, string $now): void
 
     if ($day >= game_state_int($pdo, 'next_payday_day')) {
         game_process_payday($pdo, $now);
+        game_winter_fire($pdo, $now);
         game_set_state($pdo, 'next_payday_day', (string) ($day + GAME_PAYDAY_EVERY));
     }
     game_retire_veterans($pdo, $day, $now);
@@ -282,6 +283,7 @@ function game_process_day(PDO $pdo, int $day, string $now): void
     game_requests_day($pdo, $day, $now);
     game_raid_day($pdo, $day, $now);
     game_career_day($pdo, $day, $now);
+    game_offer_day($pdo, $day, $now);
 }
 
 /**

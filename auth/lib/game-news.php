@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // ================================================================
 // HÍREK A RÓMAI BIRODALOMBÓL
-// A játék Kr. u. 50. január 1-jén kezdődik (0. nap), és naponta egy nap telik el benne.
+// A játék Kr. u. 50. október 1-jén kezdődik (0. nap, GAME_START), és naponta egy nap telik el benne.
 // Három forrásból áll össze a hírfolyam:
 //   GAME_NEWS_EVENTS    – évhez köthető történelmi események, a megadott napon jelennek meg.
 //                         Ahol a pontos nap nem ismert, a szöveg „az idén” formát használ.
@@ -12,6 +12,7 @@ declare(strict_types=1);
 // Új hírhez elég egy új sort írni a megfelelő listába.
 // ================================================================
 const GAME_NEWS_DAYS = 7;
+const GAME_START = '0050-10-01';
 
 const GAME_NEWS_EVENTS = [
     '0050-01-01' => ['Új consulok léptek hivatalba', 'Az évet Gaius Antistius Vetus és Marcus Suillius Nerullinus consulságával jelölik. A légiók mindenütt megújították esküjüket Claudius császárnak.'],
@@ -111,10 +112,10 @@ const GAME_NEWS_DAILY = [
     ['Futárok az úton', 'A császári posta lóváltással napi ötven mérföldet is megtesz. Gallia távolabbi részére így is hetek alatt ér el a hír.'],
 ];
 
-/** A játéknap dátuma; a 0. nap Kr. u. 50. január 1. */
+/** A játéknap dátuma; a 0. nap Kr. u. 50. október 1. */
 function game_date(int $day): DateTimeImmutable
 {
-    return (new DateTimeImmutable('0050-01-01', new DateTimeZone('UTC')))->modify('+' . max(0, $day) . ' days');
+    return (new DateTimeImmutable(GAME_START, new DateTimeZone('UTC')))->modify('+' . max(0, $day) . ' days');
 }
 
 function game_date_text(int $day): string

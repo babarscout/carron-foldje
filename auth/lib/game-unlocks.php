@@ -14,6 +14,7 @@ const GAME_LOCKS = [
     'recruit' => ['name' => 'Újoncképzés', 'level' => 2, 'page' => 'training', 'text' => 'Két kiképzővel új katonát nevelhetsz a Gyakorlótéren.'],
     'stable' => ['name' => 'Istálló', 'level' => 2, 'page' => 'stable', 'text' => 'Építsd fel az istállót: két lóval nyit. Magatokkal vihetitek őket az ösvényekre, és velük több leletet találtok.'],
     'palisade' => ['name' => 'Palánk', 'how' => 'Akkor építhető, amikor az őrszemek meglátják az első barbárt.', 'page' => 'defence', 'text' => 'Védelmet építhetsz a barbár betörések ellen.'],
+    'smithy' => ['name' => 'Kovácsműhely', 'level' => 3, 'page' => 'smithy', 'text' => 'Építsd fel a műhelyt: vasérccel és faszénnel fényesebb, erősebb fegyvereket, sisakokat és pajzsokat kovácsolhattok.'],
     'leader' => ['name' => 'Alakulatvezetők', 'how' => 'Egy 3. szintű katona és 4. szintű Gyakorlótér kell hozzá.', 'page' => 'training', 'text' => 'Vezetőt képezhetsz az alakulataid élére. Több tapasztalatot szereznek mellette, erősíti őket, és összetartja a sort.'],
     'diplomacy' => ['name' => 'Diplomácia', 'level' => 3, 'page' => 'diplomacy', 'text' => 'Követeket küldhetsz a szomszédokhoz, szerződést köthetsz, és teljesítheted a kéréseiket.'],
     'doctor' => ['name' => 'Orvosképzés', 'level' => 3, 'page' => 'training', 'text' => 'Orvost képezhetsz, aki gyorsítja a sebesültek felépülését.'],
@@ -23,7 +24,7 @@ const GAME_LOCKS = [
 
 /** Melyik művelethez melyik zárnak kell nyitva lennie. */
 const GAME_LOCKED_ACTIONS = [
-    'start_recruit_training' => 'recruit', 'horse_buy' => 'stable', 'horse_sell' => 'stable', 'horse_give' => 'stable', 'build_palisade' => 'palisade',
+    'start_recruit_training' => 'recruit', 'horse_buy' => 'stable', 'horse_sell' => 'stable', 'horse_give' => 'stable', 'build_palisade' => 'palisade', 'build_work' => 'palisade', 'forge' => 'smithy',
     'diplomacy_action' => 'diplomacy', 'treaty_sign' => 'diplomacy', 'request_fulfil' => 'diplomacy', 'diplomacy_loan' => 'diplomacy',
     'craft' => 'campaign', 'campaign_send' => 'campaign', 'career_answer' => 'career', 'career_promote' => 'career', 'career_patron' => 'career',
 ];
@@ -107,12 +108,12 @@ function game_locks_view(PDO $pdo): array
     return $list;
 }
 
-/** A parancsnok saját felszerelése: sisak, pajzs, gyűrű. A régi mentésekbe is bekerül. */
+/** Az alap sisak és pajzs, amelyet a katonák is viselhetnek, és a parancsnok gyűrűje. A régi mentésekbe is bekerül. */
 function game_commander_items(PDO $pdo): void
 {
     $item = $pdo->prepare('INSERT OR IGNORE INTO items(slug,name,category,image,qty) VALUES(?,?,?,?,0)');
     $dev = $pdo->prepare("INSERT INTO developer_items(name,group_name,primary_code,secondary_code,strength,defense,speed) SELECT ?,'Felszerelés',?,'',?,?,? WHERE NOT EXISTS(SELECT 1 FROM developer_items WHERE name=?)");
-    foreach ([['helmet', 'Tiszti sisak', 'helmet', 'item_helmet.webp', 'sisak', 0, 2, 0], ['shield', 'Díszpajzs', 'shield', 'item_shield.webp', 'pajzs', 0, 3, 0], ['ring', 'Pecsétgyűrű', 'ring', 'item_ring.png', 'gyűrű', 2, 0, 2]] as [$slug, $name, $cat, $img, $code, $s, $d, $v]) {
+    foreach ([['helmet', 'Sisak', 'helmet', 'item_helmet_1.webp', 'sisak', 0, 1, 0], ['shield', 'Pajzs', 'shield', 'item_shield_1.webp', 'pajzs', 0, 2, 0], ['ring', 'Pecsétgyűrű', 'ring', 'item_ring.png', 'gyűrű', 2, 0, 2]] as [$slug, $name, $cat, $img, $code, $s, $d, $v]) {
         $item->execute([$slug, $name, $cat, $img]);
         $dev->execute([$name, $code, $s, $d, $v, $name]);
     }

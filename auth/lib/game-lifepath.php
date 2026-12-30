@@ -20,6 +20,12 @@ const GAME_PLACE_LETTERS = [
         'gallia_vines' => ['Szőlő a domboldalon', 'Egy leszerelt veterán szőlőt telepítene a tábor mellé, és tőled kér karókat.', [['Kap négy farönköt', ['log' => 4], ['fame' => 5, 'morale' => 1], 'A tábor alatti domboldalon veteránjaid szőlőt telepítettek a segítségeddel.'], ['Előbb a palánk', [], []]]],
         'gallia_druid' => ['Az öreg druida', 'Claudius betiltotta a druidák szertartásait. A faluban elfogtak egy öreget, aki csak gyógyfüveket árul.', [['Elengedem, ha a felcserünket tanítja', ['csp' => 2], ['fame' => 4, 'morale' => 1], 'Megkegyelmeztél egy gall füvesembernek, aki cserébe tanította a felcsereidet.'], ['Rómába küldöm', ['gold' => 2], ['fame' => 7], 'A császár rendelete szerint Rómába küldtél egy gall druidát.']]],
     ],
+    'Germania Superior' => [
+        'germania_baths' => ['Fürdő a hőforrásnál', 'A Rajnán túl, Aquae Mattiacae hőforrásainál fürdőt építenének a katonák.', [['Küldök fát hozzá', ['log' => 4], ['fame' => 6, 'morale' => 2], 'Fürdő épült a segítségeddel a Rajnán túli hőforrásoknál.'], ['Előbb a szolgálat', [], ['fame' => 1]]]],
+    ],
+    'Hispania' => [
+        'hispania_mine' => ['A bányák útján', 'Egy bányabérlő kíséretet kér a rakományának a tengerig.', [['Kap kíséretet', ['csp' => 4], ['gold' => 7, 'fame' => 4], 'Hispaniai bányák ezüstjét kísértetted a tengerig.'], ['Most nem megy', [], []]]],
+    ],
     'Italia' => [
         'italia_ostia' => ['Az új kikötő', 'Ostiánál Claudius új kikötője épül. Katonákat kérnek a kőszállító hajók mellé.', [['Segítünk', ['csp' => 5], ['fame' => 10], 'A cohorsod segített Claudius új kikötőjének építésénél Ostiában.'], ['Csak megnézem', [], ['fame' => 2], 'Láttad az épülő ostiai kikötőt.']]],
         'italia_theatre' => ['Egy este a színházban', 'Barátaid meghívnak Pompeius színházába. Az előkelők mind ott lesznek.', [['Elmegyek, új tógában', ['gold' => 6], ['fame' => 8], 'Pompeius színházában mutatkoztál be a római társaságnak.'], ['A katonáimmal maradok', [], ['morale' => 1]]]],
@@ -54,7 +60,7 @@ const GAME_PATRON_LETTERS = [
     ],
 ];
 
-/** A család levelei sorban jönnek. A negyedik elem: ennyi éves legyen az első gyermek. */
+/** A család levelei sorban jönnek. A negyedik elem: ennyi éves legyen az első gyermek. Az első helyére a házassági ajánlatok léptek (game-offers.php). */
 const GAME_FAMILY_LETTERS = [
     'family_wedding' => ['Házassági ajánlat', 'Apád írja: ideje családot alapítanod. Két jó család is szívesen látna vejének.', [['Vibia, egy arelatei kereskedő lánya', [], ['gold' => 12], 'Feleségül vetted Vibiát, egy arelatei kereskedő lányát.', ['wife' => 'Vibia']], ['Cornelia, egy római lovag lánya', [], ['fame' => 8], 'Feleségül vetted Corneliát, egy római lovag lányát.', ['wife' => 'Cornelia']]]],
     'family_son' => ['Fiad született!', '{feleség} írja: egészséges fiad született. A nevét rád bízza.', [['Legyen Lucius, az apám után', [], ['morale' => 1], 'Megszületett a fiad, Lucius. A tábor aznap este az egészségére ivott.', ['child' => ['Lucius', 'fiú']]], ['Legyen Marcus', [], ['morale' => 1], 'Megszületett a fiad, Marcus. A tábor aznap este az egészségére ivott.', ['child' => ['Marcus', 'fiú']]]]],
@@ -112,6 +118,7 @@ function game_cohort_place(PDO $pdo): string
 /** Egy levél a kulcsa alapján, a családtagok nevével kitöltve. */
 function game_letter(PDO $pdo, string $key): ?array
 {
+    if ($offer = game_offer($key)) return $offer;
     $all = GAME_LETTERS + GAME_FAMILY_LETTERS;
     foreach ([...array_values(GAME_PLACE_LETTERS), ...array_values(GAME_PATRON_LETTERS)] as $group) $all += $group;
     if (!isset($all[$key])) return null;
@@ -128,8 +135,9 @@ function game_next_letter(PDO $pdo, int $day): string
 {
     $last = (string) $pdo->query("SELECT v FROM game_state WHERE k='last_letter'")->fetchColumn();
     $stage = array_keys(GAME_FAMILY_LETTERS)[game_state_int($pdo, 'family_stage')] ?? null;
-    if ($stage && !isset(GAME_FAMILY_LETTERS[$last])) {
-        $born = game_family($pdo)['children'][0]['born'] ?? $day;
+    $family = game_family($pdo);
+    if ($stage && $family['wife'] !== '' && $day >= game_state_int($pdo, 'family_from') && !isset(GAME_FAMILY_LETTERS[$last])) {
+        $born = $family['children'][0]['born'] ?? $day;
         if (intdiv($day - $born, GAME_CHILD_YEAR) >= (GAME_FAMILY_LETTERS[$stage][3] ?? 0)) return $stage;
     }
     $special = array_keys((GAME_PLACE_LETTERS[game_cohort_place($pdo)] ?? []) + (GAME_PATRON_LETTERS[game_patron($pdo)] ?? []));
@@ -148,15 +156,20 @@ function game_next_letter(PDO $pdo, int $day): string
 /** A válasz nyoma az életútban és a családban. */
 function game_letter_effects(PDO $pdo, string $key, array $answer): void
 {
+    $offer = game_offer($key) !== null;
     if (isset(GAME_FAMILY_LETTERS[$key])) game_set_state($pdo, 'family_stage', (string) (game_state_int($pdo, 'family_stage') + 1));
-    elseif (!isset(GAME_LETTERS[$key])) game_set_state($pdo, 'letters_done', (string) $pdo->query("SELECT v FROM game_state WHERE k='letters_done'")->fetchColumn() . ',' . $key);
+    elseif (!$offer && !isset(GAME_LETTERS[$key])) game_set_state($pdo, 'letters_done', (string) $pdo->query("SELECT v FROM game_state WHERE k='letters_done'")->fetchColumn() . ',' . $key);
     if ($change = $answer[4] ?? null) {
         $f = game_family($pdo);
-        if (isset($change['wife'])) $f['wife'] = $change['wife'];
+        if (isset($change['wife'])) {
+            $f['wife'] = $change['wife'];
+            game_set_state($pdo, 'family_stage', '1');
+            game_set_state($pdo, 'family_from', (string) (game_state_int($pdo, 'day_counter') + GAME_WEDDING_REST));
+        }
         if (isset($change['child'])) $f['children'][] = ['name' => $change['child'][0], 'sex' => $change['child'][1], 'born' => game_state_int($pdo, 'day_counter')];
         game_set_state($pdo, 'family', json_encode($f, JSON_UNESCAPED_UNICODE));
     }
-    if ($answer[3] ?? '') game_life_note($pdo, isset(GAME_FAMILY_LETTERS[$key]) ? 'family' : 'letter', $answer[3]);
+    if ($answer[3] ?? '') game_life_note($pdo, isset(GAME_FAMILY_LETTERS[$key]) || str_starts_with($key, 'wed:') ? 'family' : 'letter', $answer[3]);
 }
 
 /** A karrierfül adatai. */
@@ -167,5 +180,5 @@ function game_career_view(PDO $pdo, array $state): array
     foreach ($f['children'] as &$c) $c['age'] = intdiv($day - $c['born'], GAME_CHILD_YEAR);
     unset($c);
     $life = array_map(static fn (array $e): array => ['date' => isset($e['day']) ? game_date_text($e['day']) : 'Kr. u. ' . $e['year'] . '.', 'kind' => $e['kind'], 'text' => $e['text']], game_life($pdo));
-    return ['fame' => (int) $state['fame'], 'rank' => (int) $state['career_rank'], 'patron' => $state['career_patron'], 'letter' => game_letter($pdo, (string) $state['career_letter']), 'place' => game_cohort_place($pdo), 'family' => $f, 'life' => array_reverse($life)];
+    return ['fame' => (int) $state['fame'], 'rank' => (int) $state['career_rank'], 'patron' => $state['career_patron'], 'letter' => game_letter($pdo, (string) $state['career_letter']), 'offer' => game_offer((string) ($state['career_offer'] ?? '')), 'place' => game_cohort_place($pdo), 'family' => $f, 'life' => array_reverse($life)];
 }

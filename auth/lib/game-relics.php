@@ -21,6 +21,8 @@ const GAME_RELICS = [
     'jupiter' => ['name' => 'Iuppiter szobrocskája', 'from' => 'Italia', 'text' => 'Kis bronz a Capitolium lábától. Zsoldnapon mindenki megérinti.', 'effect' => ['payday' => 1]],
     'amber' => ['name' => 'Borostyán az északi útról', 'from' => 'Pannonia', 'text' => 'Carnuntumnál ér a Dunához a Borostyánút. Ebben a darabban egy méh alszik.', 'effect' => ['dexterity' => 3]],
     'nugget' => ['name' => 'Dalmát aranyrög', 'from' => 'Dalmatia', 'text' => 'Egy hegyi patakból való. A bányafelügyelő félrenézett.', 'effect' => ['loot' => 5]],
+    'epona' => ['name' => 'Epona szobrocskája', 'from' => 'Germania Superior', 'text' => 'A lovak istennője, két csikó közt ülve. A rajnai lovasok minden istállóban tartanak egyet.', 'effect' => ['dexterity' => 2]],
+    'silver' => ['name' => 'Ezüströg Hispaniából', 'from' => 'Hispania', 'text' => 'Egy bányász adta hálából, amiért épségben a tengerhez értek.', 'effect' => ['loot' => 4]],
     'falx' => ['name' => 'Dák falx pengéje', 'from' => 'Moesia', 'text' => 'Befelé görbülő penge, amely a pajzson is átüt. Az Al-Dunán túlról hozták.', 'effect' => ['battle' => 4]],
 ];
 
