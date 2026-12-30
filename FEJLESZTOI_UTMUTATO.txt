@@ -357,3 +357,7 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - game-units.php: GAME_HOSPITAL_BEDS, GAME_DOCTOR_LEVELS, GAME_GROOMS. game-life.php: GAME_WINTER_FIRE. game-news.php: GAME_START.
 - Új műveletek: forge, build_work. A career_answer új mezője: offer. Az útra küldhető katonát a soldier_for_road ellenőrzi.
 - index.php: quests, smithy, diplomacy (townBoard, townSheet), drawEmpire, workCard, postCard.
+
+0.24.1 – MEGERŐSÍTÉS
+--------------------
+- index.php: ask(cím, szöveg, gomb, művelet, veszélyes). A böngésző confirm() és alert() ablakát ne használd a játékban.

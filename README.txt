@@ -225,3 +225,7 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - A Helyőrség bárhány főből állhat, de az emberei nem küldhetők el sehová; mindannyian megkapják az őrség előnyét.
 - Két vezető nem kerülhet egy alakulatba. Akinek emiatt eltűnt a beosztása, másik alakulatot kapott.
 - A játék október 1-jén kezdődik. Télen minden zsoldnapon 3 katonánként egy rőzse kell a tűzhöz, különben csökken a morál.
+
+0.24.1 – JÁTÉKBELI ABLAKOK (2026-12-30)
+---------------------------------------
+- A megerősítő kérdések (hazatérés, hazahívás, váltság, eladás, lemondás, törlés, adminjog) játékbeli ablakban jelennek meg, nem a böngészőében.
