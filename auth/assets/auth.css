@@ -1,0 +1,15 @@
+/* A fiókoldal ugyanazt a pergamen és bronz világot használja, mint a játék (index.php, CSS rész). */
+:root{font-family:"Segoe UI",system-ui,sans-serif;color:#35261a;background:#1b2129}*{box-sizing:border-box}
+body{min-height:100vh;margin:0;padding:24px;display:grid;place-items:center;background:#1b2129 url(../../assets/bg_landscape.svg) center bottom/cover fixed}
+a{color:#6e2414}a:hover{text-decoration:none}
+.box{width:min(100%,560px);padding:26px 28px;border:3px solid #a67c3f;border-radius:6px;background:linear-gradient(160deg,#f1e2bf,#e4cf9f);box-shadow:0 0 0 2px #2b1c0c,inset 0 0 0 1px #6b4a22,inset 0 0 26px #8a642f55,0 16px 50px #000b}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-26px -28px 0;padding:14px 20px;color:#d8c5a0;font-size:.86rem;background:linear-gradient(#3b3630,#211d19);border-bottom:3px solid #a67c3f}
+header a{color:#ecca85;font:bold 1.05rem Georgia,serif;letter-spacing:.1em;text-decoration:none}
+h1{margin:24px 0 8px;color:#6e2414;font-family:Georgia,serif}
+.stack{display:grid;gap:15px;margin-top:22px}label{display:grid;gap:6px;color:#5d4a35}
+input{width:100%;padding:11px;border:1px solid #a9834d;border-radius:4px;background:#fffaeb;color:#35261a;font:inherit}
+button{padding:10px 16px;border:1px solid #e0b565;border-radius:4px;background:linear-gradient(#b23b26,#771f11);color:#fff1cf;font:inherit;font-weight:650;cursor:pointer;box-shadow:inset 0 1px #ffffff26,0 1px 2px #0005}button:hover{filter:brightness(1.15)}button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{border-color:#b08748;background:linear-gradient(#634428,#412a18);color:#f7e8c8}
+:focus-visible{outline:2px solid #e8a51e;outline-offset:2px}
+.notice{margin-top:16px;padding:12px 14px;border-left:6px solid #5b8a3c;border-radius:4px;background:#f6ebd0;color:#33591f}.notice.error{border-left-color:#b8371f;color:#9b2a18}
+.mode{margin:20px 0;padding:16px;border:1px solid #a9834d;border-radius:5px;background:#f6ebd0}.mode p,footer{margin-bottom:0;color:#5d4a35;font-size:.9rem}footer{margin-top:28px}

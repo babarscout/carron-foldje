@@ -1,0 +1,348 @@
+CARRON FÖLDJE – FEJLESZTŐI ÚTMUTATÓ
+==================================
+
+A fő programfájl: index.php (felület és műveletek)
+A játék számai: auth/lib/game-rules.php (árak, jutalmak, menetidők, harci képlet)
+A programban magyar nyelvű megjegyzések jelölik a fontos részeket.
+
+1. ÉPÜLETEK MOZGATÁSA A HELYŐRSÉG KÉPÉN
+--------------------------------------
+Nyisd meg az index.php fájlt, és keress rá erre:
+
+[ÉPÜLETEK POZÍCIÓJA – EZEKET A SZÁZALÉKOKAT MÓDOSÍTSD!]
+
+Alatta találod az épületek CSS-beállításait:
+
+.spot-command   = parancsnoki sátor
+.spot-barracks  = laktanya
+.spot-training  = gyakorlótér
+.spot-stable    = istálló
+.spot-store     = raktár
+.spot-build     = építőudvar
+.extra-tent     = a laktanya fejlesztésekor megjelenő további sátrak
+
+Példa: a laktanya jelenlegi sora:
+.spot-barracks{left:13.4%;top:10.4%;width:18.2%;height:19.6%}
+
+Ha 2 százalékkal jobbra szeretnéd tenni, módosítsd így:
+.spot-barracks{left:15.4%;top:10.4%;width:18.2%;height:19.6%}
+
+Mit jelentenek az értékek?
+- left: távolság a tábor bal szélétől.
+- top: távolság a tábor felső szélétől.
+- width: az épület kattintható területének szélessége.
+- height: az épület kattintható területének magassága.
+
+A pozíciók százalékosak, ezért a tábor méretével együtt arányosan változnak.
+Ha csak mozgatni akarod az épületet, a left és top értékét módosítsd.
+Ha nagyítani/kicsinyíteni akarod, a width és height értékét módosítsd.
+
+2. HOL TALÁLOD AZ EGYES JÁTÉKRÉSZEKET?
+-------------------------------------
+Az index.php fájlban ezekre a jelölésekre keress rá:
+[PHP API – JÁTÉKMŰVELETEK]  – mentés, betöltés és minden játékművelet.
+[CSS – MEGJELENÉS]          – színek, elrendezés, kis képernyők.
+[HELYŐRSÉG KÉPERNYŐ]        – épületek, helyzetjelentés, javaslatok, napló.
+[PARANCSNOKI SÁTOR]         – parancsnok attribútumai, felszerelése, relikviái.
+[LAKTANYA KÉPERNYŐ]         – alakulatok, katonák, felszerelés, tábortűz.
+[ÉPÍTŐUDVAR]                – laktanya és raktár bővítése.
+[RAKTÁR KÉPERNYŐ]           – készlet és kereskedő.
+[ISTÁLLÓ]                   – lovak állapota.
+[GYAKORLÓTÉR]               – gyakorlás és újoncképzés.
+[ERDŐ]                      – az erdei út állomásai és a harc.
+[DIPLOMÁCIA]                – követek, ajándékok, kölcsönök.
+[HADJÁRATOK]                – egységek kiküldése és hazahívása.
+[VILÁGTÉRKÉP]               – térkép és felderítés.
+[FEJLESZTŐI FÜL]            – tárgyak, állatok, időléptetés (csak admin módban).
+[OLDALVÁLTÁS]               – menüpontok közötti váltás.
+
+Az auth/lib mappában:
+game-rules.php     – a játék összes száma és képlete egy helyen.
+game-missions.php  – az idő múlása: utazások, kölcsönök, napi események.
+game-economy.php   – a heti zsoldnap.
+game-gallia.php    – a birodalom partvonala, határai, provinciái, hegyei és erdői.
+game-places.php    – a valódi római városok és helyőrségek.
+game-battle.php    – a csatarendszer.
+game-garrison.php  – kórház, kiképzések, istálló, küldetések.
+game-database.php  – az adatbázis táblái és a kezdő készlet.
+game-migrations.php – a régi mentések automatikus frissítése.
+
+3. FONTOS
+---------
+- A data/carron.sqlite fájl a mentett játékadatokat tartalmazza. Ne töröld,
+  ha meg akarod őrizni a mentéseket.
+- A képek az assets mappában találhatók.
+- Épület mozgatásakor a CSS pozícióját módosítsd, ne magát a PNG-képet.
+- Módosítás előtt készíts másolatot az index.php fájlról.
+
+
+ÚJ – ATTRIBÚTUMRENDSZER (0.7)
+============================
+Parancsnok: hat alapattribútum
+- Erő: +1 sebzés minden 10 pont után; blokk esély legfeljebb 25%.
+- Ügyesség: találati bónusz legfeljebb 25%; kritikus érték legfeljebb 50%.
+- Fürgeség: kitérés legfeljebb 40%; kritikus találat elleni védelem legfeljebb 25%.
+- Alkat: +20 életerő/pont; +0,2 HP/óra regeneráció/pont.
+- Karizma: kettős támadás esélye legfeljebb 30%.
+- Intelligencia: +0,8 gyógyítás/pont; kritikus gyógyítás legfeljebb 25%.
+
+Katonák: négy egyszerűsített alapattribútum
+- Erő: +1 sebzés minden 10 pont után.
+- Ügyesség: találati bónusz legfeljebb 25%.
+- Alkat: +20 életerő/pont; +0,2 HP/óra regeneráció/pont.
+- Intelligencia: gyógyítási hatékonyság legfeljebb 50%.
+
+A fenti százalékos értékek a Carron földjéhez kialakított kezdeti egyensúlyi
+képletek, nem a Gladiatus hivatalos képleteinek másolatai. Jelen verzióban az
+attribútumok adatbázisba mentése és karakterlapon való hatás-előnézete működik.
+A teljes harci motor még nincs ezekhez hozzákötve.
+
+A katonák attribútumai a Laktanya > katona > Attribútumok gombbal szerkeszthetők.
+A parancsnok hat attribútuma a Parancsnoki sátor karakterlapján állítható.
+
+
+0.8 – KATONÁK, ISTÁLLÓ, FELDERÍTÉS ÉS GAZDASÁGI RENDSZEREK
+=========================================================
+Laktanya:
+- A katonák attribútumai nem szerkeszthetők közvetlenül.
+- A név mellett két sorban jelenik meg a négy attribútum.
+- A szint mellett XP-színcsík mutatja a következő szinthez szükséges tapasztalatot.
+- Erdei győzelemkor 4 XP jár. Szintlépéskor mind a négy attribútum automatikusan +1 értéket kap, vagyis összesen 4 fejlődési pontot.
+
+Gyakorlótér:
+- Íjászat: 2 CP, minden jelen lévő katona +1 ügyesség.
+- Közelharci gyakorlat: 2 CP, minden jelen lévő katona +1 erő.
+- Futás és állóképesség: 2 CP, minden jelen lévő katona +1 alkat.
+- Harci taktika: 3 CP, minden jelen lévő katona +1 intelligencia.
+- Hadjáraton lévő katonák nem edzhetők.
+
+Istálló és lovak:
+- Az istálló csak a lovak állapotát és elérhetőségét mutatja.
+- Lovat a hadjárat indításakor vagy az erdei felderítés indításakor lehet választani.
+- Egy ló egyszerre csak egy aktív úthoz rendelhető. A szerveroldali ellenőrzés megakadályozza a dupla hozzárendelést.
+
+Erdei felderítés és harc:
+- A 10 állomásos úton minden továbblépés 1 CP.
+- Egy állomáson 25% eséllyel jelennek meg állatok (0.15 óta falkában, lásd lent).
+- Kezdő állatok: farkas, vaddisznó, róka, nyúl.
+- A fejlesztői fül / Erdei állatok részen szerkeszthető a támadás, védelem, életerő, fürgeség és XP-jutalom.
+- A jelenlegi harc prototípus automatikus erő-összehasonlítással dönt. Ez még nem körökre osztott, egyéni HP-s harcmotor; a későbbi tesztelés során finomítható.
+
+Diplomácia:
+- A szomszédok vízszintes sorokban jelennek meg.
+- Diplomata küldése 2 CP. Ajándék nélkül +4 kapcsolat, egy raktári tárgy felajánlásával +10 kapcsolat.
+- A felajánlott tárgy készlete csökken.
+
+Hadjáratok:
+- A provinciákhoz 2–4 napos visszaút tartozik.
+- A Visszahívás elindítja a hazautat. A katonák és a ló csak a visszaút lejárta után szabadulnak fel.
+- A hadjáratba küldött ló nem választható újra másik egységhez.
+
+Raktár:
+- A készletkártyák képes, kategóriás elrendezést kaptak.
+
+
+0.8.1 – BETÖLTÉSI JAVÍTÁS
+========================
+A játék első betöltésekor a state API-nak az állat-adatbázist és az aktív
+erdei találkozásokat is vissza kell adnia. Ezek lekérdezése korábban kimaradt,
+miközben a JSON-válasz már hivatkozott rájuk. Emiatt a böngésző nem kapott
+érvényes JSON-adatot, a kezdő renderelés leállt, így sem a navigáció, sem a
+helyőrségi épületgombok nem működtek. A lekérdezések bekerültek a state API-ba.
+A kliensoldali betöltés most ellenőrzi a HTTP-választ és a JSON-t, és hiba esetén
+érthető üzenetet jelenít meg.
+
+
+0.9 FEJLESZTÉSI MEGJEGYZÉS
+A napi diplomáciai üzenetek a diplomacy_messages táblában tárolódnak.
+Az újoncképzés állapota a recruit_training táblában található.
+A day_counter a fejlesztői egynapos szimuláció számlálója.
+A katonák szabad pontjait a soldiers.unspent_points mező tárolja.
+
+
+0.10 – JÁTÉKMECHANIKAI ÉS GRAFIKAI MEGÚJÍTÁS (2026-12-29)
+=========================================================
+Ez a rész felülírja a fenti, régebbi leírásokat ott, ahol eltérnek.
+
+Harcérték:
+- A négy attribútum, a felszerelés bónusza és a morál együtt adja (morál 0: x0,75; 50: x1; 100: x1,25).
+- Az erdei harc győzelmi esélye a szakasz és az állatok erejéből számolódik (5-97%), és harc előtt látszik.
+- Győzelem: XP és +2 morál. Vereség: -5 morál, és a szakasz hazatér. Kitérni 1 CSP-ért lehet.
+- A tárgyak bónuszát a Fejlesztői fülön, a képleteket a game-rules.php fájlban módosíthatod.
+
+Arany:
+- Bevétel: hadjárat (katonánként és naponta 0,8-1,4 arany, legfeljebb 5 szolgálati nap), erdei út, eladás a kereskedőnek.
+- Kiadás: hetente katonánként 1 arany zsold, vásárlás, kölcsönök visszafizetése.
+- Kevés zsoldnál a morál csökken (legfeljebb 10 ponttal hetente, 20 alá nem), teljes zsoldnál +3.
+
+Fejlődés:
+- Katona: szintenként szint x 20 XP és 1 elosztható pont. Parancsnok: szint x 30 XP és 1 pont.
+- Gyakorlás: egy katona egy attribútuma +1; 10 pontonként 1 CSP-vel drágul, a felső határ 100.
+- A parancsnok attribútumai a vezetett hadjáratra (erő: arany, alkat: XP), az erdei harcra (ügyesség) és a követjárásra (intelligencia) hatnak.
+
+Térkép és diplomácia:
+- Tizenkét szomszédos helyőrség van a térképen; a felfedezettek jelennek meg a Diplomácia oldalon.
+- Követ naponta egyszer küldhető egy helyőrségbe, 2 CSP. Kapcsolat: +4 (ajándékkal +10), plusz a parancsnok intelligenciája.
+- A jó kapcsolat nagyobb és olcsóbb kölcsönt hoz; a lejárt tartozás naponta 3 ponttal rontja.
+
+
+0.11 – GALLIA TÉRKÉPE, DÖNTÖTT NÉZET
+====================================
+Nézet (index.php, [VILÁGTÉRKÉP]):
+- MAP_TILT: a dőlés mértéke. 1 = felülnézet, kisebb érték = laposabb rálátás (most 0,72).
+- MAP_DEPTH: a távlat ereje. Kisebb érték = a távoli hexák jobban összemennek (most 4).
+
+0.12 – A RÓMAI BIRODALOM TÉRKÉPE, ÚJ GRAFIKA
+============================================
+Földrajz (auth/lib/game-gallia.php), minden pont [hosszúság, szélesség] fokban:
+- GAME_GALLIA_KM_PER_UNIT: egy hexa oldala km-ben (most 20). GAME_GALLIA_YAW: a rács elforgatása.
+  Ezek módosításakor a meglévő mentések terepe nem mozdul el, ahhoz új migráció kell.
+- game_gallia_coasts(): partvonalak. game_empire_borders(): a birodalom határa (117, Traianus kora).
+- game_empire_provinces(): provincianevek és mintapontok; a hexa a legközelebbi mintaponthoz tartozik.
+- game_gallia_regions(): hegységek és erdőségek (terep, esély, sugár km-ben, gerincvonal).
+A map_hexes tábla csak a birodalom szárazföldi hexáit tartalmazza. A tenger és a határon túli
+föld a partvonalból és a határból számolódik. A hexák sorszáma negatív is lehet.
+A kiszámolt provinciák a data/terkep-gyorsitotar.json fájlba kerülnek; bármikor törölhető.
+
+Grafika (assets/world-map.js):
+- TALAJ SZÍNEI megjegyzés: fű, puszta, sivatag, erdő, szikla, szántó, tenger, homok színei.
+- grove(), peaks(), town(): az erdők, hegyek és városok megfestése.
+- WebGL2 nélküli böngészőben egyszerű, egyszínű hexák látszanak.
+
+0.13 – HELYEK, CSATA, KÓRHÁZ, KÜLDETÉSEK
+========================================
+Városok és helyőrségek (auth/lib/game-places.php):
+- game_places(): név, mai név, hosszúság, szélesség, fajta (capital, city, fort).
+- Új hely csak új játékban jelenik meg; meglévő mentéshez új migráció kell.
+- A figurák: fort(), town(), capital() az assets/world-map.js fájlban.
+
+Csata (auth/lib/game-battle.php), a szabályok a fájl elején olvashatók:
+- GAME_BEAST_HP, GAME_BEAST_ATTACK: az állatok ereje. Ezekkel állítható a nehézség.
+- GAME_SQUAD_BREAKS_AT: a szakasz hányad részének kell elesnie a vereséghez; vezetővel GAME_LED_SQUAD_BREAKS_AT.
+- A kiírt esély 160 próbacsata eredménye ugyanazzal a kóddal, amely a valódi csatát lejátssza.
+
+Kórház, kiképzés, istálló, küldetések (auth/lib/game-garrison.php):
+- GAME_WOUND_*, GAME_HEAL_*: a seb pontjai és a napi gyógyulás. Súlyos seb: 12 pont, ágyon napi 4, orvosonként +2.
+- GAME_TRAININGS: az alakulatvezető és az orvos kiképzésének ára, ideje, legkisebb szintje.
+- GAME_HORSE_BUY, GAME_HORSE_SELL: a ló ára. GAME_QUESTS: a küldetések szövege, célja, jutalma.
+- Az első kórház admin fióknak ingyenes: index.php, upgrade_building művelet.
+- A heti zsold: GAME_WAGE_PER_SOLDIER és GAME_PAYDAY_EVERY a game-rules.php fájlban.
+Új táblák (12. sémaverzió): wounds, trainings, quests. Az npc_garrisons táblában új: kind, modern_name.
+
+0.14 – ELLÁTMÁNY, MÁLHA, HÍREK, KÉRDEZŐSKÖDÉS, MEGJELENÉS
+========================================================
+Fejlődés és morál (auth/lib/game-rules.php):
+- GAME_SOLDIER_XP_STEP (60), GAME_COMMANDER_XP_STEP (150): szintenként ennyiszer a szint XP kell. Kisebb szám = gyorsabb.
+- GAME_CAMPAIGN_XP_PER_DAY, GAME_EXPLORE_XP, GAME_JOURNEY_XP, GAME_COMMANDER_XP: az egyes jutalmak.
+- GAME_PAYDAY_MORALE, GAME_CAMPFIRE_MORALE, GAME_CAMPFIRE_EVERY, GAME_DEFEAT_MORALE: a morál forrásai és vesztesége.
+- GAME_PROVINCES 'needs': a hadjáratok kötelező tárgyai. GAME_CAMPAIGN_HORSE_BONUS: lovanként.
+Egyéni XP (auth/lib/game-battle.php): GAME_BATTLE_XP a közös XP szorzója, GAME_MERIT a harci érdem súlyai.
+
+Ellátmány, munka, málha, műhely (auth/lib/game-supply.php):
+- GAME_SOLDIERS_PER_SUPPLY, GAME_FIELD, GAME_WOODCUT, GAME_CRAFTS.
+- GAME_PACK_ITEMS: mi tehető a málhába; ahol true áll, az a hadjáraton elfogy.
+
+Kórház (auth/lib/game-garrison.php): GAME_WOUND_HOURS, GAME_HEAL_WITHOUT_BED, GAME_DOCTOR_SAVES (0,15 = 15%).
+A gyógyulás percre pontos. A 0.13-as GAME_HEAL_IN_HOSPITAL, GAME_HEAL_PER_DOCTOR és a sebpontok megszűntek.
+
+Hírek (auth/lib/game-news.php): új hír = új sor a listában. Kérdezősködés (auth/lib/game-rumors.php):
+GAME_RUMOR_CHANCES a felfedezések esélye százalékban, a szövegek a fájl elején.
+
+Megjelenés (index.php, CSS): a :root a sötét kő és bronz színei, a PERGAMEN szabály az ablakoké.
+Ikonok: az index.php [IKONOK] része, a JavaScriptben ic('név'). Új képek: assets/*.svg.
+Figyelem: gomb onclick kódjában ne hívj command() nevű függvényt, mert a böngésző a gomb saját
+command tulajdonságát találja meg helyette. Ez okozta a fülek hibáját.
+
+Új táblák (13. sémaverzió): work_crews, squad_pack, campaign_pack, campaign_horses, garrison_rumors.
+Új oszlopok: map_hexes.site (cave, harbour), journey.place. A campaign_assignments.horse_id már nem használt.
+A 0.13-as kód mentése: data/player_backups/kod-0.13-mentes.tar.gz.
+
+0.15 – CSP-NKÉNTI MUNKA, TÉRKÉPMENÜ, NEHEZEBB HARC
+==================================================
+Csíkos munka (auth/lib/game-steps.php, work_progress tábla: job, paid):
+- game_pay_step($pdo,$job,$ár) egy CSP-t fizet, és igazat ad, ha a munka kész. index.php-ban: pay_step().
+- Új több CSP-s művelet: a szerveren pay_step('sajat:azonosito',$ár), a felületen stepButton('sajat:azonosito',ár,'Felirat','doAct(...)').
+Harc (auth/lib/game-battle.php):
+- GAME_CLASH_ROUNDS (5) egy roham hossza, GAME_CLASH_AGAIN_CSP (1) az újabb roham ára.
+- GAME_BEAST_HP, GAME_BEAST_ATTACK: az állatok ereje. GAME_DANGER: egy találkozás összereje erdőben és hegyen.
+  Könnyebb játékhoz elsőként a GAME_DANGER számait csökkentsd.
+- forest_encounters.life: a megmaradt életerő aránya (0–1).
+- A találkozás esélye állomásonként 25% (erdő) és 30% (hegy): index.php, journey_step.
+Lelet esélye: GAME_FIND_CHANCE (game-rules.php). Az úton lévő lovak: journey_horses tábla.
+Hírek: GAME_NEWS_DAYS (7 nap látszik), GAME_RUMOR_NEWS_CHANCE (35%: a szomszéd friss hírt mesél).
+Térképmenü: index.php, [TÉRKÉPMENÜ] rész; új teendő a menuBody() függvény végén vehető fel.
+A 14-es adatbázis-változatra a régi mentések megnyitáskor frissülnek, előtte másolat készül.
+
+0.16 – BETÖRÉSEK, KERESKEDŐ, ÉVSZAKOK, KATONASORSOK, KARRIER
+------------------------------------------------------------
+Mentésséma: 15. A migráció a megnyitáskor fut, előtte másolat készül (data/player_backups).
+Minden szabályszám a fájlok elején, állandókban van:
+- auth/lib/game-life.php: évszakok, leszerelés, jellem, kitüntetés, seb, bajtárs. Táblák: veterans; soldiers új oszlopai.
+- auth/lib/game-trade.php: kereskedő, árak, hírek. Táblák: merchant, news_heard.
+- auth/lib/game-raids.php: betörés, palánk, harcmodor, váltság. Az erő a teljes és az itthoni létszám átlagából (share),
+  a csapat erejéből (game_raid_scale) számolódik. Az esélyt 60 próbacsata adja. Tábla: raids.
+- auth/lib/game-allies.php: parancsnoki erények, szerződések, kérések. Táblák: treaties, requests.
+- auth/lib/game-career.php: rangok, hírnév, levelek, pártfogók; a 14→15-ös migráció is itt van.
+Új API-műveletek: merchant_news, raid_tactic, raid_tribute, raid_seen, build_palisade, treaty_sign, request_fulfil,
+request_decline, career_answer, career_promote, career_patron. Megszűnt: ask_neighbour, news_seen.
+Felület (index.php): [KERESKEDŐ], [BETÖRÉSEK], [DIPLOMÁCIA], [HÍREK], careerTab(), fateLine().
+
+0.17 – ÚTKÖZBENI TÖRTÉNETEK, ÉLETÚT, CÍMKÉK
+-------------------------------------------
+Mentésséma: marad 15; az új adatok a game_state táblában vannak.
+- auth/lib/game-journey.php: állomások eseményei, esélyek (GAME_JOURNEY_EVENTS), szövegek, ásás. Kulcs: journey_event (JSON).
+- auth/lib/game-lifepath.php: életút, család, helyhez és pártfogóhoz kötött levelek. Kulcsok: life_story, family,
+  family_stage, letters_seen, letters_done. Új levél: elég a megfelelő tömbbe felvenni.
+- game_gift_slugs() (game-allies.php): a követtel küldhető ajándékok.
+- game-database.php maga tölti be a szabályokat, ezért önállóan is használható (regisztráció). require_once kell hozzá.
+Új API-művelet: journey_dig. Felület: dutyStamp(), journeyMoment(), lifePath().
+
+0.18 – HOL ÁLLÍTHATÓ?
+---------------------
+- Ösvények ára, veszélye, jutalma, pihenője: auth/lib/game-routes.php, GAME_ROUTES. Nevek: GAME_ROUTE_NAMES, leletek: GAME_ROUTE_PRIZES.
+- Lakatok és szintjeik: auth/lib/game-unlocks.php, GAME_LOCKS. Zárt műveletek: GAME_LOCKED_ACTIONS.
+- A parancsnok első szintjeinek XP-igénye: GAME_COMMANDER_STEPS (ugyanott). XP-források: GAME_COMMANDER_XP (game-rules.php).
+- Küldetések: auth/lib/game-garrison.php, GAME_QUESTS és GAME_QUEST_LIMIT.
+- Új game_state kulcsok: unlocked, unlock_news, journey_route, routes_rest, stat_trips, stat_long, stat_kills, stat_wood.
+- Az adatbázis szerkezete nem változott (15-ös verzió).
+- Fejlesztői fül: „Minden lakat kinyitása”.
+- Felület (index.php): routeCard, stepOn, lockCard, lockInfo, showUnlocks, commanderGear, questList, barracks, bust.
+
+0.19 – HOL ÁLLÍTHATÓ?
+---------------------
+- Csapatnemek, lovasok, súlyok, teherbírás, épületszintek: auth/lib/game-units.php (GAME_UNITS, GAME_RIDERS, GAME_MOUNTED,
+  GAME_WEIGHTS, GAME_LOAD, GAME_BUILDING_PERKS, GAME_BUILDING_MAX). A GAME_BUILDING_PERKS csak szöveg, a hatás a szabályoknál van.
+- Harcmodorok: auth/lib/game-battle.php (GAME_STYLES).
+- Relikviák, helyek, esélyek: auth/lib/game-relics.php (GAME_RELICS, GAME_RELIC_SLOTS, GAME_RELIC_CHANCE).
+- Adatbázis: 16-os séma. Új: relics tábla, horses.soldier_id. A squad_pack tábla megmaradt, de már nem használjuk.
+- Új műveletek: horse_give, relic_place, relic_seen. Megszűnt: pack_move. A forest_fight új mezője: style.
+
+0.20 – HOL ÁLLÍTHATÓ?
+---------------------
+- Holmik száma és a hátizsák hatása: auth/lib/game-units.php (GAME_CARRY_MAX, GAME_BACKPACK). A GAME_WEIGHTS és a GAME_LOAD megszűnt.
+- Hadjáratok holmija: auth/lib/game-rules.php (GAME_PROVINCES needs, GAME_SINGLE_NEEDS).
+- Adatbázis: 17-es séma, új tábla nincs, csak a fölös holmi kerül a raktárba.
+
+0.21 – KÉPEK
+------------
+- Az eredetik a „Jatekhoz képek” mappában vannak. A játék kicsinyített WebP-másolatokat használ az assets mappából:
+  face_* (arckép, 200 px), unit_* (egész alak, 420 px), horse_* (ló, 360 px), item_* (tárgy, 320 px).
+- Melyik katona melyik képet kapja: index.php, unitPic. Melyik ló milyen színű: index.php, HORSE_COATS.
+- Adatbázis: 18-as séma, csak a tárgyak képneve változott.
+
+0.22 – SZABÁLYOK HELYE
+----------------------
+- Adatbázis: 19-es séma. squad_leaders.focus = a vezető utasítása (GAME_LEADER_ORDERS kulcsa); game_state: next_quest_day.
+- game-units.php: GAME_UNITS need + lead (épület- és parancsnoki szint), GAME_RIDERS (ki kaphat lovat), GAME_MOUNTED (mit ad a ló),
+  GAME_LEADER_XP, GAME_LEADER_ORDERS, game_new_soldier (minden új katona ezzel készül), game_leader_limit, game_make_leader.
+- game-unlocks.php: a level nélküli zárak feltétele a how szövegben és a game_lock_ready függvényben van.
+- game-raids.php: GAME_RAID_DEMO (első betörés; a raids sorban strength = 1 jelöli), GAME_GUARD (őrség előnye).
+- game-battle.php: GAME_DANGER (falka összereje), GAME_BEAST_BUILD (példányok mérete), GAME_BEAST_SCALE (követik a szakasz erejét),
+  GAME_PACK_FOR (létszám). GAME_STYLES wound = kórházi esély változása elesetteknél, hurt = könnyű sebesülés esélye annak, aki talpon marad.
+  Mért esély egy összecsapásra 8 fővel: Arcvonal kb. 57–98%, Roham kb. 84–99%, a sebesülés pedig nagyjából kétszeres.
+- game-garrison.php: GAME_QUEST_WEEK. Admin műveletek: dev_add_soldier, dev_xp. Vezető utasítása: leader_order.
+
+0.23 – ADMINJOG
+---------------
+- A tulajdonos az auth/owner-config.php-ban rögzített fiók (auth_is_owner). Művelet: set_player_role, naplózva az auth_audit táblában.
+- accounts.sqlite 4-es séma: megszűnt az egyetlen admint kikényszerítő index.

@@ -1,0 +1,3 @@
+# Játékosadatok, fiókok és mentések: soha nem kerülnek a tárba.
+data/*
+!data/.htaccess

@@ -1,0 +1,147 @@
+<?php
+declare(strict_types=1);
+
+// ================================================================
+// ERDEI ÉS HEGYI ÖSVÉNYEK
+// Egy erdőben egy, két vagy három ösvény van: rövid, közepes, hosszú. A hosszabb veszélyesebb,
+// de többet ér. A jutalom az ösvény végén jár.
+// ================================================================
+
+/**
+ * csp: állomások száma (állomásonként 1 CSP). meet: állatok esélye állomásonként (%). danger: a falkák ereje.
+ * guard: az ösvény végét őrző falka ereje (0 = nincs őr). gold, xp, lead: arany, XP katonánként, parancsnoki XP.
+ * prize: a különleges lelet esélye (%). rest: ennyi nap múlva járható be újra ugyanaz az ösvény.
+ */
+const GAME_ROUTES = [
+    'short' => ['csp' => 5, 'meet' => 18, 'danger' => 0.6, 'guard' => 0.0, 'gold' => [1, 2], 'xp' => 1, 'lead' => 5, 'prize' => 25, 'rest' => 1, 'risk' => 1, 'label' => 'Könnyű', 'advice' => 'Kezdő szakasznak is való.'],
+    'mid' => ['csp' => 10, 'meet' => 24, 'danger' => 1.0, 'guard' => 1.1, 'gold' => [4, 6], 'xp' => 3, 'lead' => 12, 'prize' => 35, 'rest' => 2, 'risk' => 2, 'label' => 'Közepes', 'advice' => 'Legalább nyolc katonával induljatok.'],
+    'long' => ['csp' => 15, 'meet' => 30, 'danger' => 1.3, 'guard' => 1.5, 'gold' => [9, 13], 'xp' => 6, 'lead' => 20, 'prize' => 60, 'rest' => 3, 'risk' => 3, 'label' => 'Veszélyes', 'advice' => 'Felszerelt, 2–3. szintű szakasznak való. Számítsatok sebesültekre.'],
+];
+/** Az őr kikerülésekor az aranynak csak ennyi része jár, különleges lelet nem. */
+const GAME_ROUTE_EVADED = 0.5;
+
+/** Név, az ösvényt uraló állat, leírás. */
+const GAME_ROUTE_NAMES = [
+    'forest' => [
+        'short' => [['Rókalyuk ösvény', 'fox', 'Rövid kör az erdő szélén. Rókák tanyáznak a gyökerek alatt.'], ['Patakparti csapás', 'fox', 'A patak mentén vezet, jól kitaposott ösvény.'], ['Szedres kerülő', 'fox', 'Tüskés bokrok közt kanyarog, de hamar visszaér.']],
+        'mid' => [['Farkasok ösvénye', 'wolf', 'Üvöltés hallatszik a fák közül. A végén egy falka őrzi a barlangját.'], ['A régi irtás', 'boar', 'Felhagyott favágóhely. Vaddisznók vették birtokba.'], ['Szürke völgy', 'wolf', 'Ködös völgy az erdő mélyén. A farkasok már észrevettek benneteket.']],
+        'long' => [['Az öreg kan birodalma', 'boar', 'Az erdő legsötétebb része. Egy hatalmas vadkan és a csordája az úr.'], ['A fekete tölgyes', 'wolf', 'Ide a helyi vadászok sem jönnek. Nagy falka zárja el a kiutat.'], ['Elveszett tábor útja', 'boar', 'Egy eltűnt légiós tábor felé vezet. Vadak őrzik, ami megmaradt belőle.']],
+    ],
+    'mountain' => [
+        'short' => [['Külső járat', 'wolf', 'A bejárat melletti tágas üregek. Gyorsan megjárható.'], ['Napfényes hasadék', 'wolf', 'Felülről fény szűrődik be, könnyű rajta tájékozódni.']],
+        'mid' => [['Az elhagyott tárna', 'wolf', 'Régi bányajárat, tele érccel. Farkasok húzták meg magukat benne.'], ['Visszhangos folyosó', 'boar', 'Hosszú, kanyargós járat. A végén valami mozog.']],
+        'long' => [['A hegy szíve', 'boar', 'A legmélyebb járat. Aki végigmegy rajta, gazdagon tér haza.'], ['Föld alatti folyó', 'wolf', 'Sötét víz mellett vezet lefelé. Falka lakja a partját.']],
+    ],
+];
+/** Különleges lelet az ösvény végén, hosszúság szerint. */
+const GAME_ROUTE_PRIZES = [
+    'short' => ['rope', 'supplies', 'log'],
+    'mid' => ['backpack', 'boots', 'dagger', 'leather'],
+    'long' => ['helmet', 'shield', 'ring', 'battle_axe', 'chainmail'],
+];
+
+function game_route_place(array $hex): ?string
+{
+    return $hex['terrain'] === 'forest' ? 'forest' : (($hex['site'] ?? '') === 'cave' ? 'mountain' : null);
+}
+
+/** Egy hexa ösvényei. A helyből következnek, ezért mindig ugyanazok. @return array<string,array<string,mixed>> */
+function game_hex_routes(int $q, int $r, string $place, int $homeDistance): array
+{
+    $dice = static fn (string $what): int => crc32("route:$what:$q:$r") >> 4;
+    $kinds = array_keys(GAME_ROUTES);
+    // A helyőrség melletti erdőben mindhárom megvan, máshol egy, kettő vagy három.
+    $count = $homeDistance <= 1 ? 3 : [1, 2, 2, 3][$dice('count') % 4];
+    if ($count === 1) $kinds = [$kinds[$dice('which') % 3]];
+    if ($count === 2) array_splice($kinds, $dice('which') % 3, 1);
+    $list = [];
+    foreach ($kinds as $k) {
+        $names = GAME_ROUTE_NAMES[$place][$k];
+        [$name, $animal, $text] = $names[$dice($k . 'name') % count($names)];
+        $prizes = GAME_ROUTE_PRIZES[$k];
+        $rule = GAME_ROUTES[$k];
+        if ($place === 'mountain') $rule['gold'] = array_map(static fn (int $n): int => $n + 2, $rule['gold']);
+        $list[$k] = ['kind' => $k, 'q' => $q, 'r' => $r, 'place' => $place, 'name' => $name, 'animal' => $animal, 'text' => $text, 'item' => $prizes[$dice($k . 'prize') % count($prizes)]] + $rule;
+    }
+    return $list;
+}
+
+/** @return array<string,int> "q:r:fajta" => ettől a naptól járható újra */
+function game_routes_resting(PDO $pdo): array
+{
+    return json_decode((string) $pdo->query("SELECT v FROM game_state WHERE k='routes_rest'")->fetchColumn(), true) ?: [];
+}
+
+/** Az ismert erdők és hegyi bejáratok ösvényei a felületnek. @return array<string,list<array<string,mixed>>> */
+function game_routes_view(PDO $pdo): array
+{
+    $home = $pdo->query('SELECT q,r FROM map_hexes WHERE is_home=1')->fetch(PDO::FETCH_ASSOC);
+    $day = game_state_int($pdo, 'day_counter');
+    $rest = game_routes_resting($pdo);
+    $all = [];
+    foreach ($pdo->query("SELECT q,r,terrain,site FROM map_hexes WHERE discovered=1 AND (terrain='forest' OR site='cave')")->fetchAll(PDO::FETCH_ASSOC) as $h) {
+        $q = (int) $h['q']; $r = (int) $h['r'];
+        $routes = game_hex_routes($q, $r, game_route_place($h), game_hex_distance((int) $home['q'], (int) $home['r'], $q, $r));
+        foreach ($routes as $k => &$x) $x['wait'] = max(0, ($rest["$q:$r:$k"] ?? 0) - $day);
+        unset($x);
+        $all["$q:$r"] = array_values($routes);
+    }
+    return $all;
+}
+
+/** Az éppen járt ösvény. A 0.17-ben elindult útnak nincs ilyenje: az közepesnek számít, őr nélkül. */
+function game_route(PDO $pdo): array
+{
+    $v = json_decode((string) $pdo->query("SELECT v FROM game_state WHERE k='journey_route'")->fetchColumn(), true);
+    if ($v) return $v;
+    $place = (string) $pdo->query('SELECT place FROM journey WHERE id=1')->fetchColumn();
+    return ['kind' => 'mid', 'q' => null, 'r' => null, 'place' => $place, 'name' => $place === 'mountain' ? 'Hegyi járat' : 'Erdei ösvény', 'animal' => 'wolf', 'text' => '', 'item' => 'rope', 'guard' => 0] + GAME_ROUTES['mid'];
+}
+
+function game_save_route(PDO $pdo, ?array $route): void
+{
+    game_set_state($pdo, 'journey_route', $route ? json_encode($route, JSON_UNESCAPED_UNICODE) : '');
+}
+
+/** Kiválasztja és lefoglalja az ösvényt. */
+function game_pick_route(PDO $pdo, int $q, int $r, string $kind): array
+{
+    foreach (game_routes_view($pdo)["$q:$r"] ?? [] as $x) if ($x['kind'] === $kind) {
+        if ($x['wait'] > 0) throw new RuntimeException('Ezt az ösvényt nemrég jártátok végig. ' . $x['wait'] . ' nap múlva lesz újra érdemes elindulni rajta.');
+        game_save_route($pdo, $x);
+        return $x;
+    }
+    throw new RuntimeException('Ezt az ösvényt még nem ismeritek. Válassz egy felfedezett erdőt vagy hegyi bejáratot.');
+}
+
+/** Az ösvény végén járó jutalom. @return array{message:string,reward:array<string,mixed>} */
+function game_route_reward(PDO $pdo): array
+{
+    $x = game_route($pdo);
+    $ids = game_mission_soldiers($pdo, 'forest_journey', '1');
+    $evaded = !empty($x['evaded']);
+    $gold = (int) max(1, round(random_int(...$x['gold']) * ($evaded ? GAME_ROUTE_EVADED : 1)));
+    game_add_gold($pdo, $gold);
+    $up = game_award_xp($pdo, $ids, $x['xp']);
+    game_award_commander_xp($pdo, $x['lead']);
+    $found = null;
+    $lost = false;
+    if (!$evaded && random_int(1, 100) <= $x['prize']) {
+        $q = $pdo->prepare('SELECT name,image FROM items WHERE slug=?');
+        $q->execute([$x['item']]);
+        $found = $q->fetch(PDO::FETCH_ASSOC) ?: null;
+        if ($found) $lost = !game_store_item($pdo, $x['item'], 1);
+    }
+    foreach (['stat_trips'] + ($x['kind'] === 'long' ? [1 => 'stat_long'] : []) as $k) game_set_state($pdo, $k, (string) (game_state_int($pdo, $k) + 1));
+    if ($x['q'] !== null) {
+        $day = game_state_int($pdo, 'day_counter');
+        $rest = array_filter(game_routes_resting($pdo), static fn (int $d): bool => $d > $day);
+        $rest["{$x['q']}:{$x['r']}:{$x['kind']}"] = $day + $x['rest'];
+        game_set_state($pdo, 'routes_rest', json_encode($rest));
+    }
+    $mountain = $pdo->query('SELECT place FROM journey WHERE id=1')->fetchColumn() === 'mountain';
+    if ($x['kind'] === 'long' && !$evaded) game_relic_roll($pdo, $mountain ? 'mountain' : 'forest', GAME_RELIC_CHANCE['long'], 'Veszélyes ösvény: ' . $x['name'], game_simulated_time($pdo));
+    game_finish_journey($pdo);
+    game_log_event($pdo, game_simulated_time($pdo), 'home', 'Végigjárt ösvény: ' . $x['name'] . '. +' . $gold . ' arany' . ($found && !$lost ? ', +1 ' . mb_strtolower($found['name']) : '') . '.');
+    return ['message' => '', 'reward' => ['name' => $x['name'], 'gold' => $gold, 'xp' => $x['xp'], 'lead' => $x['lead'], 'item' => $found, 'lost' => $lost, 'evaded' => $evaded, 'leveled' => $up]];
+}

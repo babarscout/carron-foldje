@@ -1,0 +1,210 @@
+CARRON FÖLDJE – PHP 0.6
+
+Telepítés:
+1. A carron_php mappát másold PHP 8.1+ szerverre.
+2. Legyen engedélyezve a PDO_SQLITE / pdo_sqlite és a mbstring.
+3. A carron_php/data mappát a webszervernek írnia kell tudni.
+4. Nyisd meg az index.php oldalt. Az adatbázis automatikusan létrejön: data/carron.sqlite.
+
+0.6 fejlesztések:
+- A helyőrségi épületek elrendezése a megadott referencia alapján módosult; az őrtorony eltávolítva.
+- Új Fejlesztői fül: Fegyverek, Vértek, Cipők és Tárgyak csoportok, elsődleges/másodlagos kódok és statpontok szerkesztésével.
+- Az elsődleges kódot a katonák felszerelésénél a rendszer az azonos kategória tiltására is használja.
+- Aurelius Valerius parancsnok külön statisztikákat és három menthető relikviahelyet kapott.
+- Világtérkép saját helyőrség-jelölővel, erdei és hegyvidéki célponttal.
+- Diplomáciai kapcsolatértékek három szomszédos helyőrséghez.
+- Hadjárati provinciák, egyéni katona vagy teljes alakulat kiküldése és visszarendelése; kiküldés alatt a katonák eltűnnek a laktanyából.
+- A két ló erdei úthoz vagy hadjárathoz rendelhető.
+- A katonanevek adatbázis-szinten egyediek.
+
+0.5 készletkezelési szabályok megmaradtak:
+- A raktárkészlet SQLite-adatbázisban tárolódik.
+- Katonánként legfeljebb 3 felszerelési tárgy lehet.
+- Azonos elsődleges kódból egy lehet egy katonánál.
+- Felszerelés átadásakor a raktárkészlet csökken, levételkor visszanő.
+
+0.7 – Új karakterlap, parancsnoki és katonai attribútumrendszer. Részletek: FEJLESZTOI_UTMUTATO.txt
+
+0.8 – Laktanya, raktár, istálló, gyakorlótér, diplomácia, hadjáratok és erdei állatharc első fejlesztési köre. Részletek: FEJLESZTOI_UTMUTATO.txt
+
+
+CARRON FÖLDJE – 0.9 FEJLESZTÉSI CSOMAG
+--------------------------------------
+Új elemek:
+- véletlenszerű 1–5 kezdő attribútumok új játék indításakor;
+- szintenként egy elkölthető attribútumpont, kézi elosztással;
+- katonák áthúzása az első és második szakasz között;
+- egyéni közelharci, íjászati és taktikai edzés;
+- napi véletlen diplomáciai jelentések és kölcsönkérések;
+- újoncképzés két kiképzővel, 10 CSP-ért, két szimulált nap alatt;
+- fejlesztői +20 CSP és egynapos időléptetés;
+- parancsnok hadjárathoz rendelésének lehetősége;
+- raktárkapacitás-kijelzés 100-as alapértékkel.
+
+FONTOS:
+A játék PHP 8+ és PDO SQLite (pdo_sqlite) bővítményt igényel.
+MySQL nem szükséges. A data/carron.sqlite fájlt ne töröld.
+A fejlesztői környezetben a PDO SQLite bővítmény nem volt elérhető,
+ezért az adatbázis-műveletek teljes futásidejű tesztje nem történt meg.
+
+0.9.1 – JAVÍTÓ KIADÁS (2026-12-29)
+----------------------------------
+- A régebbi sémájú mentések megnyitáskor automatikusan frissülnek (előtte másolat készül: data/player_backups).
+- Új, üres telepítésen is elindul a fiókrendszer (hibás verziószám az auth-adatbázis létrehozásakor).
+- A játékidő a valós idővel halad: az utazások, a kiképzés és a napi +30 CSP (legfeljebb 120) admin nélkül is működik.
+- A Gyakorlótér oldal újra megnyílik; az Erdő és az edzés a ténylegesen kiválasztott szakaszt használja.
+- A 0. és a 3. szakasz is átnevezhető; az újoncok neve mindig egyedi.
+- A játék bármilyen nevű mappából működik, nem csak a /carron/ alól.
+- Kölcsön: a játékos kapja az aranyat, határidőkor a játék automatikusan levonja a visszafizetendő összeget; ha nincs elég arany, a maradék tartozásként megmarad.
+
+0.10 – JÁTÉKMECHANIKA ÉS FELÜLET (2026-12-29)
+---------------------------------------------
+Mechanika:
+- A hadjárat aranyat és XP-t hoz, a parancsnok és a ló növeli a jutalmat.
+- A felszerelés, a morál és a parancsnok számít a harcban; a győzelmi esély előre látszik, ki lehet térni és vissza lehet fordulni.
+- Kereskedő a raktárban, három új tárgy (tőr, csatabárd, láncing), tábortűz a morálhoz, íjász újonc.
+- Tizenkét felfedezhető helyőrség, követjárás ajándékkal, kölcsön idő előtti visszafizetése.
+- Heti zsoldnap figyelmeztetéssel; a katonák zsoldnaponként öregszenek egy évet.
+Szabálykerülések megszüntetve:
+- A játékos nem írhatja át közvetlenül a parancsnok és a katonák attribútumait, csak a szintlépéssel kapott pontokat oszthatja el.
+- Úton lévő katona felszerelése nem módosítható; egy követ naponta egyszer küldhető.
+Felület:
+- Új főoldal: helyzetjelentés, javasolt teendők, úton lévők, napló, visszaszámlálók, automatikus frissítés.
+- Egységes megjelenés, mobilon alsó menü, újrarajzolt térkép és parancsnok, kijelentkezés a Fiók gombbal.
+A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül a data/player_backups mappába.
+
+0.11 – GALLIA TÉRKÉPE (2026-12-29)
+----------------------------------
+- A világtérkép döntött, perspektivikus nézetet kapott.
+- A hexák Gallia térképét ábrázolják: tenger, partvonal, hegységek és erdőségek; a helyőrség Gallia közepén áll.
+- A tenger ismeretlenül is látszik, de nem deríthető fel.
+- A régi mentések megnyitáskor frissülnek (előtte másolat készül); a felfedezett mezők nem változnak.
+
+0.12 – A RÓMAI BIRODALOM (2026-12-29)
+-------------------------------------
+- A világtérkép a birodalom teljes, 117-es kiterjedését lefedi, 44 provinciával, határvonalakkal és nevekkel.
+- Új grafika: természetes talaj és tenger, erdők, hegyek, városok, szántóföldek, a felfedezett terület íves határa.
+- A birodalmon túli föld (Barbaricum) és a tenger nem deríthető fel.
+- A régi mentések megnyitáskor frissülnek (előtte másolat készül); a felfedezett mezők nem változnak.
+
+0.13 – HELYŐRSÉG, KÓRHÁZ, KÜLDETÉSEK (2026-12-30)
+-------------------------------------------------
+- Térkép: 177 valódi római város és tábor a mai földrajzi helyén, facölöpös helyőrségekkel; Róma már az elejétől látszik.
+- Laktanya: egyetlen Helyőrség és a szakaszok nagy kártyákon; két alakulat nyitható egymás mellé. Új szakasz alapítható.
+- Erdő: új indulási képernyő, látványos találkozás, körökre osztott csata csatajelentéssel.
+- Vereségnél nincs visszavonulás: a sebesültek a Kórházba kerülnek, és ott 3 nap alatt felépülnek, orvossal gyorsabban.
+- Parancsnoki sátor: karakterlap, attribútumok, relikviák és Róma küldetései arany jutalommal.
+- Gyakorlótér: újoncképzés új felülettel, alakulatvezető és orvos kiképzése.
+- Istálló: bővíthető, ló vehető és eladható. A ló hadjáraton 10% aranyat ad (eddig 25%).
+- A kötelező heti zsold összege és ideje a fejlécben, a főoldalon és a Laktanyában is látszik.
+- A régi mentések megnyitáskor frissülnek (előtte másolat készül).
+
+0.14 – ELLÁTMÁNY, HÍREK, ÚJ MEGJELENÉS (2026-12-30)
+---------------------------------------------------
+- Új, egységes kinézet: pergamen ablakok bronz keretben, saját ikonok, tájkép a háttérben. A fiókoldal is ilyen.
+- Javítva: a Parancsnoki sátor fülei kattintásra azonnal váltanak.
+- Lassabb fejlődés. Csatában a szakasz közös XP-jéből az kap többet, aki többet harcolt; a jelentés katonánként mutatja.
+- Morál nem jár csatáért és hadjáratért, csak teljes zsoldnapért (+3) és hetente egy tábortűzért (+2).
+- Ellátmány: zsoldnapkor 5 katonánként 1 láda is kell. A helyőrség melletti mezőkön 1–2 katona termeli.
+- Favágás: egy szakasz a felfedezett erdőkből farönköt hoz.
+- Hadjáratok: kötelező felszerelés a szakasz málhájában, és több ló is vihető (két katonára egy).
+- Új tárgyak: ellátmány, kerék, szekér, vasérc; a kerék és a szekér az Építőudvar műhelyében készül.
+- A fegyver és a vért bónusza a katona attribútumai mellett is látszik.
+- Orvosok: mindegyik 15%-kal rövidíti a hátralévő gyógyulási időt; a kórház 3. szintjén négyen lehetnek.
+- Hírek: a birodalom hírei Kr. u. 50-től, naponta új.
+- Kérdezősködés: helyőrségenként napi 3 kérdés, 1 CSP; ritkán helyőrség, hegyi bejárat vagy kikötő derül ki.
+- Hegyi felderítőút az ismert bejáratú hegyekben.
+- A régi mentések megnyitáskor frissülnek (előtte másolat készül).
+
+0.15 – CSP-NKÉNTI MUNKA, TÉRKÉPMENÜ, NEHEZEBB HARC (2026-12-30)
+---------------------------------------------------------------
+- Minden több CSP-s munka egyesével fizethető: egy gombnyomás 1 CSP és egy sárga rekesz. A félbehagyott munka megmarad.
+  Az alapanyag (például a farönk) az első gombnyomáskor fogy el.
+- Térkép: a hexára kattintva az egérnél nyílik menü. Előbb a teendőt, aztán a szakaszt, végül a lovakat választod ki.
+- Felderítőút: több ló is mehet, két katonára egy. Minden további ló növeli a leletek esélyét.
+- Harc: falkák, 5 körös rohamok. A túlélő állatok sebei megmaradnak, 1 CSP-ért újra megtámadhatók.
+- Istálló: a bővítés és a lókereskedő kis gombbal a leírás alatt van.
+- A Hírek a Diplomácia külön fülére költöztek: a mai hír, alatta lenyitható az elmúlt hat nap. A szomszédok is mesélnek ezekről.
+- Fejlesztői fül: „Játék alaphelyzetbe állítása”. A régi mentést a data/player_backups mappába teszi.
+
+0.16 – BETÖRÉSEK, KERESKEDŐ, ÉVSZAKOK, KATONASORSOK, KARRIER (2026-12-30)
+-------------------------------------------------------------------------
+- Barbár betörések: nagyjából három nappal előbb piros mező jelzi a fejlécben. A Védelem oldalon látszik a győzelmi esély,
+  választható a harcmodor, építhető palánk, és váltság is fizethető. A csata magától lezajlik.
+- Vándorkereskedő: az ismert városok és a helyőrség között jár. Amíg itt van, jobbak az árak, ellátmányt is árul,
+  és három hírt mond el. Minden ötödik híre felfedezés: helyőrség, város, hegyvonulat vagy kikötő.
+  A helyőrségek napi kérdezése és az automatikus napi hír megszűnt.
+- Évszakok: télen másfélszeres az ellátmányigény és lassabb a földmunka; nyáron és ősszel kétszeres a termés.
+- Katonasorsok: 20–30 évesen kezdenek, az újoncok 20–22 évesek, 55 évesen leszerelnek és földet kapnak.
+  Jellemvonások, bajtársak, kitüntetések, maradandó sebek; a veteránok ellátmányt küldenek.
+- Karrier Rómában: hírnév, öt rang, levelek Rómából, pártfogók (Parancsnoki sátor).
+- Diplomácia: a szomszédok kérései, háromféle szerződés, adatlap a másik helyőrségről és parancsnokáról.
+- A régi mentésekben az 55 év feletti katonák fiatalabbak lettek, hogy ne egyszerre szereljenek le.
+
+0.17 – ÚTKÖZBENI TÖRTÉNETEK, ÉLETÚT, CÍMKÉK (2026-12-30)
+--------------------------------------------------------
+- Laktanya: a távol lévő katonán ferde címke mutatja, mit csinál és meddig. A megnyitott szakasz neve kiemelt sávban van.
+- Fejléc: a nap mellett látszik az évszak és a dátum is.
+- Felderítőút: minden állomáson történik valami. Nagyjából tízből egyszer elejtett levél (hír vagy felfedezés),
+  ugyanennyiszer frissen ásott föld, amelyet 1 CSP-ért kiáshatsz.
+- Karrier Rómában: bővülő életút. A levelek függnek attól, hol szolgál a cohors és ki a pártfogó, és a család is ír.
+- Követjárás: egyszerre egy darab ajándék vihető, és csak ellátmány vagy málhába való tárgy.
+- A kórház admin fióknál is csak bekapcsolt admin módban ingyenes.
+- Javítva: új játékos regisztrációja (a 0.16-ban hibára futott).
+
+0.18 – ÖSVÉNYEK, LAKATOK, SEREGTÁBLA (2026-12-30)
+-------------------------------------------------
+- Erdők és hegyek: helyenként 1–3 ösvény, 5, 10 vagy 15 CSP. A hosszabb veszélyesebb, de többet ér. A jutalom a végén jár,
+  a két hosszabb ösvény végét falka őrzi. A végigjárt ösvény 1, 2 vagy 3 napig pihen.
+- Lakatok: a játék részei fokozatosan nyílnak meg a parancsnok szintjével, az újoncképzés az első végigjárt ösvény után.
+  Fölé húzva az egeret látszik a feltétel, megnyíláskor ablak jelenik meg.
+- A parancsnok első szintjei gyorsan jönnek (12, 24, 40, 70 XP), és több mindenért jár XP.
+- Parancsnok: az alak körüli helyekre behúzható felszerelés. Új tárgyak: Tiszti sisak, Díszpajzs, Pecsétgyűrű.
+- Küldetések: nyolcféle feladat egy listában, egyszerre három vállalható, és le is lehet mondani róluk.
+- Laktanya: seregtábla, soronként egy szakasz, arcképes katonákkal; húzással vagy kattintással áthelyezhetők.
+- Térkép: idegen helyőrségre kattintva rögtön az adatlap nyílik.
+- A 3. napnál régebbi mentésekben minden rész nyitva marad.
+
+0.19 – CSAPATNEMEK, HARCMODOR, RELIKVIÁK, MÁLHA (2026-12-30)
+------------------------------------------------------------
+- Római csapatnemek: pedes (volt kardos), sagittarius (volt íjász), funditor (Gyakorlótér 2. szint), legionarius (laktanya 3. szint).
+- Saját ló: az Istállóban vagy a katona adatlapján; a katona a leszereléséig eques. A sagittarius a 3. szintű istállótól kaphat lovat.
+- Épületszintek: a férőhelyen felül új lehetőséget is adnak. A Gyakorlótér is fejleszthető.
+- Harcmodor: ösvényen, roham előtt választható (arcvonal, pajzsfal, nyílzápor, ék, lovasroham), mindegyiknél látszik az esély.
+- Relikviák: 9 ritka darab veszélyes ösvényről, visszavert betörésből és hadjáratból. Három fér az oltárra, csak azok hatnak.
+- Málha: minden holmi katonánál van, mindenkinek van teherbírása. A szakasz csak összesít.
+- A régi szakaszmálha a katonákhoz került, ami nem fért rájuk, az a raktárba.
+
+0.20 – HÁROM HOLMI, HÁTIZSÁK, SZINTEK A TÁBORKÉPEN (2026-12-30)
+---------------------------------------------------------------
+- Egy katonánál legfeljebb 3 holmi lehet, a fegyverét és a vértjét is beleszámolva. A kilós teherbírás megszűnt.
+- Hátizsákonként eggyel több tárgy minden leletből, favágásból és felderítésből (rőzse, farönk); szakaszonként legfeljebb +3.
+- A hadjáratokhoz kevesebb holmi kell, hogy a fegyverek mellett is elférjen. Egyedül induló katonának egy hátizsák és egy rőzse elég.
+- A táborképen az épületek neve alatt ott a szintjük.
+- Akinél háromnál több holmi volt, annak a fölöslege a raktárba kerül.
+
+0.21 – FESTETT KÉPEK (2026-12-30)
+---------------------------------
+- Minden csapatnemnek saját arcképe van; a gyalogos alakulatvezető tarajos sisakot visel.
+- Hat különböző ló; a kép a ló nevéhez tartozik.
+- Új kép: ellátmány, szekér, kerék, Tiszti sisak, Díszpajzs.
+
+0.22 – ELSŐ BARBÁR, EQUES, VEZETŐK, KEMÉNYEBB HARC (2026-12-30)
+---------------------------------------------------------------
+- Kezdéskor 40 CSP jár. Az istállót fel kell építeni (parancsnok 2. szint), és két lóval nyit.
+- Az újoncképzés a parancsnok 2. szintjén nyílik. Funditor: Gyakorlótér és parancsnok 5. szint. Legionarius: mindkettő 8. szint.
+- A 3. napon feltűnik az első barbár, 24 óra múlva ér ide. Ekkor nyílik meg a palánk. Egyedül jön, a Helyőrség katonái fogadják.
+  A következő betörés már igazi csapat. A Helyőrségben állók ilyenkor +10% támadást és +3 védelmet kapnak (legfeljebb 8 fő).
+- Sima katona is kaphat lovat: +2 ügyesség, +2 alkat. Az igazi lovas, az eques, külön csapatnem: 2. szintű istálló, 20 CSP, 45 arany.
+- Alakulatvezető: 3. szintű katonából, 4. szintű Gyakorlótéren. Alakulatonként egy, a Helyőrségben is. Az alakulata +10% XP-t kap,
+  a katona adatlapján pedig utasítás adható neki (Oktatás, Támadás, Óvatosság). Vörös-arany keret jelzi.
+- Az állatok szívósabbak, és a szakasz létszámához, erejéhez igazodnak. Az Ék új neve Roham: könnyebb győzni vele, de többen sebesülnek.
+  Minden harcmodornál látszik a sebesülés esélye is.
+- A teljesített küldetések helyére hetente jönnek újak; a Küldetések lapon visszaszámláló mutatja, mikor.
+- A parancsnok attribútumai alatti számok minden pontnál változnak.
+- Admin módban minden épület ingyen fejleszthető. A Fejlesztői fülön katona, vezető és XP adható.
+
+0.23 – JÁTÉKOSOK ÉS ADMINJOG (2026-12-30)
+-----------------------------------------
+- A Fejlesztői fülön a tulajdonos látja a regisztrált játékosokat, és adminjogot adhat vagy visszavehet.
+- Más admin nem láthatja a listát, és jogot sem oszthat.
