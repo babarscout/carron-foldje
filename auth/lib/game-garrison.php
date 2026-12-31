@@ -22,8 +22,9 @@ const GAME_TRAININGS = [
 /** Az alakulatvezető szintenként ennyi elosztható pontot kap (más katona egyet). */
 const GAME_LEADER_POINTS = 2;
 
-const GAME_HORSE_BUY = 20;
-const GAME_HORSE_SELL = 8;
+/** Egy ló ára ezüstben. */
+const GAME_HORSE_BUY = 230;
+const GAME_HORSE_SELL = 60;
 const GAME_SQUADS_MAX = 8;
 
 /** Róma hetente egyszer pótolja az összes teljesített feladatot (next_quest_day). */
@@ -31,18 +32,18 @@ const GAME_QUEST_WEEK = 7;
 /** Egyszerre ennyi küldetés lehet folyamatban. */
 const GAME_QUEST_LIMIT = 3;
 /**
- * Küldetések: a goal határai közül véletlen cél, jutalom = goal × gold, xp = parancsnoki XP, fame = hírnév fajtája (GAME_FAME).
+ * Küldetések: a goal határai közül véletlen cél, jutalom = goal × gold ezüst, xp = parancsnoki XP, fame = hírnév fajtája (GAME_FAME).
  * lock: amíg ez a rész zárva van, a küldetés sem fogadható el (GAME_LOCKS).
  */
 const GAME_QUESTS = [
-    'trip' => ['title' => 'Ismerd meg az erdőt', 'text' => 'Járjatok végig ösvényeket az erdőben vagy a hegyen.', 'unit' => 'végigjárt ösvény', 'goal' => [1, 3], 'gold' => 4, 'xp' => 3, 'fame' => 'task'],
-    'hunt' => ['title' => 'Biztonságos utak', 'text' => 'A kereskedők a vadaktól félnek. Győzzetek le állatokat az ösvényeken.', 'unit' => 'legyőzött állat', 'goal' => [3, 7], 'gold' => 2, 'xp' => 4, 'fame' => 'task'],
-    'drill' => ['title' => 'Szoros fegyelem', 'text' => 'Gyakoroltass katonákat a Gyakorlótéren.', 'unit' => 'befejezett gyakorlat', 'goal' => [2, 5], 'gold' => 2, 'xp' => 3, 'fame' => 'task'],
-    'wood' => ['title' => 'Fát a légiónak', 'text' => 'Küldj szakaszt fát vágni egy felfedezett erdőbe.', 'unit' => 'favágás', 'goal' => [1, 2], 'gold' => 5, 'xp' => 3, 'fame' => 'task'],
-    'explore' => ['title' => 'Térképet Rómának', 'text' => 'Deríts fel ismeretlen területeket a világtérképen.', 'unit' => 'új terület', 'goal' => [3, 5], 'gold' => 5, 'xp' => 5, 'fame' => 'quest'],
-    'long' => ['title' => 'Az erdő mélyén', 'text' => 'Járjatok végig egy veszélyes, 15 állomásos ösvényt.', 'unit' => 'veszélyes ösvény', 'goal' => [1, 1], 'gold' => 15, 'xp' => 6, 'fame' => 'quest'],
-    'horses' => ['title' => 'Lovakat a légióknak', 'text' => 'Szerezz lovakat, és add át őket. A beszolgáltatott lovak elhagyják az istállót.', 'unit' => 'átadható ló', 'goal' => [2, 3], 'gold' => 28, 'xp' => 5, 'fame' => 'quest', 'lock' => 'stable'],
-    'campaign' => ['title' => 'Hadba hív a szenátus', 'text' => 'Küldj egységet hadjáratra, szolgáljon legalább egy teljes napot, majd térjen haza.', 'unit' => 'lezárt hadjárat', 'goal' => [1, 1], 'gold' => 20, 'xp' => 6, 'fame' => 'quest', 'lock' => 'campaign'],
+    'trip' => ['title' => 'Ismerd meg az erdőt', 'text' => 'Járjatok végig ösvényeket az erdőben vagy a hegyen.', 'unit' => 'végigjárt ösvény', 'goal' => [1, 3], 'gold' => 15, 'xp' => 1, 'fame' => 'task'],
+    'hunt' => ['title' => 'Biztonságos utak', 'text' => 'A kereskedők a vadaktól félnek. Győzzetek le állatokat az ösvényeken.', 'unit' => 'legyőzött állat', 'goal' => [3, 7], 'gold' => 8, 'xp' => 2, 'fame' => 'task'],
+    'drill' => ['title' => 'Szoros fegyelem', 'text' => 'Gyakoroltass katonákat a Gyakorlótéren.', 'unit' => 'befejezett gyakorlat', 'goal' => [2, 5], 'gold' => 8, 'xp' => 1, 'fame' => 'task'],
+    'wood' => ['title' => 'Fát a légiónak', 'text' => 'Küldj szakaszt fát vágni egy felfedezett erdőbe.', 'unit' => 'favágás', 'goal' => [1, 2], 'gold' => 20, 'xp' => 1, 'fame' => 'task'],
+    'explore' => ['title' => 'Térképet Rómának', 'text' => 'Deríts fel ismeretlen területeket a világtérképen.', 'unit' => 'új terület', 'goal' => [3, 5], 'gold' => 20, 'xp' => 2, 'fame' => 'quest'],
+    'long' => ['title' => 'Az erdő mélyén', 'text' => 'Járjatok végig egy veszélyes, 15 állomásos ösvényt.', 'unit' => 'veszélyes ösvény', 'goal' => [1, 1], 'gold' => 60, 'xp' => 2, 'fame' => 'quest'],
+    'horses' => ['title' => 'Lovakat a légióknak', 'text' => 'Szerezz lovakat, és add át őket. A beszolgáltatott lovak elhagyják az istállót.', 'unit' => 'átadható ló', 'goal' => [2, 3], 'gold' => 150, 'xp' => 2, 'fame' => 'quest', 'lock' => 'stable'],
+    'campaign' => ['title' => 'Hadba hív a szenátus', 'text' => 'Küldj egységet hadjáratra, szolgáljon legalább egy teljes napot, majd térjen haza.', 'unit' => 'lezárt hadjárat', 'goal' => [1, 1], 'gold' => 90, 'xp' => 3, 'fame' => 'quest', 'lock' => 'campaign'],
 ];
 
 /** Ezek a feladatok a helyőrségen kívül tartják a katonát. */

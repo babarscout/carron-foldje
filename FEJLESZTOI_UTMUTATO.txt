@@ -390,3 +390,14 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - Új műveletek: forge_new, plan_copy; a forge új mezője: line (color vagy plus). Adatbázis-verzió: 21. Állapotkulcsok: plans, plans_rest.
 - Admin módban a tervrajz nem akadály, a műhely szintje igen.
 - index.php: smithy (smithUpgrade, smithNew, smithPlans), forgeCard, forgeWork, gearInfo, cityPlanBox.
+
+0.27 – EZÜST, HARCMODOROK, TERVRAJZOK, BÁNYÁSZAT
+------------------------------------------------
+- A pénz mindenhol ezüstben tárolódik (game_state gold). Kiírás: game_money (PHP), money és moneyText (JS). Adatbázis-verzió: 22.
+- game-battle.php: GAME_STYLES tiers = fokozatok; GAME_STYLE_LEARN (parancsnok), GAME_STYLE_LEADER (vezetői erő: szint + intelligencia/3). defense = közelharc, guard = lövés elleni védelem, crit = kritikus esély.
+- game-plans.php: tervlapok száma, súlyai és forrásai (GAME_PLAN_*). A kulcs: <alap> vagy <alap>_<szín>.
+- game-forge.php: GAME_SMITH_GAIN (szín), GAME_SMITH_PLUS_GAIN (szint) és GAME_SMITH_COLOR_FACTOR adja az erőtáblát.
+- game-mountain.php: GAME_MINE (bányászat), GAME_LAIR_FOES (előkészített ellenfelek), GAME_LAIRS (üres: ide kerülnek a banditahelyek).
+- game-units.php: GAME_STABLE, GAME_STORE és GAME_BUILDING_PERKS az istálló és a raktár képességei.
+- Új műveletek: mine_work, learn_style. A raid_tactic állandó parancsot is ment (állapotkulcs: raid_order).
+- index.php: squadPick (közös szakaszkártya), drawCampaign, forgeTable, tacticsTab, defencePanel, statInfo.

@@ -55,8 +55,10 @@ function game_process_work(PDO $pdo, string $now): void
             $stored = game_store_item($pdo, 'supplies', $qty);
             $names = $pdo->query('SELECT name FROM soldiers WHERE id IN (' . implode(',', $ids) . ') ORDER BY name')->fetchAll(PDO::FETCH_COLUMN);
             $text = implode(' és ', $names) . ' végzett a földeken: +' . $stored . ' láda ellátmány';
+        } elseif ($w['kind'] === 'mine') {
+            [$qty, $stored, $text] = game_mine_haul($pdo, $ids, (string) ($w['squad_name'] ?: 'A csapat'));
         } else {
-            $qty = intdiv(count($ids), 2) + random_int(0, 2) + $skilled('woodsman') + game_backpack_extra($pdo, $ids);
+            $qty = intdiv(count($ids), 2) + random_int(0, 2) + $skilled('woodsman') + game_backpack_extra($pdo, $ids) + game_ramp($pdo);
             $stored = game_store_item($pdo, 'log', $qty);
             game_set_state($pdo, 'stat_wood', (string) (game_state_int($pdo, 'stat_wood') + 1));
             // A kivágott fák ágaiból rőzse lesz: két ember után egy köteg.

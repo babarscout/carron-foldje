@@ -107,9 +107,9 @@ function game_process_travel(PDO $pdo, string $now): void
             $n = game_store_item($pdo, 'log', random_int(1, 3) + game_backpack_extra($pdo, $ids));
             if ($n) $loot = ', +' . $n . ' farönk';
         } elseif ($e['terrain'] === 'mountain') {
-            $n = random_int(1, 3);
+            $n = random_int(5, 15);
             game_add_gold($pdo, $n);
-            $loot = ', +' . $n . ' arany';
+            $loot = ', +' . game_money($n);
         } elseif ($e['terrain'] === 'plains') {
             $n = game_store_item($pdo, 'brushwood', random_int(1, 3) + game_backpack_extra($pdo, $ids));
             if ($n) $loot = ', +' . $n . ' rőzse';
@@ -121,7 +121,7 @@ function game_process_travel(PDO $pdo, string $now): void
     $reached = $pdo->prepare("SELECT ca.arrival_at,ca.commander_id,p.name province,COALESCE(s.name,n.name) unit FROM campaign_assignments ca JOIN provinces p ON p.id=ca.province_id LEFT JOIN soldiers s ON s.id=ca.soldier_id LEFT JOIN squad_names n ON n.squad=ca.squad WHERE ca.status='outbound' AND ca.arrival_at<=? ORDER BY ca.arrival_at");
     $reached->execute([$now]);
     foreach ($reached->fetchAll(PDO::FETCH_ASSOC) as $c) {
-        game_log_event($pdo, (string) $c['arrival_at'], 'campaign', $c['unit'] . ' megérkezett: ' . $c['province'] . '. A szolgálat minden napja aranyat hoz.');
+        game_log_event($pdo, (string) $c['arrival_at'], 'campaign', $c['unit'] . ' megérkezett: ' . $c['province'] . '. A szolgálat minden napja pénzt hoz.');
         if ($c['commander_id']) game_life_note($pdo, 'place', 'Te vezetted a cohors egy csapatát, amely most itt szolgál: ' . $c['province'] . '.');
     }
     $pdo->prepare("UPDATE campaign_assignments SET status='at_destination' WHERE status='outbound' AND arrival_at<=?")->execute([$now]);
@@ -143,9 +143,10 @@ function game_process_travel(PDO $pdo, string $now): void
             game_award_xp($pdo, $ids, $reward['xp']);
             game_add_prestige($pdo, 'campaign');
             if ($c['commander_id']) game_award_commander_xp($pdo, GAME_COMMANDER_XP['campaign_day'] * $days);
+            game_plan_find($pdo, GAME_PLAN_SOURCES['campaign'], 'hadjárat: ' . $c['province']);
             game_relic_roll($pdo, $c['province'], GAME_RELIC_CHANCE['day'] * $days + ($c['commander_id'] ? GAME_RELIC_CHANCE['led'] : 0), 'Hadjárat: ' . $c['province'], (string) $c['return_at']);
         }
-        game_log_event($pdo, (string) $c['return_at'], 'home', $c['unit'] . ' hazatért (' . $c['province'] . '): ' . ($days > 0 ? '+' . $reward['gold'] . ' arany, +' . $reward['xp'] . ' XP fejenként.' : 'szolgálat nélkül, jutalom nem járt.'));
+        game_log_event($pdo, (string) $c['return_at'], 'home', $c['unit'] . ' hazatért (' . $c['province'] . '): ' . ($days > 0 ? '+' . game_money($reward['gold']) . ', +' . $reward['xp'] . ' XP fejenként.' : 'szolgálat nélkül, jutalom nem járt.'));
     }
 }
 
@@ -159,6 +160,7 @@ function game_mission_soldiers(PDO $pdo, string $type, string $ref): array
 
 function game_tire_horse(PDO $pdo, int $horseId, int $amount): void
 {
+    if (game_building_level($pdo, 'stable') >= 6) $amount = (int) ceil($amount * GAME_STABLE['shoes']);
     $pdo->prepare('UPDATE horses SET condition=MAX(0,condition-?) WHERE id=?')->execute([$amount, $horseId]);
 }
 
@@ -192,8 +194,8 @@ function game_loans(PDO $pdo): array
 
 /**
  * A lejárt kölcsönök automatikus levonása. A tartozás a game_state táblában áll:
- * loan_due_<üzenetazonosító> = "<arany>|<határidő játékidőben>".
- * Ha nincs elég arany, a játék a meglévőt vonja le, a maradékot pedig akkor, amikor újra van arany.
+ * loan_due_<üzenetazonosító> = "<ezüst>|<határidő játékidőben>".
+ * Ha nincs elég pénz, a játék a meglévőt vonja le, a maradékot pedig akkor, amikor újra van.
  */
 function game_process_loans(PDO $pdo, string $now): void
 {
@@ -205,10 +207,10 @@ function game_process_loans(PDO $pdo, string $now): void
         game_set_state($pdo, 'gold', (string) $gold);
         if ($paid === $loan['amount']) {
             game_close_loan($pdo, $loan);
-            game_log_event($pdo, $now, 'loan', 'Lejárt kölcsön visszafizetve (' . $loan['name'] . '): −' . $paid . ' arany.');
+            game_log_event($pdo, $now, 'loan', 'Lejárt kölcsön visszafizetve (' . $loan['name'] . '): −' . game_money($paid) . '.');
         } else {
             game_set_state($pdo, $loan['key'], ($loan['amount'] - $paid) . '|' . $loan['due_at']);
-            game_log_event($pdo, $now, 'warning', 'Lejárt kölcsön (' . $loan['name'] . '): −' . $paid . ' arany, még ' . ($loan['amount'] - $paid) . ' arany tartozás maradt.');
+            game_log_event($pdo, $now, 'warning', 'Lejárt kölcsön (' . $loan['name'] . '): −' . game_money($paid) . ', még ' . game_money($loan['amount'] - $paid) . ' tartozás maradt.');
         }
     }
 }
@@ -240,17 +242,17 @@ function game_process_day(PDO $pdo, int $day, string $now): void
             $kind = 'letter';
             $message = 'A helyőrség vezetője üdvözletét küldi.';
             if ($score >= 50 && random_int(1, 100) <= 35) {
-                $gift = random_int(2, 5);
+                $gift = random_int(2, 5) * 5;
                 game_add_gold($pdo, $gift);
-                $message = 'Barátságunk jeléül ' . $gift . ' aranyat küldünk a helyőrségednek.';
-                game_log_event($pdo, $now, 'diplomacy', $g['name'] . ' ajándékot küldött: +' . $gift . ' arany.');
+                $message = 'Barátságunk jeléül pénzt küldünk a helyőrségednek: ' . game_money($gift) . '.';
+                game_log_event($pdo, $now, 'diplomacy', $g['name'] . ' ajándékot küldött: +' . game_money($gift) . '.');
             }
         } elseif ($roll <= $loanLimit && !isset($debts[(int) $g['relation_id']])) {
             $kind = 'loan';
-            $loan = random_int(8, 25) + max(0, intdiv($score, 10));
-            $repay = $loan + ($score >= 50 ? random_int(1, 4) : random_int(2, 8)) - ($g['trait'] === 'thrifty' ? 3 : 0);
+            $loan = 10 * (random_int(8, 25) + max(0, intdiv($score, 10)));
+            $repay = $loan + 5 * ($score >= 50 ? random_int(2, 8) : random_int(4, 16)) - ($g['trait'] === 'thrifty' ? 25 : 0);
             $days = random_int(3, 8);
-            $message = 'A helyőrség kölcsönt ajánl. Visszafizetés: ' . $repay . ' arany, ' . $days . ' nap múlva.';
+            $message = 'A helyőrség kölcsönt ajánl. Visszafizetés: ' . game_money($repay) . ', ' . $days . ' nap múlva.';
         } else {
             $kind = 'silent';
             $message = 'Ma nem érkezett hír erről a helyőrségről.';
@@ -271,7 +273,7 @@ function game_process_day(PDO $pdo, int $day, string $now): void
 
     $csp = game_state_int($pdo, 'csp');
     game_set_state($pdo, 'csp', (string) max($csp, min(GAME_CSP_MAX, $csp + GAME_CSP_PER_DAY + game_rank($pdo)['csp'])));
-    $pdo->exec("UPDATE horses SET condition=MIN(100,condition+" . (game_building_level($pdo, 'stable') >= 2 ? 15 : 10) . ") WHERE id NOT IN (" . GAME_BUSY_HORSES . ')');
+    $pdo->exec("UPDATE horses SET condition=MIN(100,condition+" . game_horse_rest($pdo) . ") WHERE id NOT IN (" . GAME_BUSY_HORSES . ')');
 
     if ($day >= game_state_int($pdo, 'next_payday_day')) {
         game_process_payday($pdo, $now);
@@ -284,6 +286,7 @@ function game_process_day(PDO $pdo, int $day, string $now): void
     game_raid_day($pdo, $day, $now);
     game_career_day($pdo, $day, $now);
     game_offer_day($pdo, $day, $now);
+    game_foal_day($pdo, $day, $now);
 }
 
 /**

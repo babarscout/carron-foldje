@@ -74,7 +74,7 @@ const GAME_WINTER_FIRE = ['each' => 3, 'morale' => 6];
 function game_fire_need(PDO $pdo): int
 {
     if (game_season(game_state_int($pdo, 'next_payday_day')) !== 'winter') return 0;
-    return (int) ceil((int) $pdo->query('SELECT COUNT(*) FROM soldiers')->fetchColumn() / GAME_WINTER_FIRE['each']);
+    return (int) ceil((int) $pdo->query('SELECT COUNT(*) FROM soldiers')->fetchColumn() / GAME_WINTER_FIRE['each'] / (game_building_level($pdo, 'warehouse') >= 4 ? 2 : 1));
 }
 
 /** A téli hét tüzei: a rőzse elfogy, a hiánya morálba kerül. */

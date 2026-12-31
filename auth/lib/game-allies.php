@@ -7,30 +7,30 @@ declare(strict_types=1);
 
 /** A többi helyőrség parancsnokának erénye: név, hatás. Rossz tulajdonság nincs. */
 const GAME_COMMANDER_VIRTUES = [
-    'generous' => ['Bőkezű', 'a teljesített kérésekért 5 arannyal többet ad'],
+    'generous' => ['Bőkezű', 'a teljesített kérésekért 30 ezüsttel többet ad'],
     'hospitable' => ['Vendégszerető', 'a követjárás 2 ponttal többet javít'],
     'rider' => ['Kiváló lovas', 'segélyhíváskor eggyel több harcost küld'],
-    'thrifty' => ['Méltányos', 'a kölcsönei 3 arannyal olcsóbbak'],
+    'thrifty' => ['Méltányos', 'a kölcsönei 25 ezüsttel olcsóbbak'],
     'learned' => ['Művelt', 'ha tőle jön a kereskedő, eggyel több hírt hoz'],
-    'merchant' => ['Jó gazda', 'a kereskedelmi szerződése 2 arannyal többet hoz'],
+    'merchant' => ['Jó gazda', 'a kereskedelmi szerződése 20 ezüsttel többet hoz'],
 ];
 /** Szerződések: név, szükséges kapcsolat, hatás. */
 const GAME_TREATIES = [
-    'trade' => ['Kereskedelmi szerződés', 15, 'Zsoldnaponként +2 arany, és a kereskedő olcsóbban ad.'],
+    'trade' => ['Kereskedelmi szerződés', 15, 'Zsoldnaponként +20 ezüst, és a kereskedő olcsóbban ad.'],
     'passage' => ['Átvonulási szerződés', 30, 'A környékükön (8 hexán belül) harmadával gyorsabb a felderítés.'],
     'aid' => ['Segítségnyújtási szerződés', 50, 'Barbár betöréskor harcosokat küldenek a védelmetekre.'],
 ];
 const GAME_TREATY_CSP = 4;
-const GAME_TREATY_GOLD = 2;
+const GAME_TREATY_GOLD = 20;
 const GAME_PASSAGE_RANGE = 8;
 /** Ha a kapcsolat ennyivel a feltétel alá esik, a szerződés felbomlik. */
 const GAME_TREATY_SLACK = 15;
-/** Kérések: mennyiség, arany darabonként, kapcsolat. A katonák a megadott napokra mennek el. */
+/** Kérések: mennyiség, ezüst darabonként, kapcsolat. A katonák a megadott napokra mennek el. */
 const GAME_REQUESTS = [
-    'supplies' => ['qty' => [2, 4], 'gold' => 5, 'relation' => 9, 'text' => 'Kiürült a magtárunk. Tudtok küldeni ellátmányt?'],
-    'log' => ['qty' => [3, 6], 'gold' => 3, 'relation' => 8, 'text' => 'Leégett az egyik raktárunk. Farönkre van szükségünk az újjáépítéshez.'],
-    'brushwood' => ['qty' => [6, 12], 'gold' => 1, 'relation' => 7, 'text' => 'Hidegek az éjszakák, és fogytán a tüzelőnk. Rőzsét kérünk.'],
-    'soldiers' => ['qty' => [2, 4], 'gold' => 4, 'relation' => 12, 'text' => 'Kevesen maradtunk az őrségben. Kölcsön tudtok adni néhány katonát?'],
+    'supplies' => ['qty' => [2, 4], 'gold' => 40, 'relation' => 9, 'text' => 'Kiürült a magtárunk. Tudtok küldeni ellátmányt?'],
+    'log' => ['qty' => [3, 6], 'gold' => 20, 'relation' => 8, 'text' => 'Leégett az egyik raktárunk. Farönkre van szükségünk az újjáépítéshez.'],
+    'brushwood' => ['qty' => [6, 12], 'gold' => 6, 'relation' => 7, 'text' => 'Hidegek az éjszakák, és fogytán a tüzelőnk. Rőzsét kérünk.'],
+    'soldiers' => ['qty' => [2, 4], 'gold' => 25, 'relation' => 12, 'text' => 'Kevesen maradtunk az őrségben. Kölcsön tudtok adni néhány katonát?'],
 ];
 const GAME_REQUEST_CHANCE = 22;
 const GAME_REQUESTS_OPEN = 2;
@@ -93,7 +93,7 @@ function game_requests_day(PDO $pdo, int $day, string $now): void
     $kind = (string) array_rand(GAME_REQUESTS);
     $rule = GAME_REQUESTS[$kind];
     $qty = random_int(...$rule['qty']);
-    $gold = $qty * $rule['gold'] + ($g['trait'] === 'generous' ? 5 : 0);
+    $gold = $qty * $rule['gold'] + ($g['trait'] === 'generous' ? 30 : 0);
     $pdo->prepare("INSERT INTO requests(relation_id,kind,qty,gold,relation,offered_day,deadline_day,status) VALUES(?,?,?,?,?,?,?,'open')")->execute([$g['relation_id'], $kind, $qty, $gold, $rule['relation'], $day, $day + random_int(...GAME_REQUEST_DEADLINE)]);
     game_log_event($pdo, $now, 'diplomacy', $g['name'] . ' segítséget kér. A részletek a Diplomácia oldalon vannak.');
 }
@@ -125,7 +125,7 @@ function game_reward_request(PDO $pdo, array $x): string
     game_change_relation($pdo, (int) $x['relation_id'], (int) $x['relation']);
     game_add_gold($pdo, (int) $x['gold']);
     $fame = game_add_prestige($pdo, 'request');
-    return $x['name'] . ' hálás a segítségért: +' . $x['gold'] . ' arany, +' . $x['relation'] . ' kapcsolat, +' . $fame . ' hírnév.';
+    return $x['name'] . ' hálás a segítségért: +' . game_money((int) $x['gold']) . ', +' . $x['relation'] . ' kapcsolat, +' . $fame . ' hírnév.';
 }
 
 /** A kölcsönadott katonák hazatérnek. */

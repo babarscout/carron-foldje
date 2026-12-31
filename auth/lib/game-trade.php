@@ -10,7 +10,7 @@ declare(strict_types=1);
 /** stay: ennyi napig marad. road: ennyi nap múlva jön újra. news: hírek egy látogatáskor. */
 const GAME_MERCHANT = ['stay' => 2, 'road' => [2, 4], 'news' => 3, 'value_every' => 5, 'buy' => 0.8, 'treaty_buy' => 0.7, 'sell' => 1.5];
 /** Ezt csak a vándorkereskedő árulja: [vételár, eladási ár]. */
-const GAME_MERCHANT_GOODS = ['supplies' => [7, 1]];
+const GAME_MERCHANT_GOODS = ['supplies' => [80, 5]];
 const GAME_MERCHANT_NAMES = ['Philon', 'Zosimus', 'Hermeros', 'Trimalchio', 'Barates', 'Onesimus', 'Epaphras', 'Nicanor'];
 
 function game_merchant(PDO $pdo): array
@@ -95,6 +95,11 @@ function game_hear_merchant(PDO $pdo, int $day): array
     if ($n = game_plan_news($pdo, GAME_PLAN_SOURCES['merchant'], $m['name'] . ', a kereskedő')) {
         $save->execute([$day, $n['kind'], $n['title'], $n['text'], null, null, $m['name'] . ($m['city'] ? ', ' . $m['city'] : '')]);
         $told[] = $n;
+    }
+    // Máskor csak nyomot hoz: melyik város mestere melyik lapot őrzi.
+    elseif ($hint = game_plan_hint($pdo, GAME_PLAN_SOURCES['hint'])) {
+        $save->execute([$day, 'plan', 'Nyom egy tervrajzhoz', $hint, null, null, $m['name'] . ($m['city'] ? ', ' . $m['city'] : '')]);
+        $told[] = ['kind' => 'plan', 'title' => 'Nyom egy tervrajzhoz', 'text' => $hint];
     }
     $pdo->prepare('UPDATE merchant SET news_told=1,heard=heard+? WHERE id=1')->execute([$count]);
     $pdo->exec('DELETE FROM news_heard WHERE id<=(SELECT MAX(id) FROM news_heard)-60');

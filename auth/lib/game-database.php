@@ -25,8 +25,10 @@ require_once __DIR__ . '/game-units.php';
 require_once __DIR__ . '/game-relics.php';
 require_once __DIR__ . '/game-offers.php';
 require_once __DIR__ . '/game-forge.php';
+require_once __DIR__ . '/game-plans.php';
+require_once __DIR__ . '/game-mountain.php';
 
-const PLAYER_GAME_SCHEMA_VERSION = 21;
+const PLAYER_GAME_SCHEMA_VERSION = 22;
 
 function player_game_directory(): string
 {
@@ -93,6 +95,7 @@ function player_game_initialize_schema(PDO $pdo): void
     player_game_v16_schema($pdo);
     player_game_v19_schema($pdo);
     player_game_v20_schema($pdo);
+    player_game_v22_schema($pdo);
     $q = $pdo->prepare('INSERT INTO game_schema_migrations(version) VALUES (:version)');
     $q->execute(['version' => PLAYER_GAME_SCHEMA_VERSION]);
 }
@@ -100,7 +103,7 @@ function player_game_initialize_schema(PDO $pdo): void
 /** Az új játékos kezdőadatait kizárólag új, üres adatbázisba seedeli. */
 function player_game_seed(PDO $pdo): void
 {
-    $pdo->prepare("INSERT INTO game_state(k,v) VALUES('gold','20'),('csp','40'),('last_csp_date',date('now','localtime')),('registered_at',date('now','localtime')),('day_counter','0'),('sim_time',strftime('%Y-%m-%d %H:%M:%S','now')),('inventory_capacity','100')")->execute();
+    $pdo->prepare("INSERT INTO game_state(k,v) VALUES('gold','200'),('csp','40'),('last_csp_date',date('now','localtime')),('registered_at',date('now','localtime')),('day_counter','0'),('sim_time',strftime('%Y-%m-%d %H:%M:%S','now')),('inventory_capacity','100')")->execute();
     $pdo->exec("INSERT INTO game_state(k,v) VALUES('next_payday_day','7')");
     $pdo->exec("INSERT INTO journey(id,step,status,squad) VALUES(1,0,'not_started',1)");
     $pdo->exec("INSERT INTO squad_names(squad,name) VALUES(0,'Helyőrség'),(1,'Első szakasz'),(2,'Második szakasz')");
@@ -155,6 +158,7 @@ function player_game_seed(PDO $pdo): void
     player_game_v16_content($pdo);
     game_commander_items($pdo);
     player_game_v20_content($pdo);
+    player_game_v22_content($pdo);
     game_set_state($pdo, 'plans', '{}');
     game_set_state($pdo, 'plans_rest', '');
     // Az istállót a játékos építi fel; akkor érkezik bele az első két ló.

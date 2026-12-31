@@ -4,9 +4,10 @@ declare(strict_types=1);
 // ================================================================
 // KOVÁCSMŰHELY
 // Minden darabnak két, egymástól független fejlesztése van:
-//   SZÍN  – sima, sárga, zöld, kék, lila, piros. Tervrajz és páratlan műhelyszint kell hozzá.
+//   SZÍN  – sima, sárga, zöld, kék, lila, piros. Tárgyfajtánként és színenként külön tervrajz, és páratlan műhelyszint kell hozzá.
 //   SZINT – +0-tól +5-ig. Páros műhelyszint kell hozzá, tervrajz nem.
-// Színváltáskor a szint megmarad: a zöld +3 kardból kék +3 lesz.
+// Színváltáskor a szint megmarad: a zöld +3 kardból kék +3 lesz. A két tengely együtt egy táblázat:
+// vízszintesen a +, függőlegesen a szín. A lépések egyre nagyobbak, és a jobb színen a + is többet ér.
 // Minden változat külön raktári tárgy, az azonosítója: alap[_szín][_pSZINT], például short_sword_green_p3.
 // Csak az a változat kerül az items táblába, amelyik már elkészült valahol (game_gear_ensure).
 // Új fegyverhez (például lándzsa) az items és developer_items alaptárgya, a GAME_SMITH_BASES egy sora
@@ -23,53 +24,66 @@ const GAME_SMITH_BASES = [
     'helmet' => ['group' => 'helmet', 'image' => 'item_helmet_1.webp', 'tab' => 'Sisak'],
     'battle_axe' => ['group' => 'weapon', 'image' => 'weapon_battle_axe.png', 'tab' => 'Csatabárd'],
     'chainmail' => ['group' => 'armor', 'image' => 'armor_chainmail.png', 'tab' => 'Láncing'],
+    'club' => ['group' => 'weapon', 'image' => 'weapon_club.png', 'tab' => 'Bunkó'],
+    'machete' => ['group' => 'weapon', 'image' => 'weapon_machete.png', 'tab' => 'Hosszú kés'],
+    'sickle' => ['group' => 'weapon', 'image' => 'weapon_sickle.png', 'tab' => 'Harci sarló'],
+    'mace' => ['group' => 'weapon', 'image' => 'weapon_mace.png', 'tab' => 'Buzogány'],
+    'scimitar' => ['group' => 'weapon', 'image' => 'weapon_scimitar.png', 'tab' => 'Görbe kard'],
+    'rapier' => ['group' => 'weapon', 'image' => 'weapon_rapier.png', 'tab' => 'Szúrókard'],
+    'flail' => ['group' => 'weapon', 'image' => 'weapon_flail.png', 'tab' => 'Láncos buzogány'],
+    'warhammer' => ['group' => 'weapon', 'image' => 'weapon_warhammer.png', 'tab' => 'Harci kalapács'],
 ];
-/** A színek sorrendben: név, a műhely szükséges szintje, hozzávalók, arany, CSP. */
+/** A később érkezett fegyverek alapértékei: [erő, védelem, ügyesség]. A kritikus esélyük a GAME_WEAPON_CRIT-ben van. */
+const GAME_SMITH_WEAPONS = [
+    'club' => [3, 0, 0], 'machete' => [4, 0, 0], 'sickle' => [3, 0, 2], 'mace' => [5, 1, 0],
+    'scimitar' => [4, 0, 2], 'rapier' => [4, 0, 3], 'flail' => [6, 0, 1], 'warhammer' => [7, 1, 0],
+];
+/** A színek sorrendben: név, a műhely szükséges szintje, hozzávalók, ár ezüstben, CSP. */
 const GAME_SMITH_COLORS = [
-    'yellow' => ['name' => 'sárga', 'level' => 1, 'items' => ['iron_ore' => 1, 'coal' => 1], 'gold' => 3, 'csp' => 3],
-    'green' => ['name' => 'zöld', 'level' => 3, 'items' => ['iron_ore' => 2, 'coal' => 2], 'gold' => 6, 'csp' => 5],
-    'blue' => ['name' => 'kék', 'level' => 5, 'items' => ['iron_ore' => 4, 'coal' => 3], 'gold' => 12, 'csp' => 8],
-    'purple' => ['name' => 'lila', 'level' => 7, 'items' => ['iron_ore' => 6, 'coal' => 5], 'gold' => 25, 'csp' => 12],
-    'red' => ['name' => 'piros', 'level' => 9, 'items' => ['iron_ore' => 10, 'coal' => 8], 'gold' => 50, 'csp' => 18],
+    'yellow' => ['name' => 'sárga', 'level' => 1, 'items' => ['iron_ore' => 1, 'coal' => 1], 'gold' => 35, 'csp' => 3],
+    'green' => ['name' => 'zöld', 'level' => 3, 'items' => ['iron_ore' => 2, 'coal' => 2], 'gold' => 70, 'csp' => 5],
+    'blue' => ['name' => 'kék', 'level' => 5, 'items' => ['iron_ore' => 4, 'coal' => 3], 'gold' => 140, 'csp' => 8],
+    'purple' => ['name' => 'lila', 'level' => 7, 'items' => ['iron_ore' => 6, 'coal' => 5], 'gold' => 290, 'csp' => 12],
+    'red' => ['name' => 'piros', 'level' => 9, 'items' => ['iron_ore' => 10, 'coal' => 8], 'gold' => 580, 'csp' => 18],
 ];
-/** A +1…+5 szintek ára. Minden szint egy pontot ad a darab fő értékére (GAME_SMITH_MAIN). */
+/** A +1…+5 szintek ára. A hatásuk: GAME_SMITH_PLUS_GAIN. */
 const GAME_SMITH_PLUS = [
-    1 => ['level' => 2, 'items' => ['iron_ore' => 1, 'coal' => 1], 'gold' => 2, 'csp' => 2],
-    2 => ['level' => 4, 'items' => ['iron_ore' => 2, 'coal' => 1], 'gold' => 4, 'csp' => 3],
-    3 => ['level' => 6, 'items' => ['iron_ore' => 3, 'coal' => 2], 'gold' => 8, 'csp' => 5],
-    4 => ['level' => 8, 'items' => ['iron_ore' => 4, 'coal' => 4], 'gold' => 15, 'csp' => 8],
-    5 => ['level' => 10, 'items' => ['iron_ore' => 6, 'coal' => 6], 'gold' => 30, 'csp' => 12],
+    1 => ['level' => 2, 'items' => ['iron_ore' => 1, 'coal' => 1], 'gold' => 25, 'csp' => 2],
+    2 => ['level' => 4, 'items' => ['iron_ore' => 2, 'coal' => 1], 'gold' => 45, 'csp' => 3],
+    3 => ['level' => 6, 'items' => ['iron_ore' => 3, 'coal' => 2], 'gold' => 90, 'csp' => 5],
+    4 => ['level' => 8, 'items' => ['iron_ore' => 4, 'coal' => 4], 'gold' => 175, 'csp' => 8],
+    5 => ['level' => 10, 'items' => ['iron_ore' => 6, 'coal' => 6], 'gold' => 350, 'csp' => 12],
 ];
 /** Ennyit ad egy szín az alapdarabhoz: [erő, védelem, ügyesség], sárgától pirosig. */
 const GAME_SMITH_GAIN = [
-    'weapon' => ['yellow' => [1, 0, 0], 'green' => [2, 0, 1], 'blue' => [3, 1, 1], 'purple' => [5, 1, 2], 'red' => [7, 2, 3]],
-    'armor' => ['yellow' => [0, 1, 0], 'green' => [0, 2, 0], 'blue' => [0, 3, 1], 'purple' => [0, 5, 1], 'red' => [0, 7, 2]],
-    'shield' => ['yellow' => [0, 1, 0], 'green' => [0, 2, 0], 'blue' => [0, 3, 0], 'purple' => [0, 4, 1], 'red' => [0, 6, 1]],
-    'helmet' => ['yellow' => [0, 1, 0], 'green' => [0, 2, 0], 'blue' => [0, 3, 0], 'purple' => [0, 4, 1], 'red' => [0, 6, 1]],
-    'boots' => ['yellow' => [0, 0, 1], 'green' => [0, 1, 1], 'blue' => [0, 1, 2], 'purple' => [0, 2, 3], 'red' => [0, 3, 4]],
+    'weapon' => ['yellow' => [1, 0, 0], 'green' => [2, 0, 1], 'blue' => [4, 1, 1], 'purple' => [7, 1, 2], 'red' => [11, 2, 4]],
+    'armor' => ['yellow' => [0, 1, 0], 'green' => [0, 2, 0], 'blue' => [0, 3, 1], 'purple' => [0, 5, 1], 'red' => [0, 8, 2]],
+    'shield' => ['yellow' => [0, 1, 0], 'green' => [0, 2, 0], 'blue' => [0, 3, 0], 'purple' => [0, 5, 1], 'red' => [0, 8, 1]],
+    'helmet' => ['yellow' => [0, 1, 0], 'green' => [0, 2, 0], 'blue' => [0, 3, 0], 'purple' => [0, 5, 1], 'red' => [0, 8, 1]],
+    'boots' => ['yellow' => [0, 0, 1], 'green' => [0, 1, 1], 'blue' => [0, 1, 2], 'purple' => [0, 2, 3], 'red' => [0, 3, 5]],
 ];
+/** A +1…+5 hatása a fő értékre, és ennek szorzója színenként: a piros darabon ugyanaz a szint jóval többet ér. */
+const GAME_SMITH_PLUS_GAIN = ['weapon' => [0, 1, 2, 3, 5, 7], 'armor' => [0, 1, 2, 3, 4, 5], 'shield' => [0, 1, 2, 3, 4, 5], 'helmet' => [0, 1, 2, 3, 4, 5], 'boots' => [0, 1, 2, 3, 4, 5]];
+const GAME_SMITH_COLOR_FACTOR = ['' => 1.0, 'yellow' => 1.0, 'green' => 1.1, 'blue' => 1.2, 'purple' => 1.35, 'red' => 1.6];
 /** Melyik értéket növeli a +1…+5: 0 = erő, 1 = védelem, 2 = ügyesség. */
 const GAME_SMITH_MAIN = ['weapon' => 0, 'armor' => 1, 'shield' => 1, 'helmet' => 1, 'boots' => 2];
-/** Új darab a műhelyből: szükséges szint, hozzávalók, arany, CSP. A kardon kívül mindhez tervrajz kell (GAME_PLANS). */
+/** Új darab a műhelyből: szükséges szint, hozzávalók, ár ezüstben, CSP. A kardon és a bunkón kívül mindhez tervrajz kell (GAME_PLAN_ITEMS). */
 const GAME_SMITH_NEW = [
-    'short_sword' => ['level' => 1, 'items' => ['iron_ore' => 2, 'coal' => 1], 'gold' => 4, 'csp' => 4],
-    'dagger' => ['level' => 1, 'items' => ['iron_ore' => 2, 'coal' => 1], 'gold' => 4, 'csp' => 5],
-    'shield' => ['level' => 2, 'items' => ['log' => 2, 'iron_ore' => 2, 'coal' => 1], 'gold' => 6, 'csp' => 6],
-    'helmet' => ['level' => 3, 'items' => ['iron_ore' => 3, 'coal' => 2], 'gold' => 8, 'csp' => 8],
-    'battle_axe' => ['level' => 4, 'items' => ['log' => 1, 'iron_ore' => 5, 'coal' => 3], 'gold' => 18, 'csp' => 12],
-    'chainmail' => ['level' => 6, 'items' => ['iron_ore' => 8, 'coal' => 6], 'gold' => 25, 'csp' => 16],
+    'short_sword' => ['level' => 1, 'items' => ['iron_ore' => 2, 'coal' => 1], 'gold' => 45, 'csp' => 4],
+    'club' => ['level' => 1, 'items' => ['log' => 2, 'iron_ore' => 1], 'gold' => 30, 'csp' => 4],
+    'dagger' => ['level' => 1, 'items' => ['iron_ore' => 2, 'coal' => 1], 'gold' => 45, 'csp' => 5],
+    'machete' => ['level' => 2, 'items' => ['iron_ore' => 3, 'coal' => 2], 'gold' => 60, 'csp' => 6],
+    'sickle' => ['level' => 3, 'items' => ['log' => 1, 'iron_ore' => 3, 'coal' => 2], 'gold' => 80, 'csp' => 8],
+    'mace' => ['level' => 4, 'items' => ['log' => 1, 'iron_ore' => 4, 'coal' => 3], 'gold' => 150, 'csp' => 10],
+    'scimitar' => ['level' => 5, 'items' => ['iron_ore' => 5, 'coal' => 4], 'gold' => 190, 'csp' => 12],
+    'rapier' => ['level' => 6, 'items' => ['iron_ore' => 6, 'coal' => 5], 'gold' => 240, 'csp' => 14],
+    'flail' => ['level' => 7, 'items' => ['log' => 1, 'iron_ore' => 7, 'coal' => 5], 'gold' => 270, 'csp' => 15],
+    'warhammer' => ['level' => 8, 'items' => ['log' => 2, 'iron_ore' => 9, 'coal' => 6], 'gold' => 320, 'csp' => 18],
+    'shield' => ['level' => 2, 'items' => ['log' => 2, 'iron_ore' => 2, 'coal' => 1], 'gold' => 70, 'csp' => 6],
+    'helmet' => ['level' => 3, 'items' => ['iron_ore' => 3, 'coal' => 2], 'gold' => 90, 'csp' => 8],
+    'battle_axe' => ['level' => 4, 'items' => ['log' => 1, 'iron_ore' => 5, 'coal' => 3], 'gold' => 210, 'csp' => 12],
+    'chainmail' => ['level' => 6, 'items' => ['iron_ore' => 8, 'coal' => 6], 'gold' => 290, 'csp' => 16],
 ];
-/** Tervrajzok: név és ennyi lapból áll. A színek tervrajza minden tárgyra érvényes. */
-const GAME_PLANS = [
-    'yellow' => ['name' => 'A sárga izzítás titka', 'pages' => 1], 'green' => ['name' => 'A zöld izzítás titka', 'pages' => 2],
-    'blue' => ['name' => 'A kék izzítás titka', 'pages' => 3], 'purple' => ['name' => 'A lila izzítás titka', 'pages' => 4],
-    'red' => ['name' => 'A piros izzítás titka', 'pages' => 5],
-    'dagger' => ['name' => 'Tőr', 'pages' => 1], 'shield' => ['name' => 'Pajzs', 'pages' => 2], 'helmet' => ['name' => 'Sisak', 'pages' => 2],
-    'battle_axe' => ['name' => 'Csatabárd', 'pages' => 3], 'chainmail' => ['name' => 'Láncing', 'pages' => 3],
-];
-/** letter, merchant: ennyi % eséllyel van tervlap egy elejtett levélben és a kereskedő hírei között. csp, rest: egy városi lap ára, és ennyi nap múlva ad újra. score: laponként ennyi kapcsolat kell. */
-const GAME_PLAN_SOURCES = ['letter' => 40, 'merchant' => 70, 'csp' => 3, 'rest' => 5, 'score' => 5];
-
 /** Felveszi a tárgyat a raktárba és a Fejlesztői fül tárgylapjára. A már meglévőhöz nem nyúl. @param array{0:int,1:int,2:int} $bonus */
 function game_add_item(PDO $pdo, string $slug, string $name, string $category, string $image, string $code, array $bonus): void
 {
@@ -98,7 +112,7 @@ function game_gear_gain(string $base, string $color, int $plus): array
     if (!isset(GAME_SMITH_BASES[$base])) return [0, 0, 0];
     $group = GAME_SMITH_BASES[$base]['group'];
     $gain = $color === '' ? [0, 0, 0] : GAME_SMITH_GAIN[$group][$color];
-    $gain[GAME_SMITH_MAIN[$group]] += $plus;
+    $gain[GAME_SMITH_MAIN[$group]] += (int) round(GAME_SMITH_PLUS_GAIN[$group][$plus] * GAME_SMITH_COLOR_FACTOR[$color]);
     return $gain;
 }
 
@@ -123,13 +137,13 @@ function game_smith_need(PDO $pdo, int $level, string $plan): void
 {
     if (game_building_level($pdo, 'smithy') < $level) throw new RuntimeException('Ehhez ' . $level . '. szintű Kovácsműhely kell.');
     // Admin módban a tervrajz sem akadály.
-    if ($plan !== '' && !game_free_work() && !game_plan_known($pdo, $plan)) throw new RuntimeException('Ehhez még hiányzik a tervrajz: ' . GAME_PLANS[$plan]['name'] . '.');
+    if ($plan !== '' && !game_free_work() && !game_plan_known($pdo, $plan)) throw new RuntimeException('Ehhez még hiányzik a tervrajz: ' . game_plan_info($plan)['name'] . '.');
 }
 
-/** A hozzávaló és az arany az első ütemben fogy el, a CSP egyesével. Igaz, ha a munka elkészült. */
+/** A hozzávaló és a pénz az első ütemben fogy el, a CSP egyesével. Igaz, ha a munka elkészült. */
 function game_smith_work(PDO $pdo, string $job, array $rule): bool
 {
-    if (game_step_paid($pdo, $job) === 0) game_spend($pdo, 'gold', $rule['gold'], 'Nincs elég aranyad: ' . $rule['gold'] . ' kell.');
+    if (game_step_paid($pdo, $job) === 0) game_pay($pdo, $rule['gold']);
     game_take_materials($pdo, $job, $rule['items']);
     return game_pay_step($pdo, $job, $rule['csp']);
 }
@@ -151,7 +165,7 @@ function game_forge(PDO $pdo, string $slug, int $who, string $line): string
         $rule = GAME_SMITH_PLUS[$g['plus'] + 1] ?? throw new RuntimeException('Ez a darab már +5-ös, ez a legmagasabb szint.');
         $to = [$g['base'], $g['color'], $g['plus'] + 1];
     }
-    game_smith_need($pdo, $rule['level'], $line === 'color' ? $color : '');
+    game_smith_need($pdo, $rule['level'], $line === 'color' ? $g['base'] . '_' . $color : '');
     $q = $pdo->prepare('SELECT id,qty FROM items WHERE slug=?');
     $q->execute([$slug]);
     $old = $q->fetch(PDO::FETCH_ASSOC) ?: throw new RuntimeException('A tárgy nem található.');
@@ -179,100 +193,18 @@ function game_forge(PDO $pdo, string $slug, int $who, string $line): string
 function game_forge_new(PDO $pdo, string $base): string
 {
     $rule = GAME_SMITH_NEW[$base] ?? throw new RuntimeException('Ilyet a kovács nem készít.');
-    game_smith_need($pdo, $rule['level'], isset(GAME_PLANS[$base]) ? $base : '');
+    game_smith_need($pdo, $rule['level'], isset(GAME_PLAN_ITEMS[$base]) ? $base : '');
     if (!game_smith_work($pdo, 'forge:new:' . $base, $rule)) return '';
     if (!game_store_item($pdo, $base, 1)) throw new RuntimeException('A raktár megtelt. Csinálj helyet, vagy fejleszd a raktárt.');
     return 'Elkészült: ' . game_gear_ensure($pdo, $base, '', 0)['name'] . '. A raktárban találod.';
 }
 
-// ---------------------------------------------------------------- Tervrajzok
-
-/** @return array<string,int> tervrajz => ennyi lapja van meg */
-function game_plans(PDO $pdo): array
-{
-    $have = json_decode((string) $pdo->query("SELECT v FROM game_state WHERE k='plans'")->fetchColumn(), true) ?: [];
-    $list = [];
-    foreach (GAME_PLANS as $k => $p) $list[$k] = min($p['pages'], (int) ($have[$k] ?? 0));
-    return $list;
-}
-
-function game_plan_known(PDO $pdo, string $plan): bool
-{
-    return game_plans($pdo)[$plan] >= GAME_PLANS[$plan]['pages'];
-}
-
-/** Amit most érdemes keresni: a következő hiányzó szín, és a két legközelebbi hiányzó tárgy. @return list<string> */
-function game_plans_wanted(PDO $pdo): array
-{
-    $have = game_plans($pdo);
-    $missing = array_values(array_filter(array_keys(GAME_PLANS), static fn (string $k): bool => $have[$k] < GAME_PLANS[$k]['pages']));
-    $colors = array_values(array_filter($missing, static fn (string $k): bool => isset(GAME_SMITH_COLORS[$k])));
-    return [...array_slice($colors, 0, 1), ...array_slice(array_values(array_diff($missing, $colors)), 0, 2)];
-}
-
-/** Egy lap bekerül a gyűjteménybe. @return string mi lett belőle */
-function game_plan_add(PDO $pdo, string $plan, string $from): string
-{
-    $have = game_plans($pdo);
-    $have[$plan]++;
-    game_set_state($pdo, 'plans', json_encode($have));
-    $p = GAME_PLANS[$plan];
-    $text = 'Tervrajz: ' . $p['name'] . ', ' . $have[$plan] . '/' . $p['pages'] . ' lap' . ($have[$plan] >= $p['pages'] ? '. Összeállt, a Kovácsműhely már dolgozhat belőle!' : '.');
-    game_log_event($pdo, game_simulated_time($pdo), 'quest', $text . ' Forrás: ' . $from . '.');
-    return $text;
-}
-
-/** Tervlap egy hírben, ha a műhely már megnyílt, és van még mit keresni. @return array<string,mixed>|null a hír */
-function game_plan_news(PDO $pdo, int $chance, string $from): ?array
-{
-    if (!game_is_open($pdo, 'smithy') || random_int(1, 100) > $chance || !($wanted = game_plans_wanted($pdo))) return null;
-    // Az esetek felében a következő szín lapja kerül elő.
-    $plan = random_int(0, 1) ? $wanted[0] : $wanted[array_rand($wanted)];
-    return ['kind' => 'plan', 'title' => 'Egy tervrajz lapja', 'text' => 'Egy kovács jegyzetei kerültek elő. ' . game_plan_add($pdo, $plan, $from)];
-}
-
-/** Melyik tervrajzból ad lapot egy város. A nevéből következik; ha az már megvan, a sorban következő hiányzó. */
-function game_city_plan(string $city, array $have): ?string
-{
-    $keys = array_keys(GAME_PLANS);
-    $n = count($keys);
-    for ($i = 0, $start = crc32('plan:' . $city) % $n; $i < $n; $i++) if ($have[$k = $keys[($start + $i) % $n]] < GAME_PLANS[$k]['pages']) return $k;
-    return null;
-}
-
-/** @return array<int,array{plan:?string,score:int,wait:int}> a megismert városok tervlapjai */
-function game_city_plans(PDO $pdo): array
-{
-    $have = game_plans($pdo);
-    $day = game_state_int($pdo, 'day_counter');
-    $rest = json_decode((string) $pdo->query("SELECT v FROM game_state WHERE k='plans_rest'")->fetchColumn(), true) ?: [];
-    $list = [];
-    foreach ($pdo->query("SELECT g.relation_id,g.name FROM npc_garrisons g JOIN map_hexes h ON h.q=g.q AND h.r=g.r WHERE h.discovered=1 AND g.kind<>'fort'")->fetchAll(PDO::FETCH_NUM) as [$id, $name]) {
-        $plan = game_city_plan($name, $have);
-        $list[(int) $id] = ['plan' => $plan, 'score' => $plan ? GAME_PLANS[$plan]['pages'] * GAME_PLAN_SOURCES['score'] : 0, 'wait' => max(0, ($rest[$id] ?? 0) - $day)];
-    }
-    return $list;
-}
-
-/** Egy tervlap lemásolása egy városban: jó kapcsolat és CSP kell hozzá, arany nem. */
-function game_plan_copy(PDO $pdo, int $relation): string
-{
-    $g = game_known_garrison($pdo, $relation);
-    $c = game_city_plans($pdo)[$relation] ?? throw new RuntimeException('Tervrajzot csak a városok mesterei adnak.');
-    if (!$c['plan']) throw new RuntimeException('Már minden tervrajzotok megvan.');
-    if ($c['wait']) throw new RuntimeException('A mester ' . $c['wait'] . ' nap múlva tud újabb lapot adni.');
-    if ((int) $g['score'] < $c['score']) throw new RuntimeException('Ehhez legalább +' . $c['score'] . ' kapcsolat kell.');
-    if (!game_pay_step($pdo, 'plan:' . $relation, GAME_PLAN_SOURCES['csp'])) return '';
-    $rest = json_decode((string) $pdo->query("SELECT v FROM game_state WHERE k='plans_rest'")->fetchColumn(), true) ?: [];
-    $rest[$relation] = game_state_int($pdo, 'day_counter') + GAME_PLAN_SOURCES['rest'];
-    game_set_state($pdo, 'plans_rest', json_encode($rest));
-    return game_plan_add($pdo, $c['plan'], $g['name']);
-}
+// A tervrajzok: game-plans.php
 
 /** A kovácsműhely szabályai a felületnek. */
 function game_smith_rules(): array
 {
-    return ['bases' => GAME_SMITH_BASES, 'colors' => GAME_SMITH_COLORS, 'plus' => GAME_SMITH_PLUS, 'gain' => GAME_SMITH_GAIN, 'main' => GAME_SMITH_MAIN, 'new' => GAME_SMITH_NEW, 'plans' => GAME_PLANS, 'planCsp' => GAME_PLAN_SOURCES['csp'], 'ores' => GAME_ROUTE_ORES];
+    return ['bases' => GAME_SMITH_BASES, 'colors' => GAME_SMITH_COLORS, 'plus' => GAME_SMITH_PLUS, 'gain' => GAME_SMITH_GAIN, 'main' => GAME_SMITH_MAIN, 'new' => GAME_SMITH_NEW, 'plusGain' => GAME_SMITH_PLUS_GAIN, 'factor' => GAME_SMITH_COLOR_FACTOR, 'crit' => GAME_WEAPON_CRIT, 'plans' => game_plan_list(), 'planCsp' => GAME_PLAN_SOURCES['csp'], 'ores' => GAME_ROUTE_ORES];
 }
 
 // ---------------------------------------------------------------- v20 -> v21
@@ -283,7 +215,7 @@ function player_game_migrate_v20_to_v21(PDO $pdo): void
     $level = game_building_level($pdo, 'smithy');
     $pdo->prepare("UPDATE game_buildings SET level=? WHERE building_key='smithy'")->execute([$level ? min(5, $level) * 2 - 1 : 0]);
     $plans = [];
-    foreach (array_slice(array_keys(GAME_SMITH_COLORS), 0, $level) as $c) $plans[$c] = GAME_PLANS[$c]['pages'];
+    foreach (array_slice(array_keys(GAME_SMITH_COLORS), 0, $level) as $i => $c) $plans[$c] = $i + 1;
     game_set_state($pdo, 'plans', json_encode((object) $plans));
     game_set_state($pdo, 'plans_rest', '');
     // A régi sisak- és pajzsfokozatok ugyanolyan erős színes változatok lesznek; a színes kardok új képet kapnak.

@@ -257,3 +257,16 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - A színekhez és az új tárgyakhoz tervrajz kell, lapokból áll össze. Források: a vándorkereskedő hírei, az utakon elejtett levelek és a városok mesterei (jó kapcsolat és 3 CSP).
 - Tőr, pajzs, sisak, csatabárd és láncing nem vehető meg, csak a műhelyben készül. A rövid kard, a bőr felszerelés és a cipő a piacon is kapható.
 - Vasérc és faszén az ösvények végén: rövid 10%, közepes 25%, hosszú 50%. A többi lelet főleg ellátmány.
+
+0.27 – EZÜST, HARCMODOROK, TERVRAJZOK, BÁNYÁSZAT (2026-12-31)
+--------------------------------------------------------------
+- Pénz: 100 ezüst = 1 arany. A régi pénz átszámolódott (1 régi arany = 10 ezüst). Kisebb jutalmak, kevesebb XP és parancsnoki XP, valamivel magasabb árak.
+- Ösvények: egy láda ellátmány esélye 10, 20 és 35%. A térképmenüben elöl áll az összehasonlítás, utána a három ösvény, végül más színnel a favágás.
+- Hadjárat: az Áttekintés gomb kártyás választót nyit (egység, felszerelés, ló, vezető).
+- Harcmodorok: kezdetben csak az Arcvonal. A Pajzsfalat és a Nyílzáport a parancsnok tanítja CSP-ért, a Rohamot és a Lovasrohamot az alakulatvezető ereje nyitja. Mindegyiknek három fokozata van.
+- Az ellenfeleknek külön védelmük van közelharc és lövés ellen. A katonáknál látszik az életerő és a kritikus találat esélye.
+- Kovácsműhely: erőtábla minden tárgyfajtához, a színek a tervrajzokkal nyílnak meg. Minden tárgyfajta minden színének saját rajza van (2–7 lap). Nyolc új fegyver, mind öt színben.
+- Istálló és raktár 8 szintű. A tőr a laktanya 3., a meleg barakkok az 5. szintjén jár.
+- A tornyok, az árok és a szöges fák a palánk mellett épülnek, a katapult a kerékgyártó műhelyben. A védelmi parancs a parancsnok iratai között van.
+- Felfedezett hegyen vasérc és faszén bányászható (legfeljebb 4 katona, 2 CSP).
+- A Fejlesztői fülön 19 előkészített ellenfél látható; a játékban még nem szerepelnek.

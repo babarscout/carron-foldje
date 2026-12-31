@@ -10,9 +10,9 @@ declare(strict_types=1);
 const GAME_RANKS = [
     ['name' => 'Cohorsparancsnok', 'latin' => 'praefectus cohortis', 'fame' => 0, 'perk' => 'A helyőrség vezetése.', 'csp' => 0, 'gold' => 0, 'loot' => 0.0, 'recruit' => 1],
     ['name' => 'Lovassági parancsnok', 'latin' => 'praefectus alae', 'fame' => 60, 'perk' => 'Naponta +5 CSP.', 'csp' => 5, 'gold' => 0, 'loot' => 0.0, 'recruit' => 1],
-    ['name' => 'Legiotribunus', 'latin' => 'tribunus angusticlavius', 'fame' => 160, 'perk' => 'Róma zsoldnaponként +6 aranyat küld.', 'csp' => 5, 'gold' => 6, 'loot' => 0.0, 'recruit' => 1],
-    ['name' => 'Császári procurator', 'latin' => 'procurator Augusti', 'fame' => 320, 'perk' => 'A hadjáratok +15% aranyat hoznak.', 'csp' => 5, 'gold' => 6, 'loot' => 0.15, 'recruit' => 1],
-    ['name' => 'Egyiptom praefectusa', 'latin' => 'praefectus Aegypti', 'fame' => 600, 'perk' => 'Naponta további +5 CSP, és az újoncok 3. szinten érkeznek.', 'csp' => 10, 'gold' => 6, 'loot' => 0.15, 'recruit' => 3],
+    ['name' => 'Legiotribunus', 'latin' => 'tribunus angusticlavius', 'fame' => 160, 'perk' => 'Róma zsoldnaponként +60 ezüstöt küld.', 'csp' => 5, 'gold' => 60, 'loot' => 0.0, 'recruit' => 1],
+    ['name' => 'Császári procurator', 'latin' => 'procurator Augusti', 'fame' => 320, 'perk' => 'A hadjáratok +15% pénzt hoznak.', 'csp' => 5, 'gold' => 60, 'loot' => 0.15, 'recruit' => 1],
+    ['name' => 'Egyiptom praefectusa', 'latin' => 'praefectus Aegypti', 'fame' => 600, 'perk' => 'Naponta további +5 CSP, és az újoncok 3. szinten érkeznek.', 'csp' => 10, 'gold' => 60, 'loot' => 0.15, 'recruit' => 3],
 ];
 const GAME_PROMOTION_CSP = 6;
 /** Mi mennyi hírnevet ér. */
@@ -21,20 +21,20 @@ const GAME_FAME = ['quest' => 5, 'task' => 1, 'raid' => 8, 'campaign' => 3, 'req
 const GAME_PATRONS = [
     'burrus' => ['Afranius Burrus', 'Vaisoból származó tiszt, a császári család embere.', 'Minden katonád támadása +5%.'],
     'seneca' => ['Annaeus Seneca', 'Filozófus, az ifjú Nero nevelője.', 'A követjárás 3 ponttal többet javít.'],
-    'pallas' => ['Antonius Pallas', 'A császári kincstár nagy hatalmú írnoka.', 'Zsoldnaponként +4 arany.'],
+    'pallas' => ['Antonius Pallas', 'A császári kincstár nagy hatalmú írnoka.', 'Zsoldnaponként +40 ezüst.'],
 ];
 const GAME_PATRON_CHANGE = 15;
 const GAME_LETTER_EVERY = 6;
 /** Levelek Rómából. Minden válasz: szöveg, ár, nyereség. Kulcsok: gold, csp, fame, morale, supplies, log, xp. */
 const GAME_LETTERS = [
-    'games' => ['Játékok a circusban', 'A senatus kocsiversenyt rendez a nép örömére, és adományokat vár a tisztektől.', [['Bőkezű adomány', ['gold' => 15], ['fame' => 12]], ['Szerény adomány', ['gold' => 6], ['fame' => 5]], ['Most a katonáimé az elsőség', [], ['morale' => 1]]]],
-    'grain' => ['Gabona Rómának', 'Késnek a gabonahajók. A praefectus annonae minden helyőrségtől segítséget kér.', [['Két láda ellátmány', ['supplies' => 2], ['fame' => 8]], ['Vegyenek belőle a pénzemből', ['gold' => 8], ['fame' => 6]], ['Nálunk is szűkös a készlet', [], []]]],
+    'games' => ['Játékok a circusban', 'A senatus kocsiversenyt rendez a nép örömére, és adományokat vár a tisztektől.', [['Bőkezű adomány', ['gold' => 150], ['fame' => 12]], ['Szerény adomány', ['gold' => 60], ['fame' => 5]], ['Most a katonáimé az elsőség', [], ['morale' => 1]]]],
+    'grain' => ['Gabona Rómának', 'Késnek a gabonahajók. A praefectus annonae minden helyőrségtől segítséget kér.', [['Két láda ellátmány', ['supplies' => 2], ['fame' => 8]], ['Vegyenek belőle a pénzemből', ['gold' => 80], ['fame' => 6]], ['Nálunk is szűkös a készlet', [], []]]],
     'report' => ['Jelentés a császárnak', 'Claudius maga olvassa a határvidékről érkező jelentéseket. Hogyan írod meg?', [['Alaposan, térképpel', ['csp' => 6], ['fame' => 9]], ['Röviden és pontosan', ['csp' => 2], ['fame' => 4]]]],
-    'road' => ['Új út épül', 'A birodalmi útépítők farönköt keresnek a mocsári szakaszokhoz.', [['Hat farönköt küldök', ['log' => 6], ['fame' => 10, 'gold' => 4]], ['Három farönk jut', ['log' => 3], ['fame' => 5]], ['Most nem tudok adni', [], []]]],
-    'dinner' => ['Meghívás vacsorára', 'Átutazó senator száll meg nálad. A vacsorán sok múlhat.', [['Ünnepi lakoma', ['gold' => 10], ['fame' => 9]], ['Katonás vacsora a tűz mellett', ['csp' => 3], ['fame' => 5, 'morale' => 1]]]],
-    'inscription' => ['Feliratos kő', 'A kőfaragó vésne egy feliratot. Kinek a nevét tegye az első sorba?', [['A császárét', ['gold' => 5], ['fame' => 8]], ['A katonáimét', ['gold' => 5], ['fame' => 3, 'morale' => 2]]]],
-    'young' => ['Egy ifjú tiszt', 'Egy lovagi család kéri, hogy tanítsd a fiukat a szolgálatra.', [['Magam tanítom', ['csp' => 8], ['fame' => 10, 'xp' => 3]], ['A katonáim közt tanuljon', ['csp' => 3], ['fame' => 5]], ['Nincs rá időm', [], []]]],
-    'temple' => ['Szentély építése', 'A környék lakói szentélyt emelnének Mercuriusnak, az utazók istenének.', [['Fát és aranyat is adok', ['log' => 3, 'gold' => 5], ['fame' => 11]], ['Fát adok hozzá', ['log' => 3], ['fame' => 5]], ['Kívánok hozzá sok szerencsét', [], ['fame' => 1]]]],
+    'road' => ['Új út épül', 'A birodalmi útépítők farönköt keresnek a mocsári szakaszokhoz.', [['Hat farönköt küldök', ['log' => 6], ['fame' => 10, 'gold' => 40]], ['Három farönk jut', ['log' => 3], ['fame' => 5]], ['Most nem tudok adni', [], []]]],
+    'dinner' => ['Meghívás vacsorára', 'Átutazó senator száll meg nálad. A vacsorán sok múlhat.', [['Ünnepi lakoma', ['gold' => 100], ['fame' => 9]], ['Katonás vacsora a tűz mellett', ['csp' => 3], ['fame' => 5, 'morale' => 1]]]],
+    'inscription' => ['Feliratos kő', 'A kőfaragó vésne egy feliratot. Kinek a nevét tegye az első sorba?', [['A császárét', ['gold' => 50], ['fame' => 8]], ['A katonáimét', ['gold' => 50], ['fame' => 3, 'morale' => 2]]]],
+    'young' => ['Egy ifjú tiszt', 'Egy lovagi család kéri, hogy tanítsd a fiukat a szolgálatra.', [['Magam tanítom', ['csp' => 8], ['fame' => 10, 'xp' => 2]], ['A katonáim közt tanuljon', ['csp' => 3], ['fame' => 5]], ['Nincs rá időm', [], []]]],
+    'temple' => ['Szentély építése', 'A környék lakói szentélyt emelnének Mercuriusnak, az utazók istenének.', [['Fát és pénzt is adok', ['log' => 3, 'gold' => 50], ['fame' => 11]], ['Fát adok hozzá', ['log' => 3], ['fame' => 5]], ['Kívánok hozzá sok szerencsét', [], ['fame' => 1]]]],
 ];
 
 function game_rank(PDO $pdo): array
@@ -73,7 +73,7 @@ function game_answer_letter(PDO $pdo, int $choice, bool $offer = false): string
     $key = (string) $pdo->query("SELECT v FROM game_state WHERE k='$from'")->fetchColumn();
     $answer = game_letter($pdo, $key)[2][$choice] ?? throw new RuntimeException('Erre a levélre már válaszoltál.');
     foreach ($answer[1] as $what => $n) {
-        if ($what === 'gold' || $what === 'csp') { game_spend($pdo, $what, $n, $what === 'gold' ? 'Nincs elég aranyad: ' . $n . ' kell.' : 'Nincs elég CSP: ' . $n . ' kell.'); continue; }
+        if ($what === 'gold' || $what === 'csp') { game_spend($pdo, $what, $n, $what === 'gold' ? 'Nincs elég pénzed: ' . game_money($n) . ' kell.' : 'Nincs elég CSP: ' . $n . ' kell.'); continue; }
         $q = $pdo->prepare('UPDATE items SET qty=qty-? WHERE slug=? AND qty>=?');
         $q->execute([$n, $what, $n]);
         if ($q->rowCount() !== 1) throw new RuntimeException('Nincs ennyi a raktárban.');
@@ -84,7 +84,7 @@ function game_answer_letter(PDO $pdo, int $choice, bool $offer = false): string
         elseif ($what === 'gold') game_add_gold($pdo, $n);
         elseif ($what === 'xp') game_award_commander_xp($pdo, $n);
         elseif ($what === 'morale') game_change_morale($pdo, array_map('intval', $pdo->query('SELECT id FROM soldiers')->fetchAll(PDO::FETCH_COLUMN)), $n);
-        $got[] = '+' . $n . ' ' . ['fame' => 'hírnév', 'gold' => 'arany', 'xp' => 'parancsnoki XP', 'morale' => 'morál'][$what];
+        $got[] = $what === 'gold' ? '+' . game_money($n) : '+' . $n . ' ' . ['fame' => 'hírnév', 'xp' => 'parancsnoki XP', 'morale' => 'morál'][$what];
     }
     game_letter_effects($pdo, $key, $answer);
     game_set_state($pdo, $from, '');

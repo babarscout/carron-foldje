@@ -5,18 +5,24 @@ declare(strict_types=1);
 function game_payday_income(PDO $pdo, string $now): void
 {
     $gold = 0;
-    foreach ($pdo->query("SELECT g.trait FROM treaties t JOIN npc_garrisons g ON g.relation_id=t.relation_id WHERE t.kind='trade'")->fetchAll(PDO::FETCH_COLUMN) as $trait) $gold += GAME_TREATY_GOLD + ($trait === 'merchant' ? 2 : 0);
-    $gold += game_rank($pdo)['gold'] + (game_patron($pdo) === 'pallas' ? 4 : 0);
+    foreach ($pdo->query("SELECT g.trait FROM treaties t JOIN npc_garrisons g ON g.relation_id=t.relation_id WHERE t.kind='trade'")->fetchAll(PDO::FETCH_COLUMN) as $trait) $gold += GAME_TREATY_GOLD + ($trait === 'merchant' ? 20 : 0);
+    $gold += game_rank($pdo)['gold'] + (game_patron($pdo) === 'pallas' ? 40 : 0);
     $crates = game_store_item($pdo, 'supplies', intdiv((int) $pdo->query('SELECT COUNT(*) FROM veterans')->fetchColumn(), GAME_VETERANS_PER_CRATE));
     if ($gold) game_add_gold($pdo, $gold);
-    $list = array_filter([$gold ? '+' . $gold . ' arany (szerződések, Róma)' : '', $crates ? '+' . $crates . ' láda ellátmány a letelepedett veteránoktól' : '']);
+    $list = array_filter([$gold ? '+' . game_money($gold) . ' (szerződések, Róma)' : '', $crates ? '+' . $crates . ' láda ellátmány a letelepedett veteránoktól' : '']);
     if ($list) game_log_event($pdo, $now, 'pay', 'Heti bevétel: ' . implode(', ', $list) . '.');
 }
 
+/** A következő zsold ezüstben; a raktár 7. szintjén kevesebb vész el a számadásból. */
+function game_wage(PDO $pdo, int $soldiers): int
+{
+    return (int) ceil($soldiers * GAME_WAGE_PER_SOLDIER * (game_building_level($pdo, 'warehouse') >= 7 ? GAME_STORE['wage'] : 1));
+}
+
 /**
- * Zsoldnap: minden 7. játéknapon katonánként 1 arany és minden 5 katona után 1 láda ellátmány.
+ * Zsoldnap: minden 7. játéknapon katonánként a zsold (GAME_WAGE_PER_SOLDIER) és minden 5 katona után 1 láda ellátmány.
  * A katonák ilyenkor egy évet öregszenek. Morál csak akkor jár, ha mindkettőből telt mindenkinek.
- * Hiány esetén a játék a meglévőt kiosztja, és a morál a hiány arányában csökken (arany: legfeljebb 10,
+ * Hiány esetén a játék a meglévőt kiosztja, és a morál a hiány arányában csökken (pénz: legfeljebb 10,
  * ellátmány: legfeljebb 6 pont), de emiatt senkié sem esik 20 alá, így hosszabb szünet után is folytatható a játék.
  */
 function game_process_payday(PDO $pdo, string $now): void
@@ -24,7 +30,7 @@ function game_process_payday(PDO $pdo, string $now): void
     $soldiers = array_map('intval', $pdo->query('SELECT id FROM soldiers')->fetchAll(PDO::FETCH_COLUMN));
     $pdo->exec('UPDATE soldiers SET age=age+1');
     game_payday_income($pdo, $now);
-    $cost = count($soldiers) * GAME_WAGE_PER_SOLDIER;
+    $cost = game_wage($pdo, count($soldiers));
     if ($cost === 0) return;
 
     $gold = game_state_int($pdo, 'gold');
@@ -35,12 +41,12 @@ function game_process_payday(PDO $pdo, string $now): void
     $pdo->prepare("UPDATE items SET qty=qty-? WHERE slug='supplies'")->execute([$given]);
 
     if ($paid === $cost && $given === $need) {
-        $morale = GAME_PAYDAY_MORALE + game_relic_effects($pdo)['payday'] + (int) (game_building_level($pdo, 'barracks') >= 4);
+        $morale = GAME_PAYDAY_MORALE + game_relic_effects($pdo)['payday'] + (int) (game_building_level($pdo, 'barracks') >= 5);
         game_change_morale($pdo, $soldiers, $morale);
-        game_log_event($pdo, $now, 'pay', 'Zsoldnap: −' . $paid . ' arany, −' . $given . ' láda ellátmány. A katonák elégedettek, +' . $morale . ' morál.');
+        game_log_event($pdo, $now, 'pay', 'Zsoldnap: −' . game_money($paid) . ', −' . $given . ' láda ellátmány. A katonák elégedettek, +' . $morale . ' morál.');
         return;
     }
     $loss = max(1, (int) round(10 * ($cost - $paid) / $cost + 6 * ($need - $given) / $need));
     $pdo->prepare("UPDATE soldiers SET morale=MAX(20,morale-CASE WHEN trait='loyal' THEN (?+1)/2 ELSE ? END) WHERE morale>20")->execute([$loss, $loss]);
-    game_log_event($pdo, $now, 'warning', 'Zsoldnap: ' . $paid . '/' . $cost . ' arany és ' . $given . '/' . $need . ' láda ellátmány jutott. A morál ' . $loss . ' ponttal csökkent.');
+    game_log_event($pdo, $now, 'warning', 'Zsoldnap: ' . game_money($paid) . ' jutott a ' . game_money($cost) . ' zsoldra, és ' . $given . '/' . $need . ' láda ellátmány. A morál ' . $loss . ' ponttal csökkent.');
 }

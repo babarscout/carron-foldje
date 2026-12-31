@@ -53,7 +53,7 @@ const GAME_FIND_TALES = [
 
 /** Mit rejthet a frissen ásott föld: esély súly, tárgy, legkevesebb, legtöbb, szöveg. */
 const GAME_DIG_FINDS = [
-    [30, 'gold', 3, 7, 'Egy agyagfazék kerül elő, benne pénzérmék. Valaki sietve rejtette el.'],
+    [30, 'gold', 12, 28, 'Egy agyagfazék kerül elő, benne pénzérmék. Valaki sietve rejtette el.'],
     [20, 'rope', 1, 2, 'Olajos vászonba csavart kötelek. Csempészek rejtekhelye lehetett.'],
     [20, 'supplies', 1, 2, 'Lepecsételt láda, benne gabona és szárított hús. Még jó mind.'],
     [15, 'coal', 1, 3, 'Egy régi szénégető gödör. Az alján még jó néhány darab faszén maradt.'],
@@ -91,10 +91,10 @@ function game_journey_clear(PDO $pdo): void
     game_set_state($pdo, 'journey_event', '');
 }
 
-/** Egy tárgy vagy arany hazavitele. @return string a nyereség szövege */
+/** Egy tárgy vagy pénz hazavitele. @return string a nyereség szövege */
 function game_journey_gain(PDO $pdo, string $slug, int $qty): string
 {
-    if ($slug === 'gold') { game_add_gold($pdo, $qty); return '+' . $qty . ' arany'; }
+    if ($slug === 'gold') { game_add_gold($pdo, $qty); return '+' . game_money($qty); }
     $q = $pdo->prepare('SELECT name FROM items WHERE slug=?');
     $q->execute([$slug]);
     $name = mb_strtolower((string) $q->fetchColumn());
@@ -113,8 +113,8 @@ function game_journey_moment(PDO $pdo, bool $mountain): array
     if (random_int(1, 100) <= game_find_chance((int) $pdo->query('SELECT COUNT(*) FROM journey_horses')->fetchColumn()) + game_relic_effects($pdo)['find']) {
         $r = random_int(1, 100);
         [$slug, $qty] = $mountain
-            ? ($r <= 55 ? ['iron_ore', random_int(1, 2)] : ($r <= 90 ? ['gold', random_int(1, 3)] : ['rope', 1]))
-            : ($r <= 40 ? ['log', random_int(1, 2)] : ($r <= 75 ? ['brushwood', random_int(1, 3)] : ($r <= 90 ? ['gold', 1] : ['rope', 1])));
+            ? ($r <= 55 ? ['iron_ore', random_int(1, 2)] : ($r <= 90 ? ['gold', random_int(4, 12)] : ['rope', 1]))
+            : ($r <= 40 ? ['log', random_int(1, 2)] : ($r <= 75 ? ['brushwood', random_int(1, 3)] : ($r <= 90 ? ['gold', random_int(2, 6)] : ['rope', 1])));
         if ($slug !== 'gold') $qty += game_backpack_extra($pdo, game_mission_soldiers($pdo, 'forest_journey', '1'));
         [$title, $text] = GAME_FIND_TALES[$slug];
         return game_journey_note($pdo, 'find', $title, $mountain ? str_replace('az avarban', 'a kövek közt', $text) : $text, game_journey_gain($pdo, $slug, $qty));

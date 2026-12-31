@@ -6,8 +6,8 @@ declare(strict_types=1);
 // Amíg egy rész zárva van, a felületen lakat látszik, és a szerver is elutasítja a műveleteit.
 // ================================================================
 
-/** XP a parancsnok 1–4. szintjéhez; utána szintenként GAME_COMMANDER_XP_STEP × (szint − 4). Naponta 30 CSP-ből nagyjából 30 XP jön össze. */
-const GAME_COMMANDER_STEPS = [1 => 12, 2 => 24, 3 => 40, 4 => 70];
+/** XP a parancsnok 1–4. szintjéhez; utána szintenként GAME_COMMANDER_XP_STEP × (szint − 4). Naponta 30 CSP-ből nagyjából 8 XP jön össze. */
+const GAME_COMMANDER_STEPS = [1 => 10, 2 => 20, 3 => 32, 4 => 50];
 
 /** level: a parancsnok szükséges szintje. how: ahol más a feltétel, annak a leírása (game_lock_ready vizsgálja). page: hová visz a „Megnézem” gomb. */
 const GAME_LOCKS = [
@@ -18,7 +18,7 @@ const GAME_LOCKS = [
     'leader' => ['name' => 'Alakulatvezetők', 'how' => 'Egy 3. szintű katona és 4. szintű Gyakorlótér kell hozzá.', 'page' => 'training', 'text' => 'Vezetőt képezhetsz az alakulataid élére. Több tapasztalatot szereznek mellette, erősíti őket, és összetartja a sort.'],
     'diplomacy' => ['name' => 'Diplomácia', 'level' => 3, 'page' => 'diplomacy', 'text' => 'Követeket küldhetsz a szomszédokhoz, szerződést köthetsz, és teljesítheted a kéréseiket.'],
     'doctor' => ['name' => 'Orvosképzés', 'level' => 3, 'page' => 'training', 'text' => 'Orvost képezhetsz, aki gyorsítja a sebesültek felépülését.'],
-    'campaign' => ['name' => 'Hadjáratok', 'level' => 4, 'page' => 'campaign', 'text' => 'Egységeket küldhetsz a provinciákba aranyért és tapasztalatért. A műhelyben kereket és szekeret is készíthetsz hozzá.'],
+    'campaign' => ['name' => 'Hadjáratok', 'level' => 4, 'page' => 'campaign', 'text' => 'Egységeket küldhetsz a provinciákba pénzért és tapasztalatért. A műhelyben kereket és szekeret is készíthetsz hozzá.'],
     'career' => ['name' => 'Karrier Rómában', 'level' => 4, 'page' => 'command', 'text' => 'Hírneveddel rangot, leveleket és pártfogót szerezhetsz Rómában.'],
 ];
 

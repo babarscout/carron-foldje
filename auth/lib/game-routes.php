@@ -9,16 +9,18 @@ declare(strict_types=1);
 
 /**
  * csp: állomások száma (állomásonként 1 CSP). meet: állatok esélye állomásonként (%). danger: a falkák ereje.
- * guard: az ösvény végét őrző falka ereje (0 = nincs őr). gold, xp, lead: arany, XP katonánként, parancsnoki XP.
- * prize: a különleges lelet esélye (%). rest: ennyi nap múlva járható be újra ugyanaz az ösvény.
+ * guard: az ösvény végét őrző falka ereje (0 = nincs őr). gold, xp, lead: ezüst, XP katonánként, parancsnoki XP.
+ * prize: a különleges lelet esélye (%). supplies: egy láda ellátmány esélye, a lelettől függetlenül (%). rest: ennyi nap múlva járható be újra ugyanaz az ösvény.
  */
 const GAME_ROUTES = [
-    'short' => ['csp' => 5, 'meet' => 18, 'danger' => 0.6, 'guard' => 0.0, 'gold' => [1, 2], 'xp' => 1, 'lead' => 5, 'prize' => 25, 'rest' => 1, 'risk' => 1, 'label' => 'Könnyű', 'advice' => 'Kezdő szakasznak is való.'],
-    'mid' => ['csp' => 10, 'meet' => 24, 'danger' => 1.0, 'guard' => 1.1, 'gold' => [4, 6], 'xp' => 3, 'lead' => 12, 'prize' => 35, 'rest' => 2, 'risk' => 2, 'label' => 'Közepes', 'advice' => 'Legalább nyolc katonával induljatok.'],
-    'long' => ['csp' => 15, 'meet' => 30, 'danger' => 1.3, 'guard' => 1.5, 'gold' => [9, 13], 'xp' => 6, 'lead' => 20, 'prize' => 60, 'rest' => 3, 'risk' => 3, 'label' => 'Veszélyes', 'advice' => 'Felszerelt, 2–3. szintű szakasznak való. Számítsatok sebesültekre.'],
+    'short' => ['csp' => 5, 'meet' => 18, 'danger' => 0.6, 'guard' => 0.0, 'gold' => [5, 10], 'xp' => 1, 'lead' => 1, 'prize' => 25, 'supplies' => 10, 'rest' => 1, 'risk' => 1, 'label' => 'Könnyű', 'advice' => 'Kezdő szakasznak is való.'],
+    'mid' => ['csp' => 10, 'meet' => 24, 'danger' => 1.0, 'guard' => 1.1, 'gold' => [20, 30], 'xp' => 3, 'lead' => 2, 'prize' => 35, 'supplies' => 20, 'rest' => 2, 'risk' => 2, 'label' => 'Közepes', 'advice' => 'Legalább nyolc katonával induljatok.'],
+    'long' => ['csp' => 15, 'meet' => 30, 'danger' => 1.3, 'guard' => 1.5, 'gold' => [45, 65], 'xp' => 6, 'lead' => 4, 'prize' => 60, 'supplies' => 35, 'rest' => 3, 'risk' => 3, 'label' => 'Veszélyes', 'advice' => 'Felszerelt, 2–3. szintű szakasznak való. Számítsatok sebesültekre.'],
 ];
-/** Az őr kikerülésekor az aranynak csak ennyi része jár, különleges lelet nem. */
+/** Az őr kikerülésekor a pénznek csak ennyi része jár, lelet nem. */
 const GAME_ROUTE_EVADED = 0.5;
+/** A hegyi ösvényeken ennyi ezüsttel több van. */
+const GAME_ROUTE_MOUNTAIN = 8;
 
 /** Név, az ösvényt uraló állat, leírás. */
 const GAME_ROUTE_NAMES = [
@@ -35,12 +37,12 @@ const GAME_ROUTE_NAMES = [
 ];
 /** Különleges lelet az ösvény végén, hosszúság szerint. */
 const GAME_ROUTE_PRIZES = [
-    'short' => ['rope', 'supplies', 'log'],
-    'mid' => ['supplies', 'backpack', 'supplies', 'boots'],
-    'long' => ['supplies', 'leather', 'supplies', 'backpack', 'ring'],
+    'short' => ['rope', 'log', 'brushwood'],
+    'mid' => ['backpack', 'boots', 'rope', 'log'],
+    'long' => ['leather', 'backpack', 'short_sword', 'ring', 'leather'],
 ];
-/** Ha a lelet ellátmány, hosszabb ösvényen több láda van belőle. */
-const GAME_ROUTE_SUPPLIES = ['short' => 1, 'mid' => 2, 'long' => 3];
+/** Ennyi van egy leletből; ami nincs itt, abból egy. */
+const GAME_ROUTE_PRIZE_QTY = ['log' => 2, 'brushwood' => 4];
 /** Kovácsalapanyag az ösvény végén, a lelettől függetlenül: esély (%), darab. A hosszú ösvényen vasérc és faszén is jár, a többin az egyik. */
 const GAME_ROUTE_ORES = ['short' => ['chance' => 10, 'qty' => [1, 2]], 'mid' => ['chance' => 25, 'qty' => [1, 2]], 'long' => ['chance' => 50, 'qty' => [1, 2]]];
 
@@ -64,8 +66,8 @@ function game_hex_routes(int $q, int $r, string $place, int $homeDistance): arra
         [$name, $animal, $text] = $names[$dice($k . 'name') % count($names)];
         $prizes = GAME_ROUTE_PRIZES[$k];
         $rule = GAME_ROUTES[$k];
-        if ($place === 'mountain') $rule['gold'] = array_map(static fn (int $n): int => $n + 2, $rule['gold']);
-        $list[$k] = ['kind' => $k, 'q' => $q, 'r' => $r, 'place' => $place, 'name' => $name, 'animal' => $animal, 'text' => $text, 'item' => $item = $prizes[$dice($k . 'prize') % count($prizes)], 'item_qty' => $item === 'supplies' ? GAME_ROUTE_SUPPLIES[$k] : 1] + $rule;
+        if ($place === 'mountain') $rule['gold'] = array_map(static fn (int $n): int => $n + GAME_ROUTE_MOUNTAIN, $rule['gold']);
+        $list[$k] = ['kind' => $k, 'q' => $q, 'r' => $r, 'place' => $place, 'name' => $name, 'animal' => $animal, 'text' => $text, 'item' => $item = $prizes[$dice($k . 'prize') % count($prizes)], 'item_qty' => GAME_ROUTE_PRIZE_QTY[$item] ?? 1] + $rule;
     }
     return $list;
 }
@@ -140,8 +142,9 @@ function game_route_reward(PDO $pdo): array
             $found['qty'] = $got ?: 1;
         }
     }
-    // Vasérc és faszén a kovácsműhelybe.
+    // Egy láda ellátmány, majd vasérc és faszén a kovácsműhelybe.
     $ores = [];
+    if (!$evaded && random_int(1, 100) <= ($x['supplies'] ?? 0)) $ores[] = $pdo->query("SELECT name,image FROM items WHERE slug='supplies'")->fetch(PDO::FETCH_ASSOC) + ['got' => $got = game_store_item($pdo, 'supplies', 1), 'lost' => 1 - $got];
     $ore = GAME_ROUTE_ORES[$x['kind']];
     if (!$evaded && random_int(1, 100) <= $ore['chance']) {
         $slugs = ['iron_ore', 'coal'];
@@ -152,6 +155,7 @@ function game_route_reward(PDO $pdo): array
             $ores[] = $q->fetch(PDO::FETCH_ASSOC) + ['got' => $got = game_store_item($pdo, $slug, $qty), 'lost' => $qty - $got];
         }
     }
+    $page = $evaded ? null : game_plan_find($pdo, GAME_PLAN_SOURCES[$x['kind']], 'az ösvény végén: ' . $x['name']);
     foreach (['stat_trips'] + ($x['kind'] === 'long' ? [1 => 'stat_long'] : []) as $k) game_set_state($pdo, $k, (string) (game_state_int($pdo, $k) + 1));
     if ($x['q'] !== null) {
         $day = game_state_int($pdo, 'day_counter');
@@ -162,6 +166,6 @@ function game_route_reward(PDO $pdo): array
     $mountain = $pdo->query('SELECT place FROM journey WHERE id=1')->fetchColumn() === 'mountain';
     if ($x['kind'] === 'long' && !$evaded) game_relic_roll($pdo, $mountain ? 'mountain' : 'forest', GAME_RELIC_CHANCE['long'], 'Veszélyes ösvény: ' . $x['name'], game_simulated_time($pdo));
     game_finish_journey($pdo);
-    game_log_event($pdo, game_simulated_time($pdo), 'home', 'Végigjárt ösvény: ' . $x['name'] . '. +' . $gold . ' arany' . ($found && !$lost ? ', +' . $found['qty'] . ' ' . mb_strtolower($found['name']) : '') . implode('', array_map(static fn (array $o): string => $o['got'] ? ', +' . $o['got'] . ' ' . mb_strtolower($o['name']) : '', $ores)) . '.');
-    return ['message' => '', 'reward' => ['name' => $x['name'], 'gold' => $gold, 'xp' => $x['xp'], 'lead' => $x['lead'], 'item' => $found, 'lost' => $lost, 'ores' => $ores, 'evaded' => $evaded, 'leveled' => $up]];
+    game_log_event($pdo, game_simulated_time($pdo), 'home', 'Végigjárt ösvény: ' . $x['name'] . '. +' . game_money($gold) . ($found && !$lost ? ', +' . $found['qty'] . ' ' . mb_strtolower($found['name']) : '') . implode('', array_map(static fn (array $o): string => $o['got'] ? ', +' . $o['got'] . ' ' . mb_strtolower($o['name']) : '', $ores)) . '.');
+    return ['message' => '', 'reward' => ['name' => $x['name'], 'gold' => $gold, 'xp' => $x['xp'], 'lead' => $x['lead'], 'item' => $found, 'lost' => $lost, 'ores' => $ores, 'plan' => $page, 'evaded' => $evaded, 'leveled' => $up]];
 }

@@ -8,20 +8,33 @@ declare(strict_types=1);
 // látszik, amivel a szerver számol. Egyensúlyozáshoz elég ezt a fájlt átírni.
 // ================================================================
 
-/** Provinciák: menetidő napokban, napi bevétel katonánként, és a szakasz kötelező használati tárgyai (tárgy => darab). */
+// ---------------------------------------------------------------- Pénz
+// Minden ár, jutalom és készlet ezüstben értendő; a game_state „gold” sora és a táblák gold oszlopai is.
+// A képernyőn a száz ezüst egy arany. Aki új árat ír ide, ezüstben adja meg.
+const GAME_SILVER_PER_GOLD = 100;
+
+/** Összeg szavakkal: 230 → „2 arany 30 ezüst”. */
+function game_money(int $silver): string
+{
+    $gold = intdiv(abs($silver), GAME_SILVER_PER_GOLD);
+    $rest = abs($silver) % GAME_SILVER_PER_GOLD;
+    return ($silver < 0 ? '−' : '') . implode(' ', array_filter([$gold ? $gold . ' arany' : '', $rest || !$gold ? $rest . ' ezüst' : '']));
+}
+
+/** Provinciák: menetidő napokban, napi bevétel katonánként ezüstben, és a szakasz kötelező használati tárgyai (tárgy => darab). */
 const GAME_PROVINCES = [
-    'Germania Superior' => ['open' => true, 'map' => 'Germania Superior', 'days' => 2, 'pay' => 0.8, 'needs' => ['backpack' => 1, 'rope' => 1, 'brushwood' => 2], 'text' => 'A Rajna felső folyása. A chattusok tavasszal betörtek, a határ mentén minden őrszem számít.'],
-    'Hispania' => ['open' => true, 'map' => 'Hispania Tarraconensis', 'days' => 3, 'pay' => 1.0, 'needs' => ['backpack' => 2, 'rope' => 2, 'brushwood' => 2], 'text' => 'A Pireneusokon túl. Az ezüst- és aranybányák útjait kell őrizni.'],
-    'Britannia' => ['open' => false, 'map' => 'Britannia', 'days' => 3, 'pay' => 1.3, 'needs' => ['backpack' => 2, 'rope' => 2, 'brushwood' => 3], 'text' => 'Hét éve új provincia. A hegyekben a silurok még harcolnak.'],
-    'Raetia' => ['open' => false, 'map' => 'Raetia', 'days' => 3, 'pay' => 1.0, 'needs' => ['backpack' => 2, 'rope' => 3, 'brushwood' => 2], 'text' => 'Az Alpok hágói és a Duna forrásvidéke.'],
-    'Pannonia' => ['open' => false, 'map' => 'Pannonia Superior', 'days' => 4, 'pay' => 1.1, 'needs' => ['backpack' => 2, 'rope' => 1, 'brushwood' => 3]],
-    'Dalmatia' => ['open' => false, 'map' => 'Dalmatia', 'days' => 4, 'pay' => 1.2, 'needs' => ['backpack' => 2, 'rope' => 2, 'brushwood' => 2, 'wheel' => 1]],
-    'Italia' => ['open' => false, 'map' => 'Italia', 'days' => 4, 'pay' => 1.2, 'needs' => ['backpack' => 2, 'rope' => 2, 'brushwood' => 2]],
-    'Moesia' => ['open' => false, 'map' => 'Moesia Superior', 'days' => 5, 'pay' => 1.4, 'needs' => ['backpack' => 3, 'rope' => 2, 'brushwood' => 2, 'cart' => 1]],
-    'Africa' => ['open' => false, 'map' => 'Africa Proconsularis', 'days' => 6, 'pay' => 1.6, 'needs' => ['backpack' => 3, 'rope' => 2, 'cart' => 1], 'text' => 'Róma éléskamrája a tenger túlpartján. A gabonahajókat a sivatagi törzsektől is óvni kell.'],
-    'Syria' => ['open' => false, 'map' => 'Syria', 'days' => 8, 'pay' => 2.0, 'needs' => ['backpack' => 4, 'rope' => 2, 'cart' => 1], 'text' => 'A birodalom keleti kapuja, a parthusok szomszédságában.'],
+    'Germania Superior' => ['open' => true, 'map' => 'Germania Superior', 'days' => 2, 'pay' => 5, 'needs' => ['backpack' => 1, 'rope' => 1, 'brushwood' => 2], 'text' => 'A Rajna felső folyása. A chattusok tavasszal betörtek, a határ mentén minden őrszem számít.'],
+    'Hispania' => ['open' => true, 'map' => 'Hispania Tarraconensis', 'days' => 3, 'pay' => 6, 'needs' => ['backpack' => 2, 'rope' => 2, 'brushwood' => 2], 'text' => 'A Pireneusokon túl. Az ezüst- és aranybányák útjait kell őrizni.'],
+    'Britannia' => ['open' => false, 'map' => 'Britannia', 'days' => 3, 'pay' => 8, 'needs' => ['backpack' => 2, 'rope' => 2, 'brushwood' => 3], 'text' => 'Hét éve új provincia. A hegyekben a silurok még harcolnak.'],
+    'Raetia' => ['open' => false, 'map' => 'Raetia', 'days' => 3, 'pay' => 6, 'needs' => ['backpack' => 2, 'rope' => 3, 'brushwood' => 2], 'text' => 'Az Alpok hágói és a Duna forrásvidéke.'],
+    'Pannonia' => ['open' => false, 'map' => 'Pannonia Superior', 'days' => 4, 'pay' => 6, 'needs' => ['backpack' => 2, 'rope' => 1, 'brushwood' => 3]],
+    'Dalmatia' => ['open' => false, 'map' => 'Dalmatia', 'days' => 4, 'pay' => 7, 'needs' => ['backpack' => 2, 'rope' => 2, 'brushwood' => 2, 'wheel' => 1]],
+    'Italia' => ['open' => false, 'map' => 'Italia', 'days' => 4, 'pay' => 7, 'needs' => ['backpack' => 2, 'rope' => 2, 'brushwood' => 2]],
+    'Moesia' => ['open' => false, 'map' => 'Moesia Superior', 'days' => 5, 'pay' => 8, 'needs' => ['backpack' => 3, 'rope' => 2, 'brushwood' => 2, 'cart' => 1]],
+    'Africa' => ['open' => false, 'map' => 'Africa Proconsularis', 'days' => 6, 'pay' => 10, 'needs' => ['backpack' => 3, 'rope' => 2, 'cart' => 1], 'text' => 'Róma éléskamrája a tenger túlpartján. A gabonahajókat a sivatagi törzsektől is óvni kell.'],
+    'Syria' => ['open' => false, 'map' => 'Syria', 'days' => 8, 'pay' => 12, 'needs' => ['backpack' => 4, 'rope' => 2, 'cart' => 1], 'text' => 'A birodalom keleti kapuja, a parthusok szomszédságában.'],
 ];
-const GAME_PROVINCE_DEFAULT = ['days' => 3, 'pay' => 1.0, 'needs' => ['backpack' => 1, 'rope' => 1, 'brushwood' => 2]];
+const GAME_PROVINCE_DEFAULT = ['days' => 3, 'pay' => 6, 'needs' => ['backpack' => 1, 'rope' => 1, 'brushwood' => 2]];
 /** Az egyedül induló katona bárhová ennyivel mehet, így egy fegyver is marad nála. */
 const GAME_SINGLE_NEEDS = ['backpack' => 1, 'brushwood' => 1];
 /** Ennyi szolgálati nap után a hadjárati jutalom már nem nő tovább. */
@@ -30,20 +43,21 @@ const GAME_CAMPAIGN_XP_PER_DAY = 2;
 
 /** Fejlődés: az n. szintről a következőhöz n × ennyi XP kell. Nagyobb szám = lassabb fejlődés. */
 const GAME_SOLDIER_XP_STEP = 60;
-const GAME_COMMANDER_XP_STEP = 150;
+const GAME_COMMANDER_XP_STEP = 60;
 const GAME_EXPLORE_XP = 2;
 /** A parancsnok XP-je: csatagyőzelem, küldetés (alapérték), vezetett hadjárat szolgálati naponként, felderített hexa, befejezett gyakorlat. Az ösvényeké: GAME_ROUTES. */
-const GAME_COMMANDER_XP = ['battle' => 1, 'quest' => 3, 'campaign_day' => 2, 'explore' => 3, 'drill' => 1];
-/** Minden, a hadjárattal tartó ló ennyivel növeli az aranyat. */
+const GAME_COMMANDER_XP = ['battle' => 1, 'quest' => 2, 'campaign_day' => 1, 'explore' => 1, 'drill' => 1];
+/** Minden, a hadjárattal tartó ló ennyivel növeli a bevételt. */
 const GAME_CAMPAIGN_HORSE_BONUS = 0.10;
 
-/** Kereskedő: tárgyazonosító => [vételár, eladási ár] aranyban. 0 = nem vehető meg, illetve nem adható el. A tőr, a csatabárd, a láncing, a sisak és a pajzs csak tervrajzból készül. */
+/** Kereskedő: tárgyazonosító => [vételár, eladási ár] ezüstben. 0 = nem vehető meg, illetve nem adható el. A tőr, a csatabárd, a láncing, a sisak és a pajzs csak tervrajzból készül. */
 const GAME_PRICES = [
-    'short_sword' => [15, 4], 'dagger' => [0, 2], 'battle_axe' => [0, 10],
-    'leather' => [12, 3], 'chainmail' => [0, 13], 'boots' => [6, 2],
-    'log' => [3, 1], 'brushwood' => [1, 0], 'rope' => [4, 1], 'backpack' => [6, 2],
-    'helmet' => [0, 4], 'shield' => [0, 3], 'ring' => [60, 18],
-    'wheel' => [9, 3], 'cart' => [34, 10], 'iron_ore' => [6, 2], 'coal' => [3, 1],
+    'short_sword' => [175, 20], 'dagger' => [0, 15], 'battle_axe' => [0, 60],
+    'club' => [0, 15], 'machete' => [0, 25], 'sickle' => [0, 25], 'mace' => [0, 40], 'scimitar' => [0, 40], 'rapier' => [0, 45], 'flail' => [0, 60], 'warhammer' => [0, 65],
+    'leather' => [140, 20], 'chainmail' => [0, 80], 'boots' => [70, 10],
+    'log' => [35, 5], 'brushwood' => [12, 0], 'rope' => [45, 5], 'backpack' => [70, 10],
+    'helmet' => [0, 25], 'shield' => [0, 20], 'ring' => [700, 100],
+    'wheel' => [105, 15], 'cart' => [400, 60], 'iron_ore' => [70, 10], 'coal' => [35, 5],
 ];
 /** Ezt a fegyvert lövész is viselheti; minden más fegyver csak közelharci katonáé. */
 const GAME_ANY_ROLE_WEAPONS = ['dagger'];
@@ -69,7 +83,8 @@ const GAME_BUILDING_COSTS = ['barracks' => ['log' => 5, 'csp' => 5], 'training' 
 const GAME_ENVOY_CSP = 2;
 const GAME_CSP_PER_DAY = 30;
 const GAME_CSP_MAX = 120;
-const GAME_WAGE_PER_SOLDIER = 1;
+/** Heti zsold katonánként, ezüstben. */
+const GAME_WAGE_PER_SOLDIER = 8;
 const GAME_PAYDAY_EVERY = 7;
 const GAME_CAMPFIRE_BRUSHWOOD = 10;
 /** A morál ritka kincs: teljes zsoldnap és hetente egy tábortűz adja, csata és hadjárat nem. */
@@ -105,6 +120,13 @@ function game_spend(PDO $pdo, string $key, int $amount, string $error): void
     if ($q->rowCount() !== 1) throw new RuntimeException($error);
 }
 
+/** Fizetés ezüstben; ha kevés a pénz, az üzenet megmondja, mennyi kell. */
+function game_pay(PDO $pdo, int $silver): void
+{
+    game_spend($pdo, 'gold', $silver, 'Nincs elég pénzed: ' . game_money($silver) . ' kell.');
+}
+
+/** Bevétel vagy veszteség ezüstben. */
 function game_add_gold(PDO $pdo, int $amount): void
 {
     game_set_state($pdo, 'gold', (string) max(0, game_state_int($pdo, 'gold') + $amount));
@@ -130,7 +152,7 @@ function game_building_places(PDO $pdo, string $building): int
 {
     $q = $pdo->prepare('SELECT CASE WHEN level>0 THEN base_capacity+(level-1)*capacity_per_level ELSE 0 END FROM game_buildings WHERE building_key=?');
     $q->execute([$building]);
-    return (int) $q->fetchColumn();
+    return (int) $q->fetchColumn() + ($building === 'warehouse' && game_building_level($pdo, 'warehouse') >= 6 ? GAME_STORE['shelves'] : 0);
 }
 
 /** Tárgy a raktárba, legfeljebb a szabad helyig. A ténylegesen berakott darabszámot adja vissza. */
@@ -219,9 +241,10 @@ function game_item_bonuses(PDO $pdo): array
         // A színes és +1…+5 változat az alapdarab adatlapjából és a szabályok ráadásából áll össze.
         $g = game_gear($item['slug']);
         $gain = game_gear_gain($g['base'], $g['color'], $g['plus']);
+        $crit = GAME_WEAPON_CRIT[$g['base']] ?? 0;
         $dev = $byName[$names[$g['base']] ?? $item['name']] ?? null;
         $result[(int) $item['id']] = [
-            'strength' => (int) ($dev['strength'] ?? 0) + $gain[0], 'defense' => (int) ($dev['defense'] ?? 0) + $gain[1], 'speed' => (int) ($dev['speed'] ?? 0) + $gain[2],
+            'strength' => (int) ($dev['strength'] ?? 0) + $gain[0], 'defense' => (int) ($dev['defense'] ?? 0) + $gain[1], 'speed' => (int) ($dev['speed'] ?? 0) + $gain[2], 'crit' => $crit,
             'type' => (string) ($dev['primary_code'] ?? (['weapon' => 'fegyver', 'armor' => 'vért', 'boots' => 'cipő'][$item['category']] ?? 'tárgy')),
         ];
     }
@@ -302,7 +325,9 @@ function game_soldier_gear_totals(PDO $pdo): array
     $gear = [];
     foreach ($pdo->query('SELECT soldier_id,item_id FROM soldier_gear')->fetchAll(PDO::FETCH_ASSOC) as $row) {
         $bonus = $bonuses[(int) $row['item_id']] ?? null;
-        foreach (['strength', 'defense', 'speed'] as $k) $gear[(int) $row['soldier_id']][$k] = ($gear[(int) $row['soldier_id']][$k] ?? 0) + ($bonus[$k] ?? 0);
+        foreach (['strength', 'defense', 'speed', 'crit'] as $k) $gear[(int) $row['soldier_id']][$k] = ($gear[(int) $row['soldier_id']][$k] ?? 0) + ($bonus[$k] ?? 0);
+        // A pajzs a nyilak ellen még többet ér, mint a kard ellen.
+        $gear[(int) $row['soldier_id']]['guard'] = ($gear[(int) $row['soldier_id']]['guard'] ?? 0) + (($bonus['type'] ?? '') === 'pajzs' ? GAME_SHIELD_GUARD : 0);
     }
     return $gear;
 }
@@ -393,6 +418,7 @@ function game_find_chance(int $horses): int
 function game_rules_for_client(): array
 {
     return [
+        'mine' => GAME_MINE, 'mineable' => GAME_MINE_PLACES, 'styleLearn' => GAME_STYLE_LEARN, 'styleLeader' => GAME_STYLE_LEADER, 'shieldGuard' => GAME_SHIELD_GUARD,
         'find' => GAME_FIND_CHANCE, 'clashRounds' => GAME_CLASH_ROUNDS, 'clashAgain' => GAME_CLASH_AGAIN_CSP,
         'provinces' => GAME_PROVINCES, 'provinceDefault' => GAME_PROVINCE_DEFAULT, 'maxService' => GAME_CAMPAIGN_MAX_SERVICE,
         'retireAge' => GAME_RETIRE_AGE, 'recruitAge' => GAME_RECRUIT_AGE, 'veteransPerCrate' => GAME_VETERANS_PER_CRATE, 'seasons' => GAME_SEASONS, 'traits' => GAME_TRAITS, 'medals' => GAME_MEDALS, 'medalAttack' => GAME_MEDAL_ATTACK, 'friendAttack' => GAME_FRIEND_ATTACK, 'scars' => GAME_SCARS,
