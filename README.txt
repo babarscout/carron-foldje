@@ -270,3 +270,7 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - A tornyok, az árok és a szöges fák a palánk mellett épülnek, a katapult a kerékgyártó műhelyben. A védelmi parancs a parancsnok iratai között van.
 - Felfedezett hegyen vasérc és faszén bányászható (legfeljebb 4 katona, 2 CSP).
 - A Fejlesztői fülön 19 előkészített ellenfél látható; a játékban még nem szerepelnek.
+
+0.27.1 – PÉNZJEL (2026-12-31)
+-----------------------------
+- A pénz általános jele mindenhol az erszény. Az arany- és az ezüstérme csak az összeg mellett áll. A heti zsold jele a fejlécben sisak.

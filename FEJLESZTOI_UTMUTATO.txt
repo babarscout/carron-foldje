@@ -401,3 +401,7 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - game-units.php: GAME_STABLE, GAME_STORE és GAME_BUILDING_PERKS az istálló és a raktár képességei.
 - Új műveletek: mine_work, learn_style. A raid_tactic állandó parancsot is ment (állapotkulcs: raid_order).
 - index.php: squadPick (közös szakaszkártya), drawCampaign, forgeTable, tacticsTab, defencePanel, statInfo.
+
+0.27.1 – PÉNZJEL
+----------------
+- Kép: assets/icon_money.webp. index.php: COIN (szövegben) és az i-gold ikon (fejléc).
