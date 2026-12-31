@@ -13,11 +13,16 @@ const GAME_HEAL_WITHOUT_BED = 2;
 /** Minden szolgálatban lévő orvos ennyivel rövidíti a hátralévő időt. */
 const GAME_DOCTOR_SAVES = 0.15;
 
-/** Különleges kiképzések: ár CSP-ben, időtartam napokban, legkisebb szint. */
+/** Különleges kiképzések: ár CSP-ben, időtartam napokban, a katona legkisebb szintje, és a GAME_LOCKS sora, amelynek nyitva kell lennie. A feltételek többi része: game_training_check (game-training.php). */
 const GAME_TRAININGS = [
-    'leader' => ['name' => 'Alakulatvezető', 'csp' => 15, 'days' => 3, 'level' => 3],
-    'doctor' => ['name' => 'Orvos', 'csp' => 8, 'days' => 2, 'level' => 1],
-    'groom' => ['name' => 'Lovász', 'csp' => 6, 'days' => 2, 'level' => 1],
+    'leader' => ['name' => 'Alakulatvezető', 'csp' => 15, 'days' => 3, 'level' => 3, 'lock' => 'leader'],
+    'signifer' => ['name' => 'Signifer', 'csp' => 8, 'days' => 2, 'level' => 3, 'lock' => 'leader'],
+    'optio' => ['name' => 'Optio', 'csp' => 10, 'days' => 3, 'level' => 3, 'lock' => 'leader'],
+    'medicus' => ['name' => 'Medicus', 'csp' => 12, 'days' => 3, 'level' => 3, 'lock' => 'leader'],
+    'quaestor' => ['name' => 'Quaestor', 'csp' => 12, 'days' => 3, 'level' => 3, 'lock' => 'leader'],
+    'doctor' => ['name' => 'Orvos', 'csp' => 8, 'days' => 2, 'level' => 1, 'lock' => 'doctor'],
+    'groom' => ['name' => 'Lovász', 'csp' => 6, 'days' => 2, 'level' => 1, 'lock' => 'stable'],
+    'scholar' => ['name' => 'Tudós', 'csp' => 8, 'days' => 2, 'level' => 1, 'lock' => 'research'],
 ];
 /** Az alakulatvezető szintenként ennyi elosztható pontot kap (más katona egyet). */
 const GAME_LEADER_POINTS = 2;
@@ -120,34 +125,6 @@ function game_process_healing(PDO $pdo, string $now): void
         if (game_building_level($pdo, 'hospital') >= GAME_HOSPITAL_BATH) game_change_morale($pdo, $healed, 3);
         $names = $pdo->query('SELECT name FROM soldiers WHERE id IN (' . implode(',', $healed) . ') ORDER BY name')->fetchAll(PDO::FETCH_COLUMN);
         game_log_event($pdo, gmdate('Y-m-d H:i:s', $until), 'home', 'Felépült, és visszatért az alakulatához: ' . implode(', ', $names) . '.');
-    }
-}
-
-// ---------------------------------------------------------------- Alakulatvezető és orvos kiképzése
-
-function game_process_trainings(PDO $pdo, int $day, string $now): void
-{
-    $q = $pdo->prepare('SELECT t.soldier_id,t.kind,s.name,s.squad FROM trainings t JOIN soldiers s ON s.id=t.soldier_id WHERE t.finish_day<=?');
-    $q->execute([$day]);
-    foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $t) {
-        $id = (int) $t['soldier_id'];
-        $pdo->prepare('DELETE FROM trainings WHERE soldier_id=?')->execute([$id]);
-        game_release_mission($pdo, 'training', (string) $id);
-        if ($t['kind'] === 'doctor') {
-            $pdo->prepare("INSERT OR REPLACE INTO soldier_specialties(soldier_id,specialty,trained_at) VALUES(?,'doctor',?)")->execute([$id, $now]);
-            game_log_event($pdo, $now, 'home', $t['name'] . ' orvos lett. A Kórházban adhatsz neki beosztást.');
-            continue;
-        }
-        if ($t['kind'] === 'groom') {
-            $pdo->prepare("INSERT OR REPLACE INTO soldier_specialties(soldier_id,specialty,trained_at) VALUES(?,'stable_hand',?)")->execute([$id, $now]);
-            // Ha van üres hely az istállóban, rögtön munkába áll. A seregben közben ugyanúgy szolgál.
-            $post = $pdo->prepare("UPDATE garrison_posts SET soldier_id=? WHERE post_key=(SELECT post_key FROM garrison_posts WHERE role='stable_hand' AND unlocked=1 AND soldier_id IS NULL ORDER BY post_key LIMIT 1)");
-            $post->execute([$id]);
-            game_log_event($pdo, $now, 'home', $t['name'] . ' lovász lett' . ($post->rowCount() ? ', és átvette a lovak gondozását' : '. Az Istállóban adhatsz neki beosztást') . '. A seregben továbbra is szolgál.');
-            continue;
-        }
-        game_make_leader($pdo, $id);
-        game_log_event($pdo, $now, 'home', $t['name'] . ' alakulatvezető lett: minden attribútuma +2, és az alakulata mostantól +' . GAME_LEADER_XP . '% tapasztalatot kap.');
     }
 }
 

@@ -84,7 +84,7 @@ function game_nearest_shore(PDO $pdo, int $q0, int $r0): ?array
 }
 
 /**
- * Egy felfedezés a $from nevű hely felől: megjelenik a térképen, és onnan is lehet tovább felderíteni.
+ * Egy felfedezés a $from nevű hely felől: megjelenik a térképen. A környéke csak akkor deríthető fel, ha a területetek már odáig ér (game_home_ground).
  * @param string $kind garrison, mountain vagy harbour
  * @return ?array{title:string,message:string,q:int,r:int} null, ha ilyen hely már nincs
  */

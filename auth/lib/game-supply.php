@@ -1,6 +1,32 @@
 <?php
 declare(strict_types=1);
 
+/** A helyőrség összefüggő területe: a felfedezett hexák, amelyek egymás mellett sorakozva elérnek hazáig. Felderíteni csak ennek a szélén lehet. @return array<string,true> "q:r" */
+function game_home_ground(PDO $pdo): array
+{
+    $open = [];
+    $reach = [];
+    $next = [];
+    foreach ($pdo->query('SELECT q,r,is_home FROM map_hexes WHERE discovered=1')->fetchAll(PDO::FETCH_NUM) as [$q, $r, $home]) {
+        $open["$q:$r"] = true;
+        if ((int) $home) $next[] = [(int) $q, (int) $r];
+    }
+    while ($next) {
+        [$q, $r] = array_pop($next);
+        if (!isset($open["$q:$r"]) || isset($reach["$q:$r"])) continue;
+        $reach["$q:$r"] = true;
+        foreach ([[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]] as [$dq, $dr]) $next[] = [$q + $dq, $r + $dr];
+    }
+    return $reach;
+}
+
+function game_can_explore(PDO $pdo, int $q, int $r): bool
+{
+    $ground = game_home_ground($pdo);
+    foreach ([[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]] as [$dq, $dr]) if (isset($ground[($q + $dq) . ':' . ($r + $dr)])) return true;
+    return false;
+}
+
 // ================================================================
 // ELLÁTMÁNY, MUNKA, MÁLHA ÉS MŰHELY
 // A számok itt állíthatók; a böngésző a game_rules_for_client() útján kapja meg őket.

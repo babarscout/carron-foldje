@@ -5,12 +5,12 @@ declare(strict_types=1);
 // HEGYEK: BÁNYÁSZAT ÉS A KÉSŐBBI BANDITAHELYEK
 // ================================================================
 
-/** Bányászat egy felfedezett hegyen: legfeljebb crew katona, lassú munka. per_hex: hexánként ennyi órával több. ore, coal: ennyi emberenként. */
-const GAME_MINE = ['crew' => 30, 'hours' => 48, 'per_hex' => 2, 'csp' => 2, 'ore' => 0.5, 'coal' => 0.25];
+/** Bányászat egy felfedezett hegyen: legfeljebb crew katona, lassú munka. per_hex: hexánként ennyi órával több. ore, coal, gem: ennyi emberenként. A drágakő (ametiszt) a haladó kutatásokhoz kell. */
+const GAME_MINE = ['crew' => 30, 'hours' => 48, 'per_hex' => 2, 'csp' => 2, 'ore' => 0.5, 'coal' => 0.25, 'gem' => 0.06];
 /** Ezeken a terepeken lehet bányászni. */
 const GAME_MINE_PLACES = ['mountain'];
 
-/** A favágás (wood) és a bányászat (ore) szorzója: képességek, kutatások, fűrésztelep és a rakodórámpa. */
+/** A favágás (wood) és a bányászat (ore) szorzója: képességek, kutatások és a rakodórámpa. */
 function game_work_factor(PDO $pdo, string $kind): float
 {
     return 1 + (game_bonus($pdo, 'work') + game_bonus($pdo, $kind) + (game_building_level($pdo, 'warehouse') >= 5 ? GAME_STORE['ramp'] : 0)) / 100;
@@ -25,8 +25,10 @@ function game_mine_haul(PDO $pdo, array $ids): array
     $coal = game_chance_round($n * GAME_MINE['coal'] * $factor);
     $gotOre = game_store_item($pdo, 'iron_ore', $ore);
     $gotCoal = game_store_item($pdo, 'coal', $coal);
-    if ($ore + $coal === 0) return [0, 0, $n . ' bányász hazatért, de ezúttal nem találtak jó eret. Többen nagyobb eséllyel járnak sikerrel'];
-    return [$ore + $coal, $gotOre + $gotCoal, $n . ' bányász hazatért: +' . $gotOre . ' vasérc, +' . $gotCoal . ' faszén'];
+    $gem = game_chance_round($n * GAME_MINE['gem'] * $factor);
+    $gotGem = game_store_item($pdo, 'gem', $gem);
+    if ($ore + $coal + $gem === 0) return [0, 0, $n . ' bányász hazatért, de ezúttal nem találtak jó eret. Többen nagyobb eséllyel járnak sikerrel'];
+    return [$ore + $coal + $gem, $gotOre + $gotCoal + $gotGem, $n . ' bányász hazatért: +' . $gotOre . ' vasérc, +' . $gotCoal . ' faszén' . ($gotGem ? ', +' . $gotGem . ' ametiszt' : '')];
 }
 
 /**

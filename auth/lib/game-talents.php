@@ -6,7 +6,7 @@ declare(strict_types=1);
 // Képességpont: a parancsnok minden szintje után GAME_TALENT_POINTS (az 1. szint után nem jár), és néhány kutatás is ad.
 // Négy ág, mindegyik egy elágazó fa. Egy csomóponthoz elég, ha a need listájából egy megvan; ahol all => true, ott mind kell.
 // A hatásokat nem a kód ismeri név szerint, hanem a gain mezőben álló értékek összeadódnak: game_bonus($pdo, 'attack').
-// Ugyanebbe az összegbe számítanak a kutatások (game-research.php) és a fürdőház, fűrésztelep szintjei is.
+// Ugyanebbe az összegbe számítanak a kutatások (game-research.php) is.
 // Új képességhez elég egy új sor; új hatáshoz egy sor a GAME_BONUS_TEXT-ben, és ahol érvényes, egy game_bonus() hívás.
 // Tisztek: az itthon maradó katonák különleges beosztásai. A tiszt a soldier_missions táblában szolgál („post”, officer-…),
 // ezért nem megy útra, és a betörésnél sem harcol. Leszereléskor a beosztása magától megszűnik.
@@ -156,13 +156,12 @@ function game_talent_list(): array
     return $all ??= array_merge(...array_column(GAME_TALENTS, 'list'));
 }
 
-/** A képességek, kutatások és különleges épületek összesített hatása. @return array<string,int> hatás => érték */
+/** A képességek és kutatások összesített hatása. @return array<string,int> hatás => érték */
 function game_bonuses(PDO $pdo): array
 {
     static $cache = [];
     $raw = $pdo->query("SELECT k,v FROM game_state WHERE k IN ('talents','research')")->fetchAll(PDO::FETCH_KEY_PAIR);
-    $levels = $pdo->query("SELECT building_key,level FROM game_buildings WHERE building_key IN ('" . implode("','", array_keys(GAME_BUILDING_GAINS)) . "')")->fetchAll(PDO::FETCH_KEY_PAIR);
-    $key = serialize([$raw, $levels]);
+    $key = serialize($raw);
     if (isset($cache[$key])) return $cache[$key];
     $sum = [];
     $add = static function (array $gain) use (&$sum): void { foreach ($gain as $k => $n) $sum[$k] = ($sum[$k] ?? 0) + $n; };
@@ -172,7 +171,6 @@ function game_bonuses(PDO $pdo): array
         if ($t && $rank >= $t['max']) $add($t['full'] ?? []);
     }
     foreach (json_decode($raw['research'] ?? '[]', true)['done'] ?? [] as $k) $add(game_research_list()[$k]['gain'] ?? []);
-    foreach ($levels as $b => $level) for ($i = 1; $i <= $level; $i++) $add(GAME_BUILDING_GAINS[$b][$i] ?? []);
     if (count($cache) > 50) $cache = [];
     return $cache[$key] = $sum;
 }
@@ -235,14 +233,13 @@ function game_reset_talents(PDO $pdo): string
 
 // ---------------------------------------------------------------- Tisztikar
 
-/** level: a parancsnok szükséges szintje. A katona legalább GAME_OFFICER_LEVEL szintű legyen. */
+/** level: a parancsnok szükséges szintje. Csak olyan alakulatvezető lehet tiszt, aki a beosztást ki is tanulta (game-training.php). */
 const GAME_OFFICERS = [
     'signifer' => ['name' => 'Signifer', 'title' => 'jelvényhordozó', 'level' => 3, 'text' => 'A csapat jelvényét őrzi, és tartja a lelket a többiekben.', 'gain' => 'Teljes zsoldnapon +2 morál. Ha nem jut mindenkinek zsold vagy étel, feleannyi morál vész el.'],
     'optio' => ['name' => 'Optio', 'title' => 'kiképzőtiszt', 'level' => 4, 'text' => 'Reggeltől estig a Gyakorlótéren van.', 'gain' => 'Minden gyakorlat 1 CSP-vel olcsóbb, és az újoncok eggyel magasabb szinten érkeznek.'],
     'medicus' => ['name' => 'Medicus', 'title' => 'főorvos', 'level' => 5, 'text' => 'A betegágyak mellett virraszt.', 'gain' => 'Minden sebesült negyedével hamarabb felépül.'],
     'quaestor' => ['name' => 'Quaestor', 'title' => 'pénztárnok', 'level' => 6, 'text' => 'Minden ezüst sorsát ismeri.', 'gain' => 'A heti zsold 10%-kal kevesebb, a szerződések és Róma támogatása másfélszer annyit hoz.'],
 ];
-const GAME_OFFICER_LEVEL = 3;
 const GAME_OFFICER_VALUES = ['morale' => 2, 'heal' => 0.75, 'wage' => 0.9, 'income' => 1.5];
 
 /** @return array<string,int> beosztás => katona */
@@ -258,24 +255,4 @@ function game_officer(PDO $pdo, string $key): bool
     return isset(game_officers($pdo)[$key]);
 }
 
-/** A katona legyen itthon és szabad; ezt a hívó ellenőrzi. */
-function game_appoint_officer(PDO $pdo, string $key, array $soldier): string
-{
-    $o = GAME_OFFICERS[$key] ?? throw new RuntimeException('Ilyen tiszti beosztás nincs.');
-    if ((int) $pdo->query('SELECT level FROM commander WHERE id=1')->fetchColumn() < $o['level']) throw new RuntimeException('Ehhez ' . $o['level'] . '. szintű parancsnok kell.');
-    if (game_officer($pdo, $key)) throw new RuntimeException('Ez a beosztás már foglalt.');
-    if ((int) $soldier['level'] < GAME_OFFICER_LEVEL) throw new RuntimeException('Tiszt csak legalább ' . GAME_OFFICER_LEVEL . '. szintű katonából lehet.');
-    $q = $pdo->prepare('SELECT 1 FROM squad_leaders WHERE soldier_id=?');
-    $q->execute([$soldier['id']]);
-    if ($q->fetchColumn()) throw new RuntimeException($soldier['name'] . ' egy alakulatot vezet. Válassz mást, hogy a szakasza ne maradjon vezető nélkül.');
-    game_lock_soldiers($pdo, [(int) $soldier['id']], 'post', 'officer-' . $key, 'working', game_simulated_time($pdo));
-    game_life_note($pdo, 'rank', $soldier['name'] . ' tiszti beosztást kapott: ' . $o['title'] . ' (' . mb_strtolower($o['name']) . ').');
-    return $soldier['name'] . ' mostantól ' . mb_strtolower($o['name']) . '. ' . $o['gain'];
-}
-
-function game_dismiss_officer(PDO $pdo, string $key): string
-{
-    if (!isset(GAME_OFFICERS[$key]) || !game_officer($pdo, $key)) throw new RuntimeException('Ez a beosztás most üres.');
-    game_release_mission($pdo, 'post', 'officer-' . $key);
-    return 'A ' . mb_strtolower(GAME_OFFICERS[$key]['name']) . ' visszatért az alakulatához.';
-}
+// A kinevezés és a felmentés: game-training.php

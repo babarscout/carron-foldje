@@ -171,8 +171,8 @@ function game_retire_veterans(PDO $pdo, int $day, string $now): void
         $pdo->prepare('UPDATE garrison_posts SET soldier_id=NULL WHERE soldier_id=?')->execute([$id]);
         if ($s['busy'] === 'post') game_release_mission($pdo, 'post', (string) $s['mission_ref']);
         $pdo->prepare('UPDATE items SET qty=qty+(SELECT SUM(g.qty) FROM soldier_gear g WHERE g.item_id=items.id AND g.soldier_id=?) WHERE id IN (SELECT item_id FROM soldier_gear WHERE soldier_id=?)')->execute([$id, $id]);
-        foreach (['soldier_gear', 'squad_leaders', 'map_expedition_soldiers', 'soldier_specialties', 'leader_styles'] as $table) $pdo->prepare("DELETE FROM $table WHERE soldier_id=?")->execute([$id]);
-        $pdo->prepare("DELETE FROM work_progress WHERE job LIKE ? OR job LIKE ? OR job IN (?,?,?)")->execute(['drill:' . $id . ':%', 'forge:' . $id . ':%', 'training:leader:' . $id, 'training:doctor:' . $id, 'training:groom:' . $id]);
+        foreach (['soldier_gear', 'squad_leaders', 'map_expedition_soldiers', 'soldier_specialties', 'leader_styles', 'officer_skills'] as $table) $pdo->prepare("DELETE FROM $table WHERE soldier_id=?")->execute([$id]);
+        $pdo->prepare('DELETE FROM work_progress WHERE job LIKE ? OR job LIKE ? OR job LIKE ?')->execute(['drill:' . $id . ':%', 'forge:' . $id . ':%', 'training:%:' . $id]);
         $pdo->prepare('UPDATE soldiers SET friend_id=NULL WHERE friend_id=?')->execute([$id]);
         $pdo->prepare('INSERT INTO veterans(name,class,level,kills,wins,medals,day) VALUES(?,?,?,?,?,?,?)')->execute([$s['name'], game_unit_label($s['class'], $horse !== null), $s['level'], $s['kills'], $s['wins'], $s['medals'], $day]);
         $pdo->prepare('DELETE FROM soldiers WHERE id=?')->execute([$id]);

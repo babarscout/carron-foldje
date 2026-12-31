@@ -255,7 +255,7 @@ function game_process_raids(PDO $pdo, string $now): void
         game_add_gold($pdo, $gold);
         $lines[] = '+' . game_money($gold) . ' zsákmány';
         if (!$demo && random_int(1, 100) <= 35) {
-            $slug = ['iron_ore', 'coal', 'leather', 'iron_ore'][random_int(0, 3)];
+            $slug = ['iron_ore', 'coal', 'rope', 'iron_ore'][random_int(0, 3)];
             if (game_store_item($pdo, $slug, 1)) $lines[] = '+1 ' . mb_strtolower((string) $pdo->query("SELECT name FROM items WHERE slug='$slug'")->fetchColumn());
         }
         if ($page = $demo ? null : game_plan_find($pdo, GAME_PLAN_SOURCES['raid'], 'a támadók málhája')) $lines[] = 'tervlap: ' . $page['name'] . ' (' . $page['have'] . '/' . $page['pages'] . ')';

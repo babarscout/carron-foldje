@@ -50,17 +50,9 @@ const GAME_COMMANDER_XP = ['battle' => 1, 'quest' => 2, 'campaign_day' => 1, 'ex
 /** Minden, a hadjárattal tartó ló ennyivel növeli a bevételt. */
 const GAME_CAMPAIGN_HORSE_BONUS = 0.10;
 
-/** Kereskedő: tárgyazonosító => [vételár, eladási ár] ezüstben. 0 = nem vehető meg, illetve nem adható el. A tőr, a csatabárd, a láncing, a sisak és a pajzs csak tervrajzból készül. */
+/** Piac: tárgyazonosító => [vételár, eladási ár] ezüstben. 0 = nem vehető meg, illetve nem adható el. Csak áru van itt: fegyver, vért és más felszerelés nem adható-vehető. Az ellátmány a vándorkereskedőé (GAME_MERCHANT_GOODS). */
 const GAME_PRICES = [
-    'short_sword' => [175, 20], 'dagger' => [0, 15], 'club' => [0, 15], 'hatchet' => [0, 20], 'machete' => [0, 25], 'bush_knife' => [0, 25], 'sickle' => [0, 25], 'blade_staff' => [0, 30], 'flanged_mace' => [0, 35], 'scimitar' => [0, 40],
-    'mace' => [0, 40], 'broad_sword' => [0, 45], 'rapier' => [0, 45], 'battle_axe' => [0, 60], 'augur_staff' => [0, 60], 'flail' => [0, 65], 'warhammer' => [0, 70], 'war_mace' => [0, 90],
-    'leather' => [140, 20], 'boots' => [70, 10], 'tunic' => [0, 10], 'jerkin' => [0, 15], 'gambeson' => [0, 25], 'chain_shirt' => [0, 60], 'chainmail' => [0, 80], 'breastplate' => [0, 85], 'knight_armor' => [0, 95], 'plate' => [0, 110], 'ornate_plate' => [0, 150], 'royal_plate' => [0, 200],
-    'leather_cap' => [0, 5], 'coif' => [0, 10], 'nasal_helmet' => [0, 35], 'cheek_helmet' => [0, 45], 'great_helmet' => [0, 55], 'carron_helmet' => [0, 70], 'plumed_helmet' => [0, 95], 'crown_helmet' => [0, 140],
-    'banded_shield' => [0, 35], 'iron_shield' => [0, 55], 'carron_shield' => [0, 75], 'lion_shield' => [0, 140],
-    'foot_wraps' => [0, 5], 'leather_boots' => [0, 15], 'studded_boots' => [0, 25], 'steel_boots' => [0, 45], 'mail_boots' => [0, 55], 'ornate_boots' => [0, 85], 'winged_boots' => [0, 130],
-    'log' => [35, 5], 'brushwood' => [12, 0], 'rope' => [45, 5], 'backpack' => [70, 10],
-    'helmet' => [0, 25], 'shield' => [0, 20], 'ring' => [700, 100],
-    'wheel' => [105, 15], 'cart' => [400, 60], 'iron_ore' => [70, 10], 'coal' => [35, 5],
+    'log' => [35, 5], 'brushwood' => [12, 1], 'rope' => [45, 5], 'backpack' => [70, 10], 'wheel' => [105, 15], 'cart' => [400, 60], 'iron_ore' => [70, 10], 'coal' => [35, 5],
 ];
 /** Ezt a fegyvert lövész is viselheti; minden más fegyver csak közelharci katonáé. */
 const GAME_ANY_ROLE_WEAPONS = ['dagger'];
@@ -81,7 +73,7 @@ const GAME_STAT_MAX = 100;
 const GAME_ATTACK = ['main' => 1.0, 'other' => 0.1, 'mind' => 0.2];
 
 /** Épületfejlesztés szintenkénti költsége. */
-const GAME_BUILDING_COSTS = ['barracks' => ['log' => 5, 'csp' => 5], 'training' => ['log' => 4, 'csp' => 5], 'warehouse' => ['log' => 3, 'csp' => 4], 'stable' => ['log' => 4, 'csp' => 5], 'smithy' => ['log' => 3, 'csp' => 4], 'hospital' => ['log' => 2, 'csp' => 3], 'research' => ['log' => 3, 'csp' => 4], 'bath' => ['log' => 4, 'csp' => 6], 'sawmill' => ['log' => 3, 'csp' => 5]];
+const GAME_BUILDING_COSTS = ['barracks' => ['log' => 5, 'csp' => 5], 'training' => ['log' => 4, 'csp' => 5], 'warehouse' => ['log' => 3, 'csp' => 4], 'stable' => ['log' => 4, 'csp' => 5], 'smithy' => ['log' => 3, 'csp' => 4], 'hospital' => ['log' => 2, 'csp' => 3], 'research' => ['log' => 3, 'csp' => 4]];
 
 const GAME_ENVOY_CSP = 2;
 const GAME_CSP_PER_DAY = 30;
@@ -427,7 +419,7 @@ function game_rules_for_client(): array
         'ranks' => GAME_RANKS, 'promotionCsp' => GAME_PROMOTION_CSP, 'patrons' => GAME_PATRONS, 'patronChange' => GAME_PATRON_CHANGE, 'fame' => GAME_FAME,
         'drills' => GAME_DRILLS, 'statMax' => GAME_STAT_MAX, 'buildings' => GAME_BUILDING_COSTS,
         'units' => GAME_UNITS, 'riders' => GAME_RIDERS, 'mounted' => GAME_MOUNTED, 'carryMax' => GAME_CARRY_MAX, 'backpack' => GAME_BACKPACK, 'singleNeeds' => GAME_SINGLE_NEEDS, 'loadSingle' => GAME_LOAD_SINGLE, 'buildingPerks' => GAME_BUILDING_PERKS, 'buildingMax' => GAME_BUILDING_MAX, 'styles' => GAME_STYLES, 'relicSlots' => GAME_RELIC_SLOTS,
-        'talents' => GAME_TALENTS, 'talentPoints' => GAME_TALENT_POINTS, 'bonusText' => GAME_BONUS_TEXT, 'research' => GAME_RESEARCH, 'researchRules' => GAME_RESEARCH_RULES, 'gates' => GAME_RESEARCH_GATES, 'fits' => GAME_FITS, 'buildingGains' => GAME_BUILDING_GAINS,'talentReset' => GAME_TALENT_RESET, 'officers' => GAME_OFFICERS, 'officerLevel' => GAME_OFFICER_LEVEL, 'joint' => GAME_JOINT, 'questMen' => GAME_QUEST_MEN, 'sagaLevel' => GAME_SAGA_RULES['level'],
+        'talents' => GAME_TALENTS, 'talentPoints' => GAME_TALENT_POINTS, 'bonusText' => GAME_BONUS_TEXT, 'research' => GAME_RESEARCH, 'researchRules' => GAME_RESEARCH_RULES, 'gates' => GAME_RESEARCH_GATES, 'fits' => GAME_FITS, 'talentReset' => GAME_TALENT_RESET, 'officers' => GAME_OFFICERS, 'joint' => GAME_JOINT, 'questMen' => GAME_QUEST_MEN, 'sagaLevel' => GAME_SAGA_RULES['level'],
         'envoyCsp' => GAME_ENVOY_CSP, 'cspPerDay' => GAME_CSP_PER_DAY, 'cspMax' => GAME_CSP_MAX,
         'wage' => GAME_WAGE_PER_SOLDIER, 'campfireBrushwood' => GAME_CAMPFIRE_BRUSHWOOD, 'campfireMorale' => GAME_CAMPFIRE_MORALE,
         'horseMin' => GAME_HORSE_MIN_CONDITION, 'horseBonus' => GAME_CAMPAIGN_HORSE_BONUS, 'perks' => GAME_PERKS, 'anyRoleWeapons' => GAME_ANY_ROLE_WEAPONS,

@@ -60,7 +60,7 @@ function player_game_v24_schema(PDO $pdo): void
 function player_game_v24_content(PDO $pdo): void
 {
     $add = $pdo->prepare('INSERT OR IGNORE INTO game_buildings(building_key,name,level,base_capacity,capacity_per_level,unlocked) VALUES(?,?,0,0,0,1)');
-    foreach (['research' => 'Kutatósátor', 'bath' => 'Fürdőház', 'sawmill' => 'Fűrésztelep'] as $key => $name) $add->execute([$key, $name]);
+    $add->execute(['research', 'Kutatósátor']);
     game_set_state($pdo, 'research', json_encode(['done' => [], 'run' => []]));
 }
 

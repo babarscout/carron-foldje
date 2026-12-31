@@ -184,11 +184,12 @@ function game_forge(PDO $pdo, string $slug, int $who, string $line): string
     return 'Elkészült: ' . $new['name'] . '.';
 }
 
-/** Egy CSP-nyi munka egy új alapdarabon. */
+/** Egy CSP-nyi munka egy új alapdarabon. Csak olyan készülhet, amilyen már van nálatok: a kovács arról veszi a mintát. */
 function game_forge_new(PDO $pdo, string $base): string
 {
     $rule = GAME_SMITH_NEW[$base] ?? throw new RuntimeException('Ilyet a kovács nem készít.');
-    game_smith_need($pdo, $rule['level'], isset(GAME_PLAN_ITEMS[$base]) ? $base : '');
+    game_smith_need($pdo, $rule['level'], '');
+    if (!game_free_work() && game_step_paid($pdo, 'forge:new:' . $base) === 0 && !in_array($base, game_gear_owned($pdo), true)) throw new RuntimeException('Ilyen tárgyatok még nincs, ezért a kovácsnak nincs mintája hozzá. Új fajta felszerelést az ösvények végén találhattok.');
     if (!game_smith_work($pdo, 'forge:new:' . $base, $rule)) return '';
     if (!game_store_item($pdo, $base, 1)) throw new RuntimeException('A raktár megtelt. Csinálj helyet, vagy fejleszd a raktárt.');
     return 'Elkészült: ' . game_gear_ensure($pdo, $base, '', 0)['name'] . '. A raktárban találod.';
@@ -199,7 +200,7 @@ function game_forge_new(PDO $pdo, string $base): string
 /** A kovácsműhely szabályai a felületnek. */
 function game_smith_rules(): array
 {
-    return ['bases' => GAME_SMITH_BASES, 'sheets' => array_map(static fn (string $s): array => array_diff_key(game_item_sheet($s), ['note' => 1]), array_combine($all = [...array_keys(GAME_SMITH_BASES), 'ring'], $all)), 'stats' => GAME_ITEM_STATS, 'blockMax' => GAME_BLOCK_MAX, 'colors' => GAME_SMITH_COLORS, 'plus' => GAME_SMITH_PLUS, 'gain' => GAME_SMITH_GAIN, 'main' => GAME_SMITH_MAIN, 'new' => GAME_SMITH_NEW, 'plusGain' => GAME_SMITH_PLUS_GAIN, 'factor' => GAME_SMITH_COLOR_FACTOR, 'plans' => game_plan_list(), 'planCsp' => GAME_PLAN_SOURCES['csp'], 'ores' => GAME_ROUTE_ORES];
+    return ['bases' => GAME_SMITH_BASES, 'sheets' => array_map(static fn (string $s): array => array_diff_key(game_item_sheet($s), ['note' => 1]), array_combine($all = [...array_keys(GAME_SMITH_BASES), 'ring'], $all)), 'stats' => GAME_ITEM_STATS, 'blockMax' => GAME_BLOCK_MAX, 'colors' => GAME_SMITH_COLORS, 'plus' => GAME_SMITH_PLUS, 'gain' => GAME_SMITH_GAIN, 'main' => GAME_SMITH_MAIN, 'new' => GAME_SMITH_NEW, 'plusGain' => GAME_SMITH_PLUS_GAIN, 'factor' => GAME_SMITH_COLOR_FACTOR, 'plans' => game_plan_list(), 'planCsp' => GAME_PLAN_SOURCES['csp'], 'ores' => GAME_ROUTE_ORES, 'gearChance' => GAME_ROUTE_GEAR];
 }
 
 // ---------------------------------------------------------------- v20 -> v21

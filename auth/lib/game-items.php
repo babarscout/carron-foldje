@@ -75,7 +75,7 @@ const GAME_SMITH_BASES = [
     'ornate_boots' => ['group' => 'boots', 'image' => 'item_ornate_boots.webp', 'tab' => 'Díszes csizma', 'base' => [0, 1.6, 2.7, 1, 0, 0], 'slots' => 5, 'text' => 'Fényes lemezek, rubin a sarkánál.'],
     'winged_boots' => ['group' => 'boots', 'image' => 'item_winged_boots.webp', 'tab' => 'Szárnyas csizma', 'base' => [0, 2, 3.5, 2, 0, 0], 'slots' => 6, 'text' => 'Mercurius jutna eszedbe róla. Aki viseli, úgy érzi, könnyebb a lépte.'],
 ];
-/** Új darab a műhelyből: szükséges szint, hozzávalók, ár ezüstben, CSP. Ami nincs a GAME_PLAN_ITEMS listában, ahhoz nem kell tervrajz. */
+/** Még egy darab egy olyan tárgyfajtából, amelyből már van: szükséges műhelyszint, hozzávalók, ár ezüstben, CSP. */
 const GAME_SMITH_NEW = [
     'short_sword' => ['level' => 1, 'items' => ['iron_ore' => 2, 'coal' => 1], 'gold' => 45, 'csp' => 4],
     'dagger' => ['level' => 1, 'items' => ['iron_ore' => 2, 'coal' => 1], 'gold' => 45, 'csp' => 5],
@@ -97,6 +97,7 @@ const GAME_SMITH_NEW = [
     'war_mace' => ['level' => 10, 'items' => ['log' => 2, 'iron_ore' => 11, 'coal' => 8], 'gold' => 480, 'csp' => 20],
     'tunic' => ['level' => 1, 'items' => ['rope' => 1], 'gold' => 35, 'csp' => 3],
     'jerkin' => ['level' => 1, 'items' => ['rope' => 1], 'gold' => 60, 'csp' => 4],
+    'leather' => ['level' => 1, 'items' => ['rope' => 1, 'coal' => 1], 'gold' => 80, 'csp' => 5],
     'gambeson' => ['level' => 2, 'items' => ['rope' => 2], 'gold' => 90, 'csp' => 7],
     'chain_shirt' => ['level' => 4, 'items' => ['iron_ore' => 6, 'coal' => 4], 'gold' => 210, 'csp' => 13],
     'chainmail' => ['level' => 5, 'items' => ['iron_ore' => 8, 'coal' => 5], 'gold' => 290, 'csp' => 15],
@@ -120,6 +121,7 @@ const GAME_SMITH_NEW = [
     'carron_shield' => ['level' => 8, 'items' => ['iron_ore' => 9, 'coal' => 6], 'gold' => 320, 'csp' => 16],
     'lion_shield' => ['level' => 10, 'items' => ['iron_ore' => 12, 'coal' => 8], 'gold' => 650, 'csp' => 20],
     'foot_wraps' => ['level' => 1, 'items' => ['rope' => 1], 'gold' => 15, 'csp' => 2],
+    'boots' => ['level' => 1, 'items' => ['rope' => 1], 'gold' => 40, 'csp' => 3],
     'leather_boots' => ['level' => 2, 'items' => ['rope' => 1], 'gold' => 60, 'csp' => 5],
     'studded_boots' => ['level' => 4, 'items' => ['iron_ore' => 3, 'coal' => 2], 'gold' => 100, 'csp' => 8],
     'steel_boots' => ['level' => 6, 'items' => ['iron_ore' => 5, 'coal' => 4], 'gold' => 180, 'csp' => 11],
@@ -127,7 +129,7 @@ const GAME_SMITH_NEW = [
     'ornate_boots' => ['level' => 9, 'items' => ['iron_ore' => 8, 'coal' => 6], 'gold' => 380, 'csp' => 16],
     'winged_boots' => ['level' => 10, 'items' => ['iron_ore' => 9, 'coal' => 7], 'gold' => 600, 'csp' => 19],
 ];
-/** Új tárgyfajták tervrajza: ennyi lap. */
+/** Régi mentések: a 0.31 előtt az új tárgyfajtákhoz is ennyi tervlap kellett. Már csak a frissítések használják. */
 const GAME_PLAN_ITEMS = [
     'dagger' => 1, 'hatchet' => 1, 'machete' => 2, 'bush_knife' => 2, 'sickle' => 2, 'blade_staff' => 2, 'flanged_mace' => 2, 'scimitar' => 3, 'mace' => 3, 'broad_sword' => 3, 'rapier' => 3, 'battle_axe' => 4, 'augur_staff' => 4, 'flail' => 4, 'warhammer' => 4, 'war_mace' => 5,
     'gambeson' => 1, 'chain_shirt' => 3, 'chainmail' => 3, 'breastplate' => 3, 'knight_armor' => 4, 'plate' => 4, 'ornate_plate' => 5, 'royal_plate' => 6,

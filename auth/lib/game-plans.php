@@ -3,15 +3,16 @@ declare(strict_types=1);
 
 // ================================================================
 // TERVRAJZOK
-// Minden tárgyfajta minden színének külön tervrajza van (például short_sword_green), és az új
-// tárgyfajták elkészítéséhez is tervrajz kell (például dagger). Mindegyik több lapból áll össze.
+// Minden tárgyfajta minden színének külön tervrajza van (például short_sword_green), és mindegyik több lapból áll össze.
+// Lap csak olyan tárgyfajtához kerül elő, amelyből van nálatok (raktárban vagy valakin). Új tárgyfajta tervrajzból nem
+// készülhet, az csak az ösvények végén kerül elő (GAME_ROUTE_GEAR, game-routes.php).
 // A játékos nem tudja, hol van a többi lap: néha egy város megnevezi, mit rejteget, néha csak nyom van.
 // ================================================================
 
 /** Egy szín tervrajzának lapjai: [könnyű darab, nehéz darab]. A nehéz darabok: GAME_PLAN_HEAVY. */
 const GAME_PLAN_PAGES = ['yellow' => [2, 2], 'green' => [3, 3], 'blue' => [4, 4], 'purple' => [5, 6], 'red' => [6, 7]];
-/** Milyen gyakran kerül elő egy szín lapja; item: egy új tárgyfajtáé. started: a megkezdett rajz, owned: a nálatok lévő tárgyfajta ennyiszer esélyesebb. */
-const GAME_PLAN_WEIGHTS = ['yellow' => 40, 'green' => 26, 'blue' => 14, 'purple' => 7, 'red' => 3, 'item' => 22, 'started' => 4, 'owned' => 4];
+/** Milyen gyakran kerül elő egy szín lapja. started: a megkezdett rajz ennyiszer esélyesebb. */
+const GAME_PLAN_WEIGHTS = ['yellow' => 40, 'green' => 26, 'blue' => 14, 'purple' => 7, 'red' => 3, 'started' => 4];
 /**
  * Lapok esélye (%): letter = elejtett levél, merchant = a kereskedő hírei, hint = csak nyom a kereskedőtől,
  * short, mid, long = az ösvény vége, raid = visszavert betörés, campaign = hazatérő hadjárat.
@@ -22,7 +23,6 @@ const GAME_PLAN_SOURCES = ['letter' => 40, 'merchant' => 60, 'hint' => 60, 'shor
 /** Egy tervrajz adatai, vagy null. @return array{name:string,pages:int,base:string,color:string}|null */
 function game_plan_info(string $key): ?array
 {
-    if (isset(GAME_PLAN_ITEMS[$key])) return ['name' => GAME_SMITH_BASES[$key]['tab'], 'pages' => GAME_PLAN_ITEMS[$key], 'base' => $key, 'color' => ''];
     $g = game_gear($key);
     if (!isset(GAME_SMITH_BASES[$g['base']]) || $g['color'] === '' || $g['plus'] || $g['fit'] !== '') return null;
     return ['name' => GAME_SMITH_BASES[$g['base']]['tab'] . ', ' . GAME_SMITH_COLORS[$g['color']]['name'] . ' izzítás', 'pages' => GAME_PLAN_PAGES[$g['color']][(int) in_array($g['base'], GAME_PLAN_HEAVY, true)], 'base' => $g['base'], 'color' => $g['color']];
@@ -35,7 +35,6 @@ function game_plan_list(): array
     if ($list !== null) return $list;
     $list = [];
     foreach (array_keys(GAME_SMITH_BASES) as $base) {
-        if (isset(GAME_PLAN_ITEMS[$base])) $list[$base] = game_plan_info($base);
         foreach (array_keys(GAME_SMITH_COLORS) as $c) $list[$base . '_' . $c] = game_plan_info($base . '_' . $c);
     }
     return $list;
@@ -63,29 +62,22 @@ function game_gear_owned(PDO $pdo): array
 }
 
 /**
- * Amiből most lap kerülhet elő, súlyokkal. Tárgyfajtánként az első két hiányzó szín, legfeljebb egy fokozattal a műhely előtt;
- * amilyen tárgyat még nem ismertek, annak előbb a saját tervrajza jön, csoportonként mindig a sorban következő kettőé.
+ * Amiből most lap kerülhet elő, súlyokkal: a nálatok lévő tárgyfajták első két hiányzó színe, legfeljebb egy fokozattal a műhely előtt.
  * @return array<string,int>
  */
 function game_plan_weights(PDO $pdo): array
 {
     $have = game_plans($pdo);
-    $owned = game_gear_owned($pdo);
     $reach = game_building_level($pdo, 'smithy') + 2;
     $w = GAME_PLAN_WEIGHTS;
-    $list = $next = [];
-    foreach (GAME_SMITH_BASES as $base => ['group' => $group]) {
-        $mine = in_array($base, $owned, true);
-        $known = !isset(GAME_PLAN_ITEMS[$base]) || ($have[$base] ?? 0) >= GAME_PLAN_ITEMS[$base];
-        if (!$known && GAME_SMITH_NEW[$base]['level'] <= $reach && (($next[$group] = ($next[$group] ?? 0) + 1) <= 2 || isset($have[$base]))) $list[$base] = $w['item'] * (isset($have[$base]) ? $w['started'] : 1);
-        // Az egyszerű, tervrajz nélkül is elkészíthető darabok színei csak annak kellenek, akinek van ilyen tárgya.
-        if (!$mine && (!$known || !isset(GAME_PLAN_ITEMS[$base]))) continue;
+    $list = [];
+    foreach (game_gear_owned($pdo) as $base) {
         $open = 0;
         foreach (GAME_SMITH_COLORS as $c => $rule) {
             $key = $base . '_' . $c;
             if (($have[$key] ?? 0) >= game_plan_info($key)['pages']) continue;
             if ($rule['level'] > $reach || ++$open > 2) break;
-            $list[$key] = $w[$c] * (isset($have[$key]) ? $w['started'] : 1) * ($mine ? $w['owned'] : 1);
+            $list[$key] = $w[$c] * (isset($have[$key]) ? $w['started'] : 1);
         }
     }
     return $list;

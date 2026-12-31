@@ -322,3 +322,14 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - A harcmodorokat már nem a parancsnok tanítja CSP-ért. A Gyakorlótér Harcmodorok fülén minden alakulatvezető maga gyakorolja be őket, napok alatt. Hogy melyik fokozatig juthat, a vezetői ereje dönti el.
 - Az ösvényeken a szakasz azt a harcmodort választhatja, amelyet a saját vezetője ismer. Vezető nélkül csak az Arcvonal marad.
 - A korábban elért fokozatokat a mostani vezetők megkapták.
+
+0.31 – TISZTKÉPZÉS, DRÁGAKŐ, ÚJ FELSZERELÉS AZ ÖSVÉNYEKEN
+----------------------------------------------------------
+- A parancsnoki sátorból kikerült az „Iratok: védelem” fül. A védelem a tábor Palánk sorából, a riadójelzésből és az Építőudvarból nyílik.
+- Megszűnt a Fürdőház és a Fűrésztelep. A rájuk költött farönk, CSP és pénz visszajárt.
+- Felderíteni csak a helyőrségtől összefüggően felderített terület szélén lehet. A hírből ismert, távoli helyek körül nincs kérdőjel.
+- Tiszt csak kiképzett alakulatvezetőből lehet, miután a beosztást kitanulta. Kinevezéskor leteszi az alakulata vezetését.
+- Gyakorlótér, Kiképzés fül: alakulatvezetők, tisztek, orvosok, lovászok és tudósok egy helyen. A lakat az egyes részeken van. A Kutatósátorban csak tudósnak kiképzett katona szolgálhat.
+- A kutatás pénzbe kerül, a haladóbbak ametisztbe is. Ametiszt bányászatból és a hegyek veszélyes ösvényén szerezhető.
+- Fegyvert, vértet és más felszerelést nem lehet venni vagy eladni. Új fajta tárgy csak az ösvények végén kerül elő, 5% eséllyel, és eggyel erősebb a csoport legjobbjánál. A kovács olyat készít, amilyen már van.
+- Tervlap csak olyan tárgy színéhez kerül elő, amelyből van nálatok. A kész tárgyrajzokból egy-egy darab a raktárba került.

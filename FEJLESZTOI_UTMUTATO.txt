@@ -451,3 +451,13 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - Adatbázis-verzió: 25. Táblák: leader_styles (ki mit tud), style_lessons (ki mit gyakorol, finish_day). A gyakorló vezető a soldier_missions táblában: training.
 - Új művelet: start_style (soldier_id, style). A learn_style megszűnt. Admin módban a tanulás azonnali.
 - index.php: officers oldal (PAGES, nav), stylesTab, lessonOf, TRAIN_LOCK, careerParts (top és rest) a karakterlapon. Kliensállapot: S.styles katonánként, S.lessons.
+
+0.31 – TISZTKÉPZÉS, DRÁGAKŐ, ÚJ FELSZERELÉS AZ ÖSVÉNYEKEN
+----------------------------------------------------------
+- Új fájl: game-training.php. game_training_check (minden kiképzés feltétele), game_process_trainings, game_appoint_officer, game_dismiss_officer, game_specialists, game_officer_skills. A kiképzések listája: GAME_TRAININGS (game-garrison.php), a lock mező a GAME_LOCKS egyik sora.
+- Adatbázis-verzió: 26. Új tábla: officer_skills. Új tárgy: gem (Ametiszt, item_gem.webp, ideiglenes kép).
+- Felderítés: game_home_ground és game_can_explore (game-supply.php), a kliensben homeEdge. A kettőnek ugyanazt kell adnia.
+- Új felszerelés: GAME_ROUTE_GEAR (esély), game_next_gear, game_route_gear (game-routes.php). A sorrendet a GAME_SMITH_BASES sorrendje adja csoportonként.
+- Új tárgyhoz már nem kell GAME_PRICES és GAME_PLAN_ITEMS sor; ez utóbbit csak a régi mentések frissítése használja.
+- Kutatás ára: GAME_RESEARCH gold és items (items csak gem). Bányászat: GAME_MINE gem.
+- Megszűnt: GAME_BUILDING_GAINS, GAME_OFFICER_LEVEL, a papers fül; a leader, doctor, groom fülek helyett school (schoolGo).
