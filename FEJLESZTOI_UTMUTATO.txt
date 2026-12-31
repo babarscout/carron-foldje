@@ -409,3 +409,15 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 0.27.2 – ÚJ ÉRMÉK
 -----------------
 - Képek: assets/coin_gold.webp és assets/coin_silver.webp. index.php: a .money i és a .money i.arg CSS-szabály használja őket.
+
+0.28 – TÁRGYAK, KÉPESSÉGEK, TISZTIKAR, TÖRTÉNETEK
+-------------------------------------------------
+- game-items.php: GAME_SMITH_BASES (minden felszerelés egy sorban, a sorrend a bevezetés sorrendje; base = erő, védelem, ügyesség, életerő, kritikus, blokkolás), GAME_BLOCK_MAX, game_item_stats (egy változat végső értékei).
+- A Fejlesztői fülön mentett értékek helye: data/items.json, minden játékosnak közös. Csak a tulajdonos írhatja (save_item_sheet). A note mező az „A kódba” szöveg; csak a tulajdonos kapja meg (itemNotes). Bedolgozás: a note kéréseit a plus és a color értékekre kell elosztani, vagy új mechanikát írni hozzá. A régi developer_items táblát a tárgyak már nem használják.
+- Új tárgy: egy sor a GAME_SMITH_BASES, a GAME_SMITH_NEW, a GAME_PRICES és (ha rajz kell hozzá) a GAME_PLAN_ITEMS táblába, valamint öt kép: gear_<alap>_<szín>.webp.
+- game-talents.php: GAME_TALENTS, GAME_TALENT_VALUES, GAME_OFFICERS. A tiszt a soldier_missions táblában: post, officer-<kulcs>.
+- game-joint.php: GAME_JOINT (közös út). A vendég harcosok azonosítója negatív.
+- game-quests.php: GAME_QUEST_LEVELS, GAME_QUEST_DAYS, GAME_URGENT, GAME_SAGAS. Küldetés jutalma nem lehet relikvia.
+- Adatbázis-verzió: 23. Állapotkulcsok: talents, saga, urgent.
+- Új műveletek: quest_accept (level), urgent_help, urgent_decline, saga_start, saga_step, saga_choose, talent_learn, talent_reset, officer_appoint, officer_dismiss, save_item_sheet; az ally mező a journey_start és a campaign_send műveletnél.
+- index.php: smithUpgrade, gearStats (a game_item_stats párja), devEdit, devTable, talentsTab, officersTab, urgentBox, sagaBox, pickQuest, allies, jointLine.

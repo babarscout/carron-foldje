@@ -127,6 +127,8 @@ function game_route_reward(PDO $pdo): array
     $ids = game_mission_soldiers($pdo, 'forest_journey', '1');
     $evaded = !empty($x['evaded']);
     $gold = (int) max(1, round(random_int(...$x['gold']) * ($evaded ? GAME_ROUTE_EVADED : 1)));
+    $ally = game_joint_trip_end($pdo, true, $gold);
+    $gold -= $ally['gold'] ?? 0;
     game_add_gold($pdo, $gold);
     $up = game_award_xp($pdo, $ids, $x['xp']);
     game_award_commander_xp($pdo, $x['lead']);
@@ -167,5 +169,5 @@ function game_route_reward(PDO $pdo): array
     if ($x['kind'] === 'long' && !$evaded) game_relic_roll($pdo, $mountain ? 'mountain' : 'forest', GAME_RELIC_CHANCE['long'], 'Veszélyes ösvény: ' . $x['name'], game_simulated_time($pdo));
     game_finish_journey($pdo);
     game_log_event($pdo, game_simulated_time($pdo), 'home', 'Végigjárt ösvény: ' . $x['name'] . '. +' . game_money($gold) . ($found && !$lost ? ', +' . $found['qty'] . ' ' . mb_strtolower($found['name']) : '') . implode('', array_map(static fn (array $o): string => $o['got'] ? ', +' . $o['got'] . ' ' . mb_strtolower($o['name']) : '', $ores)) . '.');
-    return ['message' => '', 'reward' => ['name' => $x['name'], 'gold' => $gold, 'xp' => $x['xp'], 'lead' => $x['lead'], 'item' => $found, 'lost' => $lost, 'ores' => $ores, 'plan' => $page, 'evaded' => $evaded, 'leveled' => $up]];
+    return ['message' => '', 'reward' => ['name' => $x['name'], 'gold' => $gold, 'xp' => $x['xp'], 'lead' => $x['lead'], 'item' => $found, 'lost' => $lost, 'ores' => $ores, 'plan' => $page, 'evaded' => $evaded, 'leveled' => $up, 'ally' => $ally ? $ally + ['relation' => GAME_JOINT['relation']] : null]];
 }

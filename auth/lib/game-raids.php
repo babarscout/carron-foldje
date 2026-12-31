@@ -102,7 +102,7 @@ function game_raid_sides(PDO $pdo, array $raid): array
     $allies = [];
     if (!$demo) foreach ($pdo->query("SELECT g.name,g.trait FROM treaties t JOIN npc_garrisons g ON g.relation_id=t.relation_id WHERE t.kind='aid' ORDER BY g.name")->fetchAll(PDO::FETCH_ASSOC) as $g) {
         $allies[] = $g['name'];
-        for ($i = 1, $n = GAME_ALLY_HELP + (int) ($g['trait'] === 'rider'); $i <= $n; $i++) $team['units'][] = ['id' => -count($team['units']) - 1, 'name' => $g['name'] . ' harcosa ' . $i, 'ranged' => $i === $n, 'hp' => (int) round(28 * $scale), 'volleys' => (int) ($i === $n), 'charge' => 0, 'attack' => 10 * $scale, 'defense' => 4.0, 'guard' => 6.0, 'speed' => 5, 'crit' => 6];
+        for ($i = 1, $n = GAME_ALLY_HELP + (int) ($g['trait'] === 'rider') + (int) game_talent($pdo, 'brothers'); $i <= $n; $i++) $team['units'][] = ['id' => -count($team['units']) - 1, 'name' => $g['name'] . ' harcosa ' . $i, 'ranged' => $i === $n, 'hp' => (int) round(28 * $scale), 'volleys' => (int) ($i === $n), 'charge' => 0, 'attack' => 10 * $scale, 'defense' => 4.0, 'guard' => 6.0, 'speed' => 5, 'crit' => 6];
     }
     $relic = 1 + game_relic_effects($pdo)['raid'] / 100;
     foreach ($team['units'] as &$u) {

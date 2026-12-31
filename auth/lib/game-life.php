@@ -64,7 +64,7 @@ function game_supply_need(int $soldiers, ?int $day = null): int
 function game_payday_need(PDO $pdo): int
 {
     $need = game_supply_need((int) $pdo->query('SELECT COUNT(*) FROM soldiers')->fetchColumn(), game_state_int($pdo, 'next_payday_day'));
-    return max(1, $need - (int) (game_building_level($pdo, 'warehouse') >= 2));
+    return max(1, $need - (int) (game_building_level($pdo, 'warehouse') >= 2) - (int) game_talent($pdo, 'kitchen'));
 }
 
 /** Télen zsoldnaponként ennyi katonára kell egy köteg rőzse a tüzekhez; ha semennyi sincs, ennyi morál vész el. */

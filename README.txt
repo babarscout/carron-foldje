@@ -278,3 +278,15 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 0.27.2 – ÚJ ÉRMÉK (2026-12-31)
 ------------------------------
 - Az összegek mellett az új, babérkoszorús arany- és ezüstérme látszik.
+
+0.28 – TÁRGYAK, KÉPESSÉGEK, TISZTIKAR, TÖRTÉNETEK (2026-12-31)
+--------------------------------------------------------------
+- Kovácsműhely: előbb a típust választod (fegyver, vért, pajzs, sisak, cipő), lenyílnak a tárgyai, és egy tárgyra kattintva látszik, kinél és hol van belőle.
+- Ötvenegy felszerelés, mind öt színben: 18 fegyver, 11 vért, 9 sisak, 5 pajzs és 8 cipő. A rövid kard és a tőr egyenértékű, onnan felfelé mindegyik egy kicsit erősebb. A legegyszerűbbekhez nem kell tervrajz.
+- Új tulajdonságok a tárgyakon: életerő, kritikus találat és blokkolás. A blokkolás egy egész csapást kivéd, legfeljebb 60% lehet.
+- Fejlesztői fül: a tárgyak képpel látszanak. Számmezőkben állítható az alap, valamint a pluszonkénti és a színenkénti növekedés; ez minden játékosnál azonnal él. Az „A kódba” mező szövege csak kérés, a játékra magától nem hat.
+- Képességfa: Hadvezér, Gazda és Államférfi ág. Szintlépésenként egy pont jár. Az újraosztás 5 arany.
+- Tisztikar: signifer, optio, medicus és quaestor. A tiszt a táborban marad, nem harcol.
+- Közös út: +25 kapcsolattól egy szomszéd harcosokat ad hadjáratra vagy veszélyes ösvényre, és viszi a része pénzét.
+- Küldetések: sima, nehéz vagy becsületbeli vállalás. Sürgős hírek, amelyek 1–2 napig élnek. Négy történet, négy-négy lépéssel és háromféle befejezéssel.
+- Küldetésért relikvia nem jár, tervlap igen.

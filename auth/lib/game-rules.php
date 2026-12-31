@@ -52,9 +52,12 @@ const GAME_CAMPAIGN_HORSE_BONUS = 0.10;
 
 /** Kereskedő: tárgyazonosító => [vételár, eladási ár] ezüstben. 0 = nem vehető meg, illetve nem adható el. A tőr, a csatabárd, a láncing, a sisak és a pajzs csak tervrajzból készül. */
 const GAME_PRICES = [
-    'short_sword' => [175, 20], 'dagger' => [0, 15], 'battle_axe' => [0, 60],
-    'club' => [0, 15], 'machete' => [0, 25], 'sickle' => [0, 25], 'mace' => [0, 40], 'scimitar' => [0, 40], 'rapier' => [0, 45], 'flail' => [0, 60], 'warhammer' => [0, 65],
-    'leather' => [140, 20], 'chainmail' => [0, 80], 'boots' => [70, 10],
+    'short_sword' => [175, 20], 'dagger' => [0, 15], 'club' => [0, 15], 'hatchet' => [0, 20], 'machete' => [0, 25], 'bush_knife' => [0, 25], 'sickle' => [0, 25], 'blade_staff' => [0, 30], 'flanged_mace' => [0, 35], 'scimitar' => [0, 40],
+    'mace' => [0, 40], 'broad_sword' => [0, 45], 'rapier' => [0, 45], 'battle_axe' => [0, 60], 'augur_staff' => [0, 60], 'flail' => [0, 65], 'warhammer' => [0, 70], 'war_mace' => [0, 90],
+    'leather' => [140, 20], 'boots' => [70, 10], 'tunic' => [0, 10], 'jerkin' => [0, 15], 'gambeson' => [0, 25], 'chain_shirt' => [0, 60], 'chainmail' => [0, 80], 'breastplate' => [0, 85], 'knight_armor' => [0, 95], 'plate' => [0, 110], 'ornate_plate' => [0, 150], 'royal_plate' => [0, 200],
+    'leather_cap' => [0, 5], 'coif' => [0, 10], 'nasal_helmet' => [0, 35], 'cheek_helmet' => [0, 45], 'great_helmet' => [0, 55], 'carron_helmet' => [0, 70], 'plumed_helmet' => [0, 95], 'crown_helmet' => [0, 140],
+    'banded_shield' => [0, 35], 'iron_shield' => [0, 55], 'carron_shield' => [0, 75], 'lion_shield' => [0, 140],
+    'foot_wraps' => [0, 5], 'leather_boots' => [0, 15], 'studded_boots' => [0, 25], 'steel_boots' => [0, 45], 'mail_boots' => [0, 55], 'ornate_boots' => [0, 85], 'winged_boots' => [0, 130],
     'log' => [35, 5], 'brushwood' => [12, 0], 'rope' => [45, 5], 'backpack' => [70, 10],
     'helmet' => [0, 25], 'shield' => [0, 20], 'ring' => [700, 100],
     'wheel' => [105, 15], 'cart' => [400, 60], 'iron_ore' => [70, 10], 'coal' => [35, 5],
@@ -152,7 +155,7 @@ function game_building_places(PDO $pdo, string $building): int
 {
     $q = $pdo->prepare('SELECT CASE WHEN level>0 THEN base_capacity+(level-1)*capacity_per_level ELSE 0 END FROM game_buildings WHERE building_key=?');
     $q->execute([$building]);
-    return (int) $q->fetchColumn() + ($building === 'warehouse' && game_building_level($pdo, 'warehouse') >= 6 ? GAME_STORE['shelves'] : 0);
+    return (int) $q->fetchColumn() + ($building === 'warehouse' && game_building_level($pdo, 'warehouse') >= 6 ? GAME_STORE['shelves'] : 0) + ($building === 'warehouse' && game_talent($pdo, 'barn') ? GAME_TALENT_VALUES['barn'] : 0);
 }
 
 /** Tárgy a raktárba, legfeljebb a szabad helyig. A ténylegesen berakott darabszámot adja vissza. */
@@ -197,12 +200,13 @@ function game_award_xp(PDO $pdo, array $soldierIds, int $xp): int
     $read = $pdo->prepare('SELECT s.level,s.experience,s.leader,s.trait,l.focus FROM soldiers s LEFT JOIN squad_leaders l ON l.squad=s.squad WHERE s.id=?');
     $write = $pdo->prepare('UPDATE soldiers SET level=?,experience=?,unspent_points=unspent_points+? WHERE id=?');
     $leveled = 0;
+    $example = game_talent($pdo, 'example') ? GAME_TALENT_VALUES['example'] : 0;
     foreach ($soldierIds as $id) {
         $read->execute([(int) $id]);
         $row = $read->fetch(PDO::FETCH_ASSOC);
         if (!$row) continue;
         // Tanulékony katona +20%; vezetett alakulatban az alapbónusz és a vezető utasítása is számít.
-        $more = ($row['trait'] === 'learner' ? 20 : 0) + ($row['focus'] === null ? 0 : GAME_LEADER_XP + (GAME_LEADER_ORDERS[$row['focus']]['xp'] ?? 0));
+        $more = $example + ($row['trait'] === 'learner' ? 20 : 0) + ($row['focus'] === null ? 0 : GAME_LEADER_XP + (GAME_LEADER_ORDERS[$row['focus']]['xp'] ?? 0));
         [$level, $rest, $gained] = game_level_up((int) $row['level'], (int) $row['experience'] + $xp + ($more ? intdiv($xp * $more + random_int(0, 99), 100) : 0), GAME_SOLDIER_XP_STEP);
         // A kiképzett vezető jobban fejleszthető: szintenként több pontot kap.
         $write->execute([$level, $rest, $gained * ((int) $row['leader'] ? GAME_LEADER_POINTS : 1), (int) $id]);
@@ -226,27 +230,18 @@ function game_award_commander_xp(PDO $pdo, int $xp): void
 
 // ---------------------------------------------------------------- Felszerelés és harcérték
 
+/** Akinél nincs semmilyen felszerelés. */
+const GAME_NO_GEAR = ['strength' => 0, 'defense' => 0, 'speed' => 0, 'hp' => 0, 'crit' => 0, 'block' => 0, 'guard' => 0];
+
 /**
- * A tárgyak bónuszai a Fejlesztői fül tárgyadatlapjáról (azonos névnél a legújabb érvényes).
- * @return array<int,array{strength:int,defense:int,speed:int,type:string}> tárgyazonosító szerint
+ * A tárgyak bónuszai: game_item_stats (game-items.php).
+ * @return array<int,array{strength:float,defense:float,speed:float,hp:float,crit:float,block:float,type:string}> tárgyazonosító szerint
  */
 function game_item_bonuses(PDO $pdo): array
 {
-    $byName = [];
-    foreach ($pdo->query('SELECT name,primary_code,strength,defense,speed FROM developer_items ORDER BY id')->fetchAll(PDO::FETCH_ASSOC) as $row) $byName[$row['name']] = $row;
     $result = [];
-    $items = $pdo->query('SELECT id,slug,name,category FROM items')->fetchAll(PDO::FETCH_ASSOC);
-    $names = array_column($items, 'name', 'slug');
-    foreach ($items as $item) {
-        // A színes és +1…+5 változat az alapdarab adatlapjából és a szabályok ráadásából áll össze.
-        $g = game_gear($item['slug']);
-        $gain = game_gear_gain($g['base'], $g['color'], $g['plus']);
-        $crit = GAME_WEAPON_CRIT[$g['base']] ?? 0;
-        $dev = $byName[$names[$g['base']] ?? $item['name']] ?? null;
-        $result[(int) $item['id']] = [
-            'strength' => (int) ($dev['strength'] ?? 0) + $gain[0], 'defense' => (int) ($dev['defense'] ?? 0) + $gain[1], 'speed' => (int) ($dev['speed'] ?? 0) + $gain[2], 'crit' => $crit,
-            'type' => (string) ($dev['primary_code'] ?? (['weapon' => 'fegyver', 'armor' => 'vért', 'boots' => 'cipő'][$item['category']] ?? 'tárgy')),
-        ];
+    foreach ($pdo->query('SELECT id,slug,category FROM items')->fetchAll(PDO::FETCH_ASSOC) as $item) {
+        $result[(int) $item['id']] = game_item_stats($item['slug']) + ['type' => ['weapon' => 'fegyver', 'armor' => 'vért', 'boots' => 'cipő', 'helmet' => 'sisak', 'shield' => 'pajzs', 'ring' => 'gyűrű'][$item['category']] ?? 'tárgy'];
     }
     return $result;
 }
@@ -255,6 +250,7 @@ function game_item_bonuses(PDO $pdo): array
 function game_item_slots(string $category, string $slug): array
 {
     $category = strtolower($category);
+    if ($slot = ['weapon' => 'main_hand', 'armor' => 'body', 'boots' => 'feet', 'helmet' => 'head', 'shield' => 'off_hand', 'ring' => 'ring'][$category] ?? null) return [$slot];
     $has = static fn (string ...$words): bool => (bool) array_filter($words, static fn (string $w): bool => str_contains($category, $w) || str_contains($slug, $w));
     if (in_array($slug, ['log', 'brushwood', 'supplies', 'wheel', 'cart', 'iron_ore', 'coal'], true)) return []; // a nyersanyag nem felszerelés
     $slots = [];
@@ -290,7 +286,7 @@ function game_morale_factor(int $morale): float
 }
 
 /** Támadó érték az attribútumokból: a lövészé szinte csak az ügyességtől, a közelharcosé az erőtől függ. */
-function game_attack(int $strength, int $dexterity, int $intelligence, bool $ranged): float
+function game_attack(float $strength, float $dexterity, float $intelligence, bool $ranged): float
 {
     [$main, $other] = $ranged ? [$dexterity, $strength] : [$strength, $dexterity];
     return 4 + GAME_ATTACK['main'] * $main + GAME_ATTACK['other'] * $other + GAME_ATTACK['mind'] * $intelligence;
@@ -305,7 +301,7 @@ function game_province_open(PDO $pdo, string $name): bool
 
 /**
  * Egy katona harcértéke. A közelharcosnál az erő, a lövésznél az ügyesség számít a legtöbbet; a csapatnem és a saját ló is benne van.
- * @param array<string,mixed> $soldier @param array{strength:int,defense:int,speed:int} $gear
+ * @param array<string,mixed> $soldier @param array<string,float> $gear
  */
 function game_soldier_power(array $soldier, array $gear, bool $mounted = false): int
 {
@@ -314,20 +310,22 @@ function game_soldier_power(array $soldier, array $gear, bool $mounted = false):
     // A ló attribútumot ad; a kimerült ló gazdája gyalog, az eques is csak pedesként harcol.
     $unit = game_unit($soldier['class'] === 'Eques' && !$mounted ? 'Pedes' : (string) ($soldier['class'] ?? ''));
     $dexterity = (int) $soldier['dexterity'] + $gear['speed'] + ($mounted ? GAME_MOUNTED['dexterity'] : 0);
-    $base = 5 + $strength * ($ranged ? 0.5 : 2.5) + $dexterity * ($ranged ? 2.5 : 0.5) + (int) $soldier['constitution'] + ($mounted ? GAME_MOUNTED['constitution'] : 0) + (int) $soldier['intelligence'] + $gear['defense'] * 2 + $unit['defense'] * 2 + intdiv($unit['hp'], 2);
-    return (int) round($base * max(1, $unit['attack']) * game_morale_factor((int) $soldier['morale']));
+    $base = 5 + $strength * ($ranged ? 0.5 : 2.5) + $dexterity * ($ranged ? 2.5 : 0.5) + (int) $soldier['constitution'] + ($mounted ? GAME_MOUNTED['constitution'] : 0) + (int) $soldier['intelligence'] + $gear['defense'] * 2 + $gear['hp'] * 0.5 + $gear['crit'] * 0.2 + $gear['block'] * 0.4 + $unit['defense'] * 2 + intdiv($unit['hp'], 2);
+    return (int) round(max(1, $base) * max(1, $unit['attack']) * game_morale_factor((int) $soldier['morale']));
 }
 
-/** @return array<int,array{strength:int,defense:int,speed:int}> katonánként a viselt tárgyak összes bónusza */
+/** @return array<int,array<string,float>> katonánként a viselt tárgyak összes bónusza (GAME_NO_GEAR kulcsai) */
 function game_soldier_gear_totals(PDO $pdo): array
 {
     $bonuses = game_item_bonuses($pdo);
     $gear = [];
     foreach ($pdo->query('SELECT soldier_id,item_id FROM soldier_gear')->fetchAll(PDO::FETCH_ASSOC) as $row) {
         $bonus = $bonuses[(int) $row['item_id']] ?? null;
-        foreach (['strength', 'defense', 'speed', 'crit'] as $k) $gear[(int) $row['soldier_id']][$k] = ($gear[(int) $row['soldier_id']][$k] ?? 0) + ($bonus[$k] ?? 0);
+        $sum = $gear[(int) $row['soldier_id']] ?? GAME_NO_GEAR;
+        foreach (array_keys(GAME_ITEM_STATS) as $k) $sum[$k] = round($sum[$k] + ($bonus[$k] ?? 0), 2);
         // A pajzs a nyilak ellen még többet ér, mint a kard ellen.
-        $gear[(int) $row['soldier_id']]['guard'] = ($gear[(int) $row['soldier_id']]['guard'] ?? 0) + (($bonus['type'] ?? '') === 'pajzs' ? GAME_SHIELD_GUARD : 0);
+        if (($bonus['type'] ?? '') === 'pajzs') $sum['guard'] += GAME_SHIELD_GUARD;
+        $gear[(int) $row['soldier_id']] = $sum;
     }
     return $gear;
 }
@@ -339,7 +337,7 @@ function game_all_powers(PDO $pdo): array
     $powers = [];
     $mounts = game_mounts($pdo);
     foreach ($pdo->query('SELECT * FROM soldiers')->fetchAll(PDO::FETCH_ASSOC) as $soldier) {
-        $powers[(int) $soldier['id']] = game_soldier_power($soldier, $gear[(int) $soldier['id']] ?? ['strength' => 0, 'defense' => 0, 'speed' => 0], $mounts[(int) $soldier['id']]['fit'] ?? false);
+        $powers[(int) $soldier['id']] = game_soldier_power($soldier, $gear[(int) $soldier['id']] ?? GAME_NO_GEAR, $mounts[(int) $soldier['id']]['fit'] ?? false);
     }
     return $powers;
 }
@@ -362,6 +360,7 @@ function game_commander_totals(PDO $pdo): array
     }
     $relics = game_relic_effects($pdo);
     foreach (['strength', 'dexterity', 'intelligence'] as $k) $total[$k] += $relics[$k];
+    $total = array_map(static fn (float $v): float => round($v, 1), $total);
     return $total + [
         'loot_bonus' => 0.10 + min(0.25, $total['strength'] * 0.005) + $relics['loot'] / 100,
         'battle_bonus' => min(0.25, $total['dexterity'] * 0.005) + $relics['battle'] / 100,
@@ -392,13 +391,13 @@ function game_service_days(?string $arrivalAt, string $until): int
 }
 
 /** @return array{gold:int,xp:int} a hadjárat teljes jutalma; az XP katonánként értendő */
-function game_campaign_reward(PDO $pdo, string $province, int $soldiers, int $serviceDays, int $horses, bool $commander): array
+function game_campaign_reward(PDO $pdo, string $province, int $soldiers, int $serviceDays, int $horses, bool $commander, int $allies = 0): array
 {
     $pay = (GAME_PROVINCES[$province] ?? GAME_PROVINCE_DEFAULT)['pay'];
     $lead = $commander ? game_commander_totals($pdo) : ['loot_bonus' => 0, 'xp_bonus' => 0];
     return [
-        // Annyi ló számít, ahány málhás ló elférne az egységgel, akkor is, ha mindenki lovon ül.
-        'gold' => (int) floor($soldiers * $pay * $serviceDays * (1 + min($horses, game_horse_limit($soldiers)) * GAME_CAMPAIGN_HORSE_BONUS + $lead['loot_bonus'] + game_rank($pdo)['loot']) + 0.0001),
+        // Annyi ló számít, ahány málhás ló elférne az egységgel, akkor is, ha mindenki lovon ül. A szövetségesek keresetéből csak egy rész a tiétek.
+        'gold' => (int) floor(($soldiers + $allies * GAME_JOINT['ours']) * $pay * $serviceDays * (1 + (game_talent($pdo, 'caravan') ? GAME_TALENT_VALUES['caravan'] : 0) + min($horses, game_horse_limit($soldiers)) * GAME_CAMPAIGN_HORSE_BONUS + $lead['loot_bonus'] + game_rank($pdo)['loot']) + 0.0001),
         'xp' => (int) floor(GAME_CAMPAIGN_XP_PER_DAY * $serviceDays * (1 + $lead['xp_bonus']) + 0.0001),
     ];
 }
@@ -427,6 +426,7 @@ function game_rules_for_client(): array
         'ranks' => GAME_RANKS, 'promotionCsp' => GAME_PROMOTION_CSP, 'patrons' => GAME_PATRONS, 'patronChange' => GAME_PATRON_CHANGE, 'fame' => GAME_FAME,
         'drills' => GAME_DRILLS, 'statMax' => GAME_STAT_MAX, 'buildings' => GAME_BUILDING_COSTS,
         'units' => GAME_UNITS, 'riders' => GAME_RIDERS, 'mounted' => GAME_MOUNTED, 'carryMax' => GAME_CARRY_MAX, 'backpack' => GAME_BACKPACK, 'singleNeeds' => GAME_SINGLE_NEEDS, 'loadSingle' => GAME_LOAD_SINGLE, 'buildingPerks' => GAME_BUILDING_PERKS, 'buildingMax' => GAME_BUILDING_MAX, 'styles' => GAME_STYLES, 'relicSlots' => GAME_RELIC_SLOTS,
+        'talents' => GAME_TALENTS, 'talentReset' => GAME_TALENT_RESET, 'officers' => GAME_OFFICERS, 'officerLevel' => GAME_OFFICER_LEVEL, 'joint' => GAME_JOINT, 'questMen' => GAME_QUEST_MEN, 'sagaLevel' => GAME_SAGA_RULES['level'],
         'envoyCsp' => GAME_ENVOY_CSP, 'cspPerDay' => GAME_CSP_PER_DAY, 'cspMax' => GAME_CSP_MAX,
         'wage' => GAME_WAGE_PER_SOLDIER, 'campfireBrushwood' => GAME_CAMPFIRE_BRUSHWOOD, 'campfireMorale' => GAME_CAMPFIRE_MORALE,
         'horseMin' => GAME_HORSE_MIN_CONDITION, 'horseBonus' => GAME_CAMPAIGN_HORSE_BONUS, 'perks' => GAME_PERKS, 'anyRoleWeapons' => GAME_ANY_ROLE_WEAPONS,

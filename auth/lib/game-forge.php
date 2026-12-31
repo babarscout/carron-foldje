@@ -10,34 +10,10 @@ declare(strict_types=1);
 // vízszintesen a +, függőlegesen a szín. A lépések egyre nagyobbak, és a jobb színen a + is többet ér.
 // Minden változat külön raktári tárgy, az azonosítója: alap[_szín][_pSZINT], például short_sword_green_p3.
 // Csak az a változat kerül az items táblába, amelyik már elkészült valahol (game_gear_ensure).
-// Új fegyverhez (például lándzsa) az items és developer_items alaptárgya, a GAME_SMITH_BASES egy sora
-// és öt kép kell: gear_<alap>_<szín>.webp.
+// A tárgyfajták, az értékeik és az áraik: game-items.php. Új fegyverhez (például lándzsa) ott kell egy-egy sor, egy
+// game_gear_items() hívás a következő frissítésben, és öt kép: gear_<alap>_<szín>.webp.
 // ================================================================
 
-/** group: melyik GAME_SMITH_GAIN sor vonatkozik rá; image: az alapdarab képe; tab: a felület csoportja. */
-const GAME_SMITH_BASES = [
-    'short_sword' => ['group' => 'weapon', 'image' => 'weapon_short_sword.png', 'tab' => 'Rövid kard'],
-    'leather' => ['group' => 'armor', 'image' => 'item_leather.png', 'tab' => 'Bőr felszerelés'],
-    'boots' => ['group' => 'boots', 'image' => 'item_boots.png', 'tab' => 'Cipő'],
-    'dagger' => ['group' => 'weapon', 'image' => 'weapon_dagger.png', 'tab' => 'Tőr'],
-    'shield' => ['group' => 'shield', 'image' => 'item_shield_1.webp', 'tab' => 'Pajzs'],
-    'helmet' => ['group' => 'helmet', 'image' => 'item_helmet_1.webp', 'tab' => 'Sisak'],
-    'battle_axe' => ['group' => 'weapon', 'image' => 'weapon_battle_axe.png', 'tab' => 'Csatabárd'],
-    'chainmail' => ['group' => 'armor', 'image' => 'armor_chainmail.png', 'tab' => 'Láncing'],
-    'club' => ['group' => 'weapon', 'image' => 'weapon_club.png', 'tab' => 'Bunkó'],
-    'machete' => ['group' => 'weapon', 'image' => 'weapon_machete.png', 'tab' => 'Hosszú kés'],
-    'sickle' => ['group' => 'weapon', 'image' => 'weapon_sickle.png', 'tab' => 'Harci sarló'],
-    'mace' => ['group' => 'weapon', 'image' => 'weapon_mace.png', 'tab' => 'Buzogány'],
-    'scimitar' => ['group' => 'weapon', 'image' => 'weapon_scimitar.png', 'tab' => 'Görbe kard'],
-    'rapier' => ['group' => 'weapon', 'image' => 'weapon_rapier.png', 'tab' => 'Szúrókard'],
-    'flail' => ['group' => 'weapon', 'image' => 'weapon_flail.png', 'tab' => 'Láncos buzogány'],
-    'warhammer' => ['group' => 'weapon', 'image' => 'weapon_warhammer.png', 'tab' => 'Harci kalapács'],
-];
-/** A később érkezett fegyverek alapértékei: [erő, védelem, ügyesség]. A kritikus esélyük a GAME_WEAPON_CRIT-ben van. */
-const GAME_SMITH_WEAPONS = [
-    'club' => [3, 0, 0], 'machete' => [4, 0, 0], 'sickle' => [3, 0, 2], 'mace' => [5, 1, 0],
-    'scimitar' => [4, 0, 2], 'rapier' => [4, 0, 3], 'flail' => [6, 0, 1], 'warhammer' => [7, 1, 0],
-];
 /** A színek sorrendben: név, a műhely szükséges szintje, hozzávalók, ár ezüstben, CSP. */
 const GAME_SMITH_COLORS = [
     'yellow' => ['name' => 'sárga', 'level' => 1, 'items' => ['iron_ore' => 1, 'coal' => 1], 'gold' => 35, 'csp' => 3],
@@ -67,23 +43,6 @@ const GAME_SMITH_PLUS_GAIN = ['weapon' => [0, 1, 2, 3, 5, 7], 'armor' => [0, 1, 
 const GAME_SMITH_COLOR_FACTOR = ['' => 1.0, 'yellow' => 1.0, 'green' => 1.1, 'blue' => 1.2, 'purple' => 1.35, 'red' => 1.6];
 /** Melyik értéket növeli a +1…+5: 0 = erő, 1 = védelem, 2 = ügyesség. */
 const GAME_SMITH_MAIN = ['weapon' => 0, 'armor' => 1, 'shield' => 1, 'helmet' => 1, 'boots' => 2];
-/** Új darab a műhelyből: szükséges szint, hozzávalók, ár ezüstben, CSP. A kardon és a bunkón kívül mindhez tervrajz kell (GAME_PLAN_ITEMS). */
-const GAME_SMITH_NEW = [
-    'short_sword' => ['level' => 1, 'items' => ['iron_ore' => 2, 'coal' => 1], 'gold' => 45, 'csp' => 4],
-    'club' => ['level' => 1, 'items' => ['log' => 2, 'iron_ore' => 1], 'gold' => 30, 'csp' => 4],
-    'dagger' => ['level' => 1, 'items' => ['iron_ore' => 2, 'coal' => 1], 'gold' => 45, 'csp' => 5],
-    'machete' => ['level' => 2, 'items' => ['iron_ore' => 3, 'coal' => 2], 'gold' => 60, 'csp' => 6],
-    'sickle' => ['level' => 3, 'items' => ['log' => 1, 'iron_ore' => 3, 'coal' => 2], 'gold' => 80, 'csp' => 8],
-    'mace' => ['level' => 4, 'items' => ['log' => 1, 'iron_ore' => 4, 'coal' => 3], 'gold' => 150, 'csp' => 10],
-    'scimitar' => ['level' => 5, 'items' => ['iron_ore' => 5, 'coal' => 4], 'gold' => 190, 'csp' => 12],
-    'rapier' => ['level' => 6, 'items' => ['iron_ore' => 6, 'coal' => 5], 'gold' => 240, 'csp' => 14],
-    'flail' => ['level' => 7, 'items' => ['log' => 1, 'iron_ore' => 7, 'coal' => 5], 'gold' => 270, 'csp' => 15],
-    'warhammer' => ['level' => 8, 'items' => ['log' => 2, 'iron_ore' => 9, 'coal' => 6], 'gold' => 320, 'csp' => 18],
-    'shield' => ['level' => 2, 'items' => ['log' => 2, 'iron_ore' => 2, 'coal' => 1], 'gold' => 70, 'csp' => 6],
-    'helmet' => ['level' => 3, 'items' => ['iron_ore' => 3, 'coal' => 2], 'gold' => 90, 'csp' => 8],
-    'battle_axe' => ['level' => 4, 'items' => ['log' => 1, 'iron_ore' => 5, 'coal' => 3], 'gold' => 210, 'csp' => 12],
-    'chainmail' => ['level' => 6, 'items' => ['iron_ore' => 8, 'coal' => 6], 'gold' => 290, 'csp' => 16],
-];
 /** Felveszi a tárgyat a raktárba és a Fejlesztői fül tárgylapjára. A már meglévőhöz nem nyúl. @param array{0:int,1:int,2:int} $bonus */
 function game_add_item(PDO $pdo, string $slug, string $name, string $category, string $image, string $code, array $bonus): void
 {
@@ -106,7 +65,29 @@ function game_gear_slug(string $base, string $color, int $plus): string
     return $base . ($color === '' ? '' : '_' . $color) . ($plus ? '_p' . $plus : '');
 }
 
-/** A szín és a szint bónusza az alapdarabén felül: [erő, védelem, ügyesség]. */
+function game_gear_image(string $base, string $color): string
+{
+    return $color === '' ? GAME_SMITH_BASES[$base]['image'] : 'gear_' . (GAME_SMITH_BASES[$base]['gear'] ?? $base) . '_' . $color . '.webp';
+}
+
+/** Minden tárgyfajta a raktárlistában, a mostani nevével és képével, a már elkészült változatok is. */
+function game_gear_items(PDO $pdo): void
+{
+    $code = ['weapon' => 'fegyver', 'armor' => 'vért', 'boots' => 'cipő', 'helmet' => 'sisak', 'shield' => 'pajzs'];
+    foreach (GAME_SMITH_BASES as $slug => $b) game_add_item($pdo, $slug, $b['tab'], $b['group'], $b['image'], $code[$b['group']], array_slice($b['base'], 0, 3));
+    $set = $pdo->prepare('UPDATE items SET name=?,image=? WHERE id=?');
+    foreach ($pdo->query('SELECT id,slug FROM items')->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $g = game_gear($row['slug']);
+        if (isset(GAME_SMITH_BASES[$g['base']])) $set->execute([game_gear_name(GAME_SMITH_BASES[$g['base']]['tab'], $g['color'], $g['plus']), game_gear_image($g['base'], $g['color']), $row['id']]);
+    }
+}
+
+function game_gear_name(string $name, string $color, int $plus): string
+{
+    return $name . ($color === '' ? '' : ', ' . GAME_SMITH_COLORS[$color]['name'] . ' fényű') . ($plus ? ' +' . $plus : '');
+}
+
+/** A szín és a szint bónusza az alapdarabén felül: [erő, védelem, ügyesség]. A lapon beállított ráadás: game_item_stats. */
 function game_gear_gain(string $base, string $color, int $plus): array
 {
     if (!isset(GAME_SMITH_BASES[$base])) return [0, 0, 0];
@@ -125,8 +106,8 @@ function game_gear_ensure(PDO $pdo, string $base, string $color, int $plus): arr
     if ($row = $find->fetch(PDO::FETCH_ASSOC)) return ['id' => (int) $row['id'], 'name' => $row['name']];
     $find->execute([$base]);
     $root = $find->fetch(PDO::FETCH_ASSOC) ?: throw new RuntimeException('A tárgy nem található.');
-    $name = $root['name'] . ($color === '' ? '' : ', ' . GAME_SMITH_COLORS[$color]['name'] . ' fényű') . ($plus ? ' +' . $plus : '');
-    $image = $color === '' ? GAME_SMITH_BASES[$base]['image'] : 'gear_' . $base . '_' . $color . '.webp';
+    $name = game_gear_name($root['name'], $color, $plus);
+    $image = game_gear_image($base, $color);
     $pdo->prepare('INSERT INTO items(slug,name,category,image,qty) VALUES(?,?,?,?,0)')->execute([$slug, $name, $root['category'], $image]);
     return ['id' => (int) $pdo->lastInsertId(), 'name' => $name];
 }
@@ -204,7 +185,7 @@ function game_forge_new(PDO $pdo, string $base): string
 /** A kovácsműhely szabályai a felületnek. */
 function game_smith_rules(): array
 {
-    return ['bases' => GAME_SMITH_BASES, 'colors' => GAME_SMITH_COLORS, 'plus' => GAME_SMITH_PLUS, 'gain' => GAME_SMITH_GAIN, 'main' => GAME_SMITH_MAIN, 'new' => GAME_SMITH_NEW, 'plusGain' => GAME_SMITH_PLUS_GAIN, 'factor' => GAME_SMITH_COLOR_FACTOR, 'crit' => GAME_WEAPON_CRIT, 'plans' => game_plan_list(), 'planCsp' => GAME_PLAN_SOURCES['csp'], 'ores' => GAME_ROUTE_ORES];
+    return ['bases' => GAME_SMITH_BASES, 'sheets' => array_map(static fn (string $s): array => array_diff_key(game_item_sheet($s), ['note' => 1]), array_combine($all = [...array_keys(GAME_SMITH_BASES), 'ring'], $all)), 'stats' => GAME_ITEM_STATS, 'blockMax' => GAME_BLOCK_MAX, 'colors' => GAME_SMITH_COLORS, 'plus' => GAME_SMITH_PLUS, 'gain' => GAME_SMITH_GAIN, 'main' => GAME_SMITH_MAIN, 'new' => GAME_SMITH_NEW, 'plusGain' => GAME_SMITH_PLUS_GAIN, 'factor' => GAME_SMITH_COLOR_FACTOR, 'plans' => game_plan_list(), 'planCsp' => GAME_PLAN_SOURCES['csp'], 'ores' => GAME_ROUTE_ORES];
 }
 
 // ---------------------------------------------------------------- v20 -> v21

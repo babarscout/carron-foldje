@@ -20,7 +20,7 @@ function game_ramp(PDO $pdo): int
 function game_mine_haul(PDO $pdo, array $ids, string $who): array
 {
     $n = count($ids);
-    $ore = (int) round($n * GAME_MINE['ore']) + random_int(0, GAME_MINE['luck']) + game_backpack_extra($pdo, $ids) + game_ramp($pdo);
+    $ore = (int) round($n * GAME_MINE['ore']) + random_int(0, GAME_MINE['luck']) + game_backpack_extra($pdo, $ids) + game_ramp($pdo) + (int) game_talent($pdo, 'hands');
     $coal = (int) ceil($n * GAME_MINE['coal']);
     $gotOre = game_store_item($pdo, 'iron_ore', $ore);
     $gotCoal = game_store_item($pdo, 'coal', $coal);
@@ -80,7 +80,7 @@ function player_game_v22_content(PDO $pdo): void
         $pdo->prepare('UPDATE animal_types SET ranged_defense=? WHERE slug=?')->execute([$ranged, $slug]);
         $pdo->prepare('UPDATE animal_types SET defense=? WHERE slug=? AND defense=?')->execute([$melee, $slug, $was]);
     }
-    foreach (GAME_SMITH_WEAPONS as $slug => $bonus) game_add_item($pdo, $slug, GAME_SMITH_BASES[$slug]['tab'], 'weapon', GAME_SMITH_BASES[$slug]['image'], 'fegyver', $bonus);
+    foreach (['club', 'machete', 'sickle', 'mace', 'scimitar', 'rapier', 'flail', 'warhammer'] as $slug) game_add_item($pdo, $slug, GAME_SMITH_BASES[$slug]['tab'], 'weapon', GAME_SMITH_BASES[$slug]['image'], 'fegyver', array_slice(GAME_SMITH_BASES[$slug]['base'], 0, 3));
     game_set_state($pdo, 'styles', '{}');
 }
 

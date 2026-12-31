@@ -50,7 +50,7 @@ function game_patron(PDO $pdo): string
 /** Hírnév egy tettért. Új rang az elért hírnév után, kérelemre jár. */
 function game_add_prestige(PDO $pdo, string $deed, int $times = 1): int
 {
-    $gain = GAME_FAME[$deed] * $times;
+    $gain = (GAME_FAME[$deed] + (int) game_talent($pdo, 'renown')) * $times;
     game_set_state($pdo, 'fame', (string) (game_state_int($pdo, 'fame') + $gain));
     return $gain;
 }

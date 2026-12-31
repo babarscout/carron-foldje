@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/game-items.php';
 require_once __DIR__ . '/game-rules.php';
 require_once __DIR__ . '/game-missions.php';
 require_once __DIR__ . '/game-economy.php';
@@ -27,8 +28,11 @@ require_once __DIR__ . '/game-offers.php';
 require_once __DIR__ . '/game-forge.php';
 require_once __DIR__ . '/game-plans.php';
 require_once __DIR__ . '/game-mountain.php';
+require_once __DIR__ . '/game-talents.php';
+require_once __DIR__ . '/game-joint.php';
+require_once __DIR__ . '/game-quests.php';
 
-const PLAYER_GAME_SCHEMA_VERSION = 22;
+const PLAYER_GAME_SCHEMA_VERSION = 23;
 
 function player_game_directory(): string
 {
@@ -96,6 +100,7 @@ function player_game_initialize_schema(PDO $pdo): void
     player_game_v19_schema($pdo);
     player_game_v20_schema($pdo);
     player_game_v22_schema($pdo);
+    player_game_v23_schema($pdo);
     $q = $pdo->prepare('INSERT INTO game_schema_migrations(version) VALUES (:version)');
     $q->execute(['version' => PLAYER_GAME_SCHEMA_VERSION]);
 }
@@ -159,6 +164,7 @@ function player_game_seed(PDO $pdo): void
     game_commander_items($pdo);
     player_game_v20_content($pdo);
     player_game_v22_content($pdo);
+    player_game_v23_content($pdo);
     game_set_state($pdo, 'plans', '{}');
     game_set_state($pdo, 'plans_rest', '');
     // Az istállót a játékos építi fel; akkor érkezik bele az első két ló.

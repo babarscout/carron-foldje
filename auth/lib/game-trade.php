@@ -22,6 +22,7 @@ function game_merchant(PDO $pdo): array
 function game_prices(PDO $pdo): array
 {
     $off = game_building_level($pdo, 'warehouse') >= 3 ? 0.9 : 1.0;
+    if (game_talent($pdo, 'bargain')) $off *= GAME_TALENT_VALUES['bargain'];
     // A 0 vételár azt jelenti, hogy a tárgyat a piacon nem árulják, csak megveszik.
     $scale = static fn (array $p): array => [$p[0] ? max($p[1], (int) ceil(round($p[0] * $off, 2))) : 0, $p[1]];
     if ($pdo->query('SELECT status FROM merchant WHERE id=1')->fetchColumn() !== 'here') return array_map($scale, GAME_PRICES);

@@ -132,7 +132,7 @@ function game_process_travel(PDO $pdo, string $now): void
         $ids = game_mission_soldiers($pdo, 'campaign', (string) $c['id']);
         $days = (int) $c['service_days'];
         $horses = game_campaign_horses($pdo, (int) $c['id']);
-        $reward = game_campaign_reward($pdo, $c['province'], count($ids), $days, count($horses), (bool) $c['commander_id']);
+        $reward = game_campaign_reward($pdo, $c['province'], count($ids), $days, count($horses), (bool) $c['commander_id'], (int) $c['ally_men']);
         game_unpack_campaign($pdo, (int) $c['id'], $ids, $days > 0);
         game_release_mission($pdo, 'campaign', (string) $c['id']);
         $pdo->prepare('DELETE FROM campaign_assignments WHERE id=?')->execute([(int) $c['id']]);
@@ -145,6 +145,13 @@ function game_process_travel(PDO $pdo, string $now): void
             if ($c['commander_id']) game_award_commander_xp($pdo, GAME_COMMANDER_XP['campaign_day'] * $days);
             game_plan_find($pdo, GAME_PLAN_SOURCES['campaign'], 'hadjárat: ' . $c['province']);
             game_relic_roll($pdo, $c['province'], GAME_RELIC_CHANCE['day'] * $days + ($c['commander_id'] ? GAME_RELIC_CHANCE['led'] : 0), 'Hadjárat: ' . $c['province'], (string) $c['return_at']);
+        }
+        if ($c['ally_id']) {
+            $shift = GAME_JOINT[$days > 0 ? 'relation' : 'broken'];
+            game_change_relation($pdo, (int) $c['ally_id'], $shift);
+            $ally = $pdo->prepare('SELECT name FROM npc_garrisons WHERE relation_id=?');
+            $ally->execute([$c['ally_id']]);
+            game_log_event($pdo, (string) $c['return_at'], 'diplomacy', 'Véget ért a közös hadjárat: ' . $ally->fetchColumn() . '. Kapcsolat: ' . ($shift > 0 ? '+' : '−') . abs($shift) . '.');
         }
         game_log_event($pdo, (string) $c['return_at'], 'home', $c['unit'] . ' hazatért (' . $c['province'] . '): ' . ($days > 0 ? '+' . game_money($reward['gold']) . ', +' . $reward['xp'] . ' XP fejenként.' : 'szolgálat nélkül, jutalom nem járt.'));
     }
@@ -172,6 +179,7 @@ function game_finish_journey(PDO $pdo): void
     $pdo->exec("UPDATE journey SET status='completed' WHERE id=1");
     $pdo->exec("UPDATE forest_encounters SET status='resolved' WHERE status='active'");
     game_release_mission($pdo, 'forest_journey', '1');
+    game_joint_trip_end($pdo, false);
     game_save_route($pdo, null);
 }
 
@@ -269,6 +277,8 @@ function game_process_day(PDO $pdo, int $day, string $now): void
 
     game_process_trainings($pdo, $day, $now);
     game_unlocks_refresh($pdo);
+    game_quests_watch($pdo);
+    game_urgent_day($pdo, $day, $now);
     if ($quests = game_offer_quests($pdo, $day)) game_log_event($pdo, $now, 'quest', 'Megérkeztek a heti küldetések Rómából: ' . implode(', ', $quests) . '. A Küldetések oldalon fogadhatod el őket.');
 
     $csp = game_state_int($pdo, 'csp');
