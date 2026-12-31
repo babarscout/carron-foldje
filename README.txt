@@ -333,3 +333,13 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - A kutatás pénzbe kerül, a haladóbbak ametisztbe is. Ametiszt bányászatból és a hegyek veszélyes ösvényén szerezhető.
 - Fegyvert, vértet és más felszerelést nem lehet venni vagy eladni. Új fajta tárgy csak az ösvények végén kerül elő, 5% eséllyel, és eggyel erősebb a csoport legjobbjánál. A kovács olyat készít, amilyen már van.
 - Tervlap csak olyan tárgy színéhez kerül elő, amelyből van nálatok. A kész tárgyrajzokból egy-egy darab a raktárba került.
+
+0.32 – A BETÖRŐK TÁBORA, TISZTI FELADATOK, HÍRES FEGYVEREK, NAPI ÖSSZEFOGLALÓ
+-------------------------------------------------------------------------------
+- Betörők nyomában: a visszavert törzs maradéka tábort ver a közelben. Öt napig megtámadható a térképről, és indulás előtt látszik az esély. Ha szétveritek, zsákmány jár, és a következő betörés 3 nappal később jön. Ha békén hagyjátok, hamarabb.
+- Napi összefoglaló: belépéskor egy lapon látszik, mi történt, ki ért haza, hogyan változott a pénz és az ellátmány, és mi a három legfontosabb teendő.
+- Tiszti feladatok: a kinevezett signifer, optio, medicus és quaestor saját feladatra indulhat, óvatosan vagy merészen. Amíg oda van, a beosztása előnye szünetel.
+- Híres fegyverek: aki hat csatát nyer ugyanazzal a fegyverfajtával, annak a fegyvere nevet és +5% támadást kap. Leszereléskor más katona örökölheti, aki ugyanilyet hord.
+- Évszakok az ösvényeken: télen több a farkas és kevesebb a lelet, tavasszal több a vaddisznó, nyáron nyugodtabbak az utak, ősszel gazdagabb a zsákmány.
+- A küldetéstábla 8 helye hetente megújul: a teljesített és az egy hete el nem fogadott küldetések helyére mások jönnek. Amit elfogadtál, megmarad.
+- Sokkal több tartalom: 20 törzs 8 hadrenddel és 16 harcosfajtával, 24 küldetésfajta, 12 történet, 15 sürgős hír, 9 szomszéd-kérés, 27 menyasszony, 30 lakoma, 24 római és 23 családi levél, 58 történelmi, 86 ünnepi és 95 hétköznapi hír, 90 szóbeszéd, 30 tanács. A gyakoriságok nem változtak.

@@ -181,6 +181,7 @@ function game_forge(PDO $pdo, string $slug, int $who, string $line): string
         $lines = ['color', 'plus', ...array_map(static fn (string $k): string => 'fit_' . $k, array_keys(GAME_FITS))];
         foreach ($lines as $other) if ($other !== $line) $pdo->prepare('UPDATE OR IGNORE work_progress SET job=? WHERE job=?')->execute(["forge:$who:" . game_gear_slug(...$to) . ":$other", "forge:$who:$slug:$other"]);
     }
+    game_count($pdo, 'stat_forge');
     return 'Elkészült: ' . $new['name'] . '.';
 }
 
@@ -192,6 +193,7 @@ function game_forge_new(PDO $pdo, string $base): string
     if (!game_free_work() && game_step_paid($pdo, 'forge:new:' . $base) === 0 && !in_array($base, game_gear_owned($pdo), true)) throw new RuntimeException('Ilyen tárgyatok még nincs, ezért a kovácsnak nincs mintája hozzá. Új fajta felszerelést az ösvények végén találhattok.');
     if (!game_smith_work($pdo, 'forge:new:' . $base, $rule)) return '';
     if (!game_store_item($pdo, $base, 1)) throw new RuntimeException('A raktár megtelt. Csinálj helyet, vagy fejleszd a raktárt.');
+    game_count($pdo, 'stat_forge');
     return 'Elkészült: ' . game_gear_ensure($pdo, $base, '', 0)['name'] . '. A raktárban találod.';
 }
 

@@ -106,6 +106,12 @@ function game_state_int(PDO $pdo, string $key, int $default = 0): int
     return $value === false ? $default : (int) $value;
 }
 
+/** Eggyel növel egy számlálót (stat_...). */
+function game_count(PDO $pdo, string $key, int $by = 1): void
+{
+    game_set_state($pdo, $key, (string) (game_state_int($pdo, $key) + $by));
+}
+
 /** Levonás egyetlen utasítással, így két egyszerre érkező kérés sem költheti el kétszer ugyanazt. */
 function game_spend(PDO $pdo, string $key, int $amount, string $error): void
 {
@@ -410,6 +416,7 @@ function game_find_chance(int $horses): int
 function game_rules_for_client(): array
 {
     return [
+        'camp' => ['fame' => GAME_FAME['camp']] + GAME_CAMP, 'duties' => GAME_DUTIES, 'dutyWays' => GAME_DUTY_WAYS, 'duty' => GAME_DUTY, 'named' => GAME_NAMED, 'routeSeasons' => GAME_ROUTE_SEASONS,
         'mine' => GAME_MINE, 'mineable' => GAME_MINE_PLACES, 'styleSteps' => GAME_STYLE_STEPS, 'shieldGuard' => GAME_SHIELD_GUARD,
         'find' => GAME_FIND_CHANCE, 'clashRounds' => GAME_CLASH_ROUNDS, 'clashAgain' => GAME_CLASH_AGAIN_CSP,
         'provinces' => GAME_PROVINCES, 'provinceDefault' => GAME_PROVINCE_DEFAULT, 'maxService' => GAME_CAMPAIGN_MAX_SERVICE,

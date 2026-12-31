@@ -19,11 +19,23 @@ const GAME_GUARD = ['attack' => 0.10, 'defense' => 3];
 /** Egy támadó egy kezdő helyőrség ellen: életerő, támadás, védelem, gyorsaság. A törzsfő erősebb. */
 const GAME_RAIDER = ['hp' => 34, 'attack' => 11, 'defense' => 2, 'guard' => 2, 'speed' => 4];
 const GAME_CHIEF = 1.5;
-/** A csapat összetétele, ebben a sorrendben ismétlődik. defense: közelharc ellen, guard: lövések ellen véd. */
+/** Harcosfajták: [név, védelem közelharc ellen, védelem lövések ellen, messziről támad-e]. */
 const GAME_RAIDER_KINDS = [
-    ['name' => 'Bárdos', 'defense' => 4, 'guard' => 0, 'ranged' => false], ['name' => 'Pajzsos', 'defense' => 1, 'guard' => 9, 'ranged' => false],
-    ['name' => 'Bárdos', 'defense' => 4, 'guard' => 0, 'ranged' => false], ['name' => 'Íjász', 'defense' => 0, 'guard' => 2, 'ranged' => true],
-    ['name' => 'Lándzsás', 'defense' => 3, 'guard' => 2, 'ranged' => false],
+    'axe' => ['Bárdos', 4, 0, false], 'shield' => ['Pajzsos', 1, 9, false], 'archer' => ['Íjász', 0, 2, true], 'spear' => ['Lándzsás', 3, 2, false],
+    'sword' => ['Kardforgató', 4, 1, false], 'club' => ['Buzogányos', 5, 0, false], 'javelin' => ['Dárdavető', 1, 1, true], 'sling' => ['Parittyás', 0, 3, true],
+    'tower' => ['Hosszúpajzsos', 2, 7, false], 'bear' => ['Medvebőrös', 6, 0, false], 'wolf' => ['Farkasbőrös', 3, 3, false], 'thrower' => ['Hajítóbárdos', 2, 0, true],
+    'old' => ['Vén harcos', 4, 3, false], 'young' => ['Ifjú harcos', 1, 0, false], 'rider' => ['Lóról szállt lovas', 2, 4, false], 'hunter' => ['Vadász', 0, 1, true],
+];
+/** Hadrendek: a harcosok ebben a sorrendben ismétlődnek. A szöveg elárulja, mire készüljetek. */
+const GAME_RAID_LINES = [
+    'mixed' => ['kinds' => ['axe', 'shield', 'axe', 'archer', 'spear'], 'text' => 'Vegyes csapat: van köztük bárdos, pajzsos és íjász is.'],
+    'shields' => ['kinds' => ['shield', 'tower', 'spear', 'javelin', 'young'], 'text' => 'Sok a pajzsos. A lövések ellen jól védettek, közelharcban sebezhetőbbek.'],
+    'axes' => ['kinds' => ['axe', 'club', 'thrower', 'axe', 'young'], 'text' => 'Bárdosok és buzogányosok pajzs nélkül. A lövészeitek sokat érnek ellenük.'],
+    'bows' => ['kinds' => ['archer', 'spear', 'sling', 'sword', 'young'], 'text' => 'Sok a lövészük. A pajzs most aranyat ér.'],
+    'riders' => ['kinds' => ['rider', 'javelin', 'rider', 'spear', 'sword'], 'text' => 'Lovon jönnek, de a palánk előtt leszállnak. Messziről dárdát vetnek.'],
+    'pirates' => ['kinds' => ['sword', 'thrower', 'tower', 'sword', 'archer'], 'text' => 'Karddal és hajítóbárddal harcolnak, összeszokott csapat.'],
+    'wild' => ['kinds' => ['bear', 'wolf', 'hunter', 'wolf', 'young'], 'text' => 'Állatbőrbe öltözött harcosok. A medvebőrösöket messziről érdemes lőni.'],
+    'veterans' => ['kinds' => ['old', 'spear', 'shield', 'archer', 'old'], 'text' => 'Sokat látott, vén harcosok. Kevés a gyenge pontjuk.'],
 ];
 const GAME_CHIEF_GUARD = ['defense' => 3, 'guard' => 6];
 /** A támadók ereje a katonák átlagos harcértékével nő, de lassabban: a fejlődés megéri. */
@@ -51,7 +63,13 @@ const GAME_RAID_LOOT = 6;
 const GAME_RAID_LOSS = 120;
 /** Egy szövetséges helyőrség ennyi harcost küld. */
 const GAME_ALLY_HELP = 3;
-const GAME_RAID_TRIBES = ['Chattus portyázók', 'Cheruscus harcosok', 'Tencter lovasok', 'Usipus fosztogatók', 'Chaucus kalózok', 'Bructer hadinép'];
+/** Törzsek és a hadrendjük (GAME_RAID_LINES). */
+const GAME_RAID_TRIBES = [
+    'Chattus portyázók' => 'veterans', 'Cheruscus harcosok' => 'mixed', 'Tencter lovasok' => 'riders', 'Usipus fosztogatók' => 'axes', 'Chaucus kalózok' => 'pirates', 'Bructer hadinép' => 'shields',
+    'Marsus bárdosok' => 'axes', 'Sugamber martalócok' => 'mixed', 'Frisius partjárók' => 'bows', 'Angrivarius erdőjárók' => 'wild', 'Chamavus portya' => 'bows', 'Ampsivarius menekültek' => 'mixed',
+    'Hermundur pajzsosok' => 'shields', 'Mattiacus lázadók' => 'veterans', 'Suebus vándorok' => 'riders', 'Marcomann harcosok' => 'shields', 'Quad lovasok' => 'riders', 'Canninefas hajósok' => 'pirates',
+    'Longobard medvebőrösök' => 'wild', 'Semno farkasbőrösök' => 'wild',
+];
 
 /** Az állandó védelmi parancs: a következő betörés ezzel a harcmodorral indul. */
 function game_raid_order(PDO $pdo): string
@@ -87,6 +105,26 @@ function game_raid_is_demo(array $raid): bool
     return (int) $raid['strength'] === 1;
 }
 
+/** Egy törzs hadrendje; a régi mentések ismeretlen nevű csapata vegyes. */
+function game_raid_line(string $tribe): array
+{
+    return GAME_RAID_LINES[GAME_RAID_TRIBES[$tribe] ?? 'mixed'];
+}
+
+/** Egy barbár csapat, élén a törzsfővel. weak: ennyivel gyengébb a csapásuk (a palánk miatt). */
+function game_raid_foes(int $strength, float $scale, string $tribe, float $weak = 0): array
+{
+    $kinds = game_raid_line($tribe)['kinds'];
+    $foes = [];
+    for ($i = 1; $i <= $strength; $i++) {
+        $k = $scale * ($i === 1 ? GAME_CHIEF : 1);
+        $hp = (int) round(GAME_RAIDER['hp'] * $k);
+        [$name, $defense, $guard, $ranged] = $i === 1 ? ['Törzsfő', GAME_CHIEF_GUARD['defense'], GAME_CHIEF_GUARD['guard'], false] : GAME_RAIDER_KINDS[$kinds[($i - 2) % count($kinds)]];
+        $foes[] = ['id' => $i, 'name' => $i === 1 ? $name : $name . ' ' . ($i - 1), 'ranged' => $ranged, 'hp' => $hp, 'max' => $hp, 'slug' => 'raider', 'attack' => GAME_RAIDER['attack'] * $k * (1 - $weak), 'defense' => (float) $defense, 'guard' => (float) $guard, 'speed' => GAME_RAIDER['speed'], 'crit' => 8];
+    }
+    return $foes;
+}
+
 /** @return array{team:array,foes:array,allies:list<string>} a két sereg a választott harcmodorral */
 function game_raid_sides(PDO $pdo, array $raid): array
 {
@@ -118,12 +156,7 @@ function game_raid_sides(PDO $pdo, array $raid): array
     if ($demo) {
         $hp = (int) round(GAME_RAIDER['hp'] * GAME_RAID_DEMO['hp'] * $scale);
         $foes[] = ['id' => 1, 'name' => 'Portyázó', 'ranged' => false, 'hp' => $hp, 'max' => $hp, 'slug' => 'raider', 'attack' => GAME_RAIDER['attack'] * GAME_RAID_DEMO['attack'] * $scale * (1 - $wall * GAME_PALISADE['weaken']), 'defense' => (float) GAME_RAIDER['defense'], 'guard' => (float) GAME_RAIDER['guard'], 'speed' => GAME_RAIDER['speed'], 'crit' => 8];
-    } else for ($i = 1; $i <= (int) $raid['strength']; $i++) {
-        $k = $scale * ($i === 1 ? GAME_CHIEF : 1);
-        $hp = (int) round(GAME_RAIDER['hp'] * $k);
-        $kind = $i === 1 ? ['name' => 'Törzsfő', 'ranged' => false] + GAME_CHIEF_GUARD : GAME_RAIDER_KINDS[($i - 2) % count(GAME_RAIDER_KINDS)];
-        $foes[] = ['id' => $i, 'name' => $i === 1 ? $kind['name'] : $kind['name'] . ' ' . ($i - 1), 'ranged' => $kind['ranged'], 'hp' => $hp, 'max' => $hp, 'slug' => 'raider', 'attack' => GAME_RAIDER['attack'] * $k * (1 - $wall * GAME_PALISADE['weaken']), 'defense' => (float) $kind['defense'], 'guard' => (float) $kind['guard'], 'speed' => GAME_RAIDER['speed'], 'crit' => 8];
-    }
+    } else $foes = game_raid_foes((int) $raid['strength'], $scale, (string) $raid['tribe'], $wall * GAME_PALISADE['weaken']);
     foreach ($foes as &$f) {
         $f['attack'] *= 1 - $works['ditch'] * GAME_WORKS['ditch']['slow'];
         $f['speed'] = max(0, $f['speed'] - $works['ditch']);
@@ -168,7 +201,7 @@ function game_raid_view(PDO $pdo): array
     $raid = game_raid_current($pdo);
     $last = $pdo->query("SELECT id,tribe,status,arrive_at,report FROM raids WHERE status IN ('won','lost') ORDER BY id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC) ?: null;
     if ($last) $last['report'] = json_decode((string) $last['report'], true);
-    $view = ['coming' => null, 'order' => game_raid_order($pdo), 'last' => $last, 'works' => game_works($pdo), 'palisade' => game_state_int($pdo, 'palisade'), 'won' => (int) $pdo->query("SELECT COUNT(*) FROM raids WHERE status='won'")->fetchColumn(), 'defenders' => count(game_defenders($pdo))];
+    $view = ['camp' => game_camp_view($pdo), 'coming' => null, 'order' => game_raid_order($pdo), 'last' => $last, 'works' => game_works($pdo), 'palisade' => game_state_int($pdo, 'palisade'), 'won' => (int) $pdo->query("SELECT COUNT(*) FROM raids WHERE status='won'")->fetchColumn(), 'defenders' => count(game_defenders($pdo))];
     if (!$raid) return $view;
     $demo = game_raid_is_demo($raid);
     $view['defenders'] = count(game_defenders($pdo, $demo));
@@ -186,7 +219,7 @@ function game_raid_view(PDO $pdo): array
         $odds[$tactic] = ['chance' => $s['team']['units'] ? (int) max(1, min(99, round(100 * $held / GAME_RAIDS['trials']))) : 0, 'down' => round($down / GAME_RAIDS['trials'], 1)];
     }
     unset($raid['report']);
-    $view['coming'] = $raid + ['demo' => $demo, 'odds' => $odds, 'allies' => $s['allies'], 'tribute' => (int) $raid['strength'] * GAME_TRIBUTE];
+    $view['coming'] = $raid + ['demo' => $demo, 'note' => $demo ? '' : game_raid_line((string) $raid['tribe'])['text'], 'odds' => $odds, 'allies' => $s['allies'], 'tribute' => (int) $raid['strength'] * GAME_TRIBUTE];
     return $view;
 }
 
@@ -211,11 +244,13 @@ function game_raid_day(PDO $pdo, int $day, string $now): void
     $count = ((int) $count + count(game_defenders($pdo))) / 2;
     $strength = max(GAME_RAIDS['min'], min(GAME_RAIDS['max'], (int) round($count * GAME_RAIDS['share'] * random_int(80, 115) / 100)));
     $arrive = (new DateTimeImmutable($now, new DateTimeZone('UTC')))->modify('+' . random_int(...GAME_RAIDS['warning']) + game_bonus($pdo, 'warning') . ' hours')->format('Y-m-d H:i:s');
-    $tribe = GAME_RAID_TRIBES[array_rand(GAME_RAID_TRIBES)];
+    // A legutóbbi három törzs nem jön újra.
+    $recent = $pdo->query('SELECT tribe FROM raids ORDER BY id DESC LIMIT 3')->fetchAll(PDO::FETCH_COLUMN);
+    $tribe = (string) array_rand(array_diff_key(GAME_RAID_TRIBES, array_flip($recent)));
     $pdo->prepare("INSERT INTO raids(tribe,strength,level,seen_day,arrive_at,status,tactic) VALUES(?,?,?,?,?,'coming',?)")->execute([$tribe, $strength, game_raid_scale($pdo), $day, $arrive, game_raid_order($pdo)]);
     game_set_state($pdo, 'next_raid_day', (string) ($day + random_int(...GAME_RAIDS['every'])));
     game_log_event($pdo, $now, 'warning', 'Barbár betörés közeledik! ' . $tribe . ', ' . $strength . ' fő. Hívd haza a katonáidat, és erősítsd meg a palánkot.');
-    game_mail($pdo, $now, 'alarm', 'Barbár betörés közeledik', 'Az őrszemek jelentése: ' . $tribe . ', ' . $strength . ' harcos tart felénk. Nagyjából ' . (int) round((strtotime($arrive) - strtotime($now)) / 86400) . ' nap múlva érnek ide. Hívd haza a katonáidat, és erősítsd meg a palánkot. A csata magától lezajlik, az eredményéről levél jön.', 'defence');
+    game_mail($pdo, $now, 'alarm', 'Barbár betörés közeledik', 'Az őrszemek jelentése: ' . $tribe . ', ' . $strength . ' harcos tart felénk. ' . game_raid_line($tribe)['text'] . ' Nagyjából ' . (int) round((strtotime($arrive) - strtotime($now)) / 86400) . ' nap múlva érnek ide. Hívd haza a katonáidat, és erősítsd meg a palánkot. A csata magától lezajlik, az eredményéről levél jön.', 'defence');
 }
 
 /** A megérkezett támadók megütköznek a védőkkel. */
@@ -265,6 +300,7 @@ function game_process_raids(PDO $pdo, string $now): void
         if ($demo) game_life_note($pdo, 'battle', 'Az őrség elűzte az első barbár portyázót a palánknál.');
         elseif ($wins === 1 || $wins % 5 === 0) game_life_note($pdo, 'battle', ($wins > 1 ? $wins . '. győzelem a palánknál. ' : '') . 'Visszavertétek a barbár betörést: ' . $raid['tribe'] . ', ' . $raid['strength'] . ' harcos.');
         if ($gain) $lines[] = '+' . $gain . ' hírnév Rómában';
+        if (!$demo && game_camp_pitch($pdo, $raid)) $lines[] = 'a menekülők a közelben tábort vertek, a térképen láthatod';
         if (!$demo && $joy = game_bonus($pdo, 'triumph')) { game_change_morale($pdo, array_map('intval', $pdo->query('SELECT id FROM soldiers')->fetchAll(PDO::FETCH_COLUMN)), $joy); $lines[] = '+' . $joy . ' morál mindenkinek'; }
         if (!$demo && $relic = game_relic_roll($pdo, 'raid', GAME_RELIC_CHANCE['raid'], 'Visszavert betörés: ' . $raid['tribe'], $at)) $lines[] = 'relikvia: ' . $relic['name'];
         if (!$demo) foreach ($fighters as $f) if ($f['id'] > 0) { if ($f['kills'] >= 2 && !in_array($f['name'], array_column($wounded, 'name'), true)) game_give_medal($pdo, $f['id'], 'vallaris', $at); break; }

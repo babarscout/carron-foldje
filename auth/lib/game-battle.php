@@ -125,6 +125,7 @@ function game_battle_team(PDO $pdo, array $ids, bool $raid = false): array
     $boost *= 1 + ($bonus['attack'] + $bonus[$raid ? 'raid' : 'trail']) / 100;
     $stand = $bonus['defense'];
     $here = array_flip(array_map('intval', array_column($rows, 'id')));
+    $named = game_named_wielders($pdo);
     $units = [];
     foreach ($rows as $s) {
         $g = $gear[(int) $s['id']] ?? GAME_NO_GEAR;
@@ -140,7 +141,7 @@ function game_battle_team(PDO $pdo, array $ids, bool $raid = false): array
             'id' => (int) $s['id'], 'name' => $s['name'], 'ranged' => $ranged, 'mounted' => $mounted, 'unit' => game_unit_label((string) $s['class'], $riding), 'volleys' => $unit['volleys'], 'pierce' => $unit['pierce'], 'charge' => 0,
             'hp' => game_soldier_hp($s, $riding, $unit, $g['hp'] + $bonus['hp']), 'block' => max(0, min(GAME_BLOCK_MAX, $g['block'] + ($ranged ? 0 : $bonus['block']))),
             'attack' => game_attack(max(0, $str), $dex, $int, $ranged) * game_morale_factor((int) $s['morale']) * $boost * $unit['attack'] * (1 + ($bonus[$ranged ? 'ranged' : 'melee'] + ($mounted ? $bonus['mounted'] : 0)) / 100)
-                * (1 + ($s['trait'] === 'brave' ? 0.10 : 0) + GAME_MEDAL_ATTACK * count(array_filter(explode(',', $s['medals']))) + (isset($here[(int) $s['friend_id']]) ? GAME_FRIEND_ATTACK : 0)),
+                * (1 + ($s['trait'] === 'brave' ? 0.10 : 0) + GAME_MEDAL_ATTACK * count(array_filter(explode(',', $s['medals']))) + (isset($here[(int) $s['friend_id']]) ? GAME_FRIEND_ATTACK : 0) + (isset($named[(int) $s['id']]) ? GAME_NAMED['attack'] : 0)),
             'defense' => $stand + $g['defense'] + 0.3 * $con + $unit['defense'], 'guard' => $stand + $g['defense'] + $g['guard'] + 0.3 * $con + $unit['defense'],
             'speed' => $dex + ($s['trait'] === 'swift' ? 3 : 0) + $unit['speed'] + ($riding ? $saddle : 0) + $bonus['speed'],
             'crit' => game_soldier_crit($s, $g['crit'] + $bonus['crit']),
@@ -403,7 +404,11 @@ function game_forest_battle(PDO $pdo, array $ids, string $now, string $where = '
     $state = [];
     foreach ($beasts as $k => $beast) {
         $left = $result['left'][$k];
-        if ($left < 1) $pdo->prepare("UPDATE forest_encounters SET status='resolved',result='győzelem',life=0 WHERE id=?")->execute([$beast['id']]);
+        if ($left < 1) {
+            $pdo->prepare("UPDATE forest_encounters SET status='resolved',result='győzelem',life=0 WHERE id=?")->execute([$beast['id']]);
+            $slug = $pdo->query('SELECT animal_slug FROM forest_encounters WHERE id=' . (int) $beast['id'])->fetchColumn();
+            if (in_array($slug, ['wolf', 'boar'], true)) game_count($pdo, 'stat_' . $slug);
+        }
         else $pdo->prepare('UPDATE forest_encounters SET life=? WHERE id=?')->execute([$left / $beast['max'], $beast['id']]);
         $state[] = ['name' => $beast['name'], 'before' => $beast['hp'], 'left' => $left, 'max' => $beast['max']];
     }

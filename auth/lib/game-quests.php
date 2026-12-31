@@ -14,7 +14,8 @@ const GAME_QUEST_LEVELS = [
     'honor' => ['name' => 'Becsületbeli', 'pay' => 2.2, 'plan' => 50, 'broken' => 0.5, 'fame' => 5],
 ];
 /** Határidős küldetések: ennyi nap jut rájuk [nehéz, becsületbeli]. Ami nincs itt, ott a sebesültek számítanak. */
-const GAME_QUEST_DAYS = ['drill' => [5, 3], 'wood' => [6, 4], 'explore' => [8, 5], 'horses' => [5, 3], 'campaign' => [14, 11]];
+const GAME_QUEST_DAYS = ['drill' => [5, 3], 'wood' => [6, 4], 'explore' => [8, 5], 'horses' => [5, 3], 'campaign' => [14, 11],
+    'field' => [6, 4], 'mine' => [7, 5], 'raid' => [16, 13], 'envoy' => [6, 4], 'aid' => [12, 8], 'build' => [9, 6], 'forge' => [8, 5], 'grain' => [6, 4], 'timber' => [6, 4], 'ore' => [7, 5], 'ropes' => [6, 4], 'brush' => [5, 3], 'coal' => [6, 4]];
 /** Becsületbeli ösvényes küldetésnél legfeljebb ennyi katona mehet egy útra. */
 const GAME_QUEST_MEN = 5;
 
@@ -93,6 +94,7 @@ function game_quest_claim(PDO $pdo, array $q): string
     $level = GAME_QUEST_LEVELS[$q['level']];
     $failed = (int) $q['failed'] === 1;
     if ($q['kind'] === 'horses') foreach (array_slice(game_free_horses($pdo), 0, (int) $q['goal']) as $h) $pdo->prepare('DELETE FROM horses WHERE id=?')->execute([$h['id']]);
+    if (isset($rule['give'])) game_quest_give($pdo, [$rule['give'] => (int) $q['goal']]);
     $pdo->prepare("UPDATE quests SET status='claimed',claimed_day=? WHERE id=?")->execute([game_state_int($pdo, 'day_counter'), $q['id']]);
     $gold = game_quest_gold($pdo, (int) $q['reward'], $failed ? $level['broken'] : $level['pay']);
     game_add_gold($pdo, $gold);
@@ -121,6 +123,16 @@ const GAME_URGENT = [
     'lost' => ['title' => 'Eltűnt a futár', 'text' => 'Tegnap óta nem ért haza egy futár. Járjatok végig egy ösvényt, hátha rátaláltok.', 'count' => ['trip', 1], 'gold' => 60],
     'dam' => ['title' => 'Áttört a gát', 'text' => 'Megáradt a folyó. Farönk kell, hogy a víz ne vigye el a házakat.', 'give' => ['log' => 4], 'gold' => 100],
     'letter' => ['title' => 'Félbemaradt levél', 'text' => 'Kidőlt a futár lova. Valakinek még ma tovább kell vinnie a pecsétes levelet.', 'csp' => 6, 'gold' => 60],
+    'well' => ['title' => 'Beomlott a kút', 'text' => 'Egy munkásunk lent rekedt a kútban. Kötél és gerenda kell, de azonnal.', 'give' => ['rope' => 1, 'log' => 2], 'gold' => 90],
+    'frost' => ['title' => 'Kihunytak a tüzek', 'text' => 'Elázott az összes tüzelőnk, és a betegeink fáznak. Száraz rőzsét kérünk.', 'give' => ['brushwood' => 8], 'gold' => 70],
+    'child' => ['title' => 'Eltűnt egy gyerek', 'text' => 'A molnár kislánya reggel elindult szedret szedni, és nem jött haza. Járjátok végig az erdőt.', 'count' => ['trip', 1], 'gold' => 70],
+    'pack' => ['title' => 'Ostromlott karaván', 'text' => 'A kocsijaink az úton állnak, körülöttük vadállatok. Az őrök a szekerek tetejéről kiabálnak segítségért.', 'count' => ['hunt', 5], 'gold' => 90],
+    'smith' => ['title' => 'Kihűl a kohó', 'text' => 'Ha a tűz ma éjjel kialszik, a félkész vas a kohóba fagy. Van egy kis faszenetek?', 'give' => ['coal' => 3], 'gold' => 110],
+    'plough' => ['title' => 'Törött ekék', 'text' => 'Köves volt a föld, és minden ekénk elpattant. Vasércet kérünk, amíg nem késő vetni.', 'give' => ['iron_ore' => 2], 'gold' => 130],
+    'fever' => ['title' => 'Láz a városban', 'text' => 'Egymás után dőlnek ki az emberek. Küldjétek el a felcsert, amíg az orvosunk megérkezik.', 'csp' => 8, 'gold' => 80],
+    'judge' => ['title' => 'Kővel a kézben', 'text' => 'Két család egymásnak esett egy birtokhatár miatt. Egy kívülálló szavára talán hallgatnak.', 'csp' => 5, 'gold' => 50],
+    'guard' => ['title' => 'Gyakorlatlan őrség', 'text' => 'Holnap szemlét tartanak nálunk, és az újoncaink egymás lábára lépnek. Mutassátok meg nekik, hogyan kell gyakorolni.', 'count' => ['drill', 2], 'gold' => 60],
+    'pilgrims' => ['title' => 'Kifosztott zarándokok', 'text' => 'Egy szentélyhez tartó csoportot útközben mindenükből kiforgattak. Étel kell nekik, és egy zsák, amiben elviszik.', 'give' => ['supplies' => 1, 'backpack' => 1], 'gold' => 110],
 ];
 const GAME_URGENT_RULES = ['chance' => 14, 'days' => [1, 2], 'pause' => 3, 'relation' => 10, 'fame' => 3, 'plan' => 30, 'ignored' => -8, 'declined' => -4];
 
@@ -136,7 +148,7 @@ function game_urgent_view(PDO $pdo): ?array
     $rule = GAME_URGENT[$u['kind']];
     $goal = $rule['count'][1] ?? 0;
     $progress = $goal ? min($goal, game_quest_counter($pdo, $rule['count'][0]) - $u['start']) : 0;
-    return $u + ['title' => $rule['title'], 'text' => $rule['text'], 'give' => $rule['give'] ?? null, 'csp' => $rule['csp'] ?? 0, 'gold' => $rule['gold'], 'goal' => $goal, 'progress' => $progress, 'unit' => $goal ? GAME_QUESTS[$rule['count'][0]]['unit'] : '', 'ready' => $goal && $progress >= $goal] + ['gain' => GAME_URGENT_RULES];
+    return $u + ['title' => $rule['title'], 'text' => $rule['text'], 'give' => $rule['give'] ?? null, 'csp' => $rule['csp'] ?? 0, 'gold' => $rule['gold'], 'goal' => $goal, 'progress' => $progress, 'unit' => $goal ? GAME_QUESTS[$rule['count'][0]]['unit'] : '', 'task' => $rule['count'][0] ?? '', 'ready' => $goal && $progress >= $goal] + ['gain' => GAME_URGENT_RULES];
 }
 
 function game_urgent_day(PDO $pdo, int $day, string $now): void
@@ -259,7 +271,87 @@ const GAME_SAGAS = [
     ], 'end' => 'A falban Caesar hadmérnökeinek ládája volt: pénz, szerszámok és egy köteg rajz. Hárman három dolgot tanácsolnak.', 'ends' => [
         ['Megnyitod az utat mindenkinek', 'A kereskedők és a szomszédok áldják a neved.', ['relation' => 12, 'fame' => 8]],
         ['Kiosztod a pénzt a katonáknak', 'Ők ásták ki, őket illeti.', ['morale' => 7, 'gold' => 60]],
-        ['A rajzokat a kovácshoz viszed', 'Kétszáz éves mesterség, és most a tiétek.', ['plan' => 1]],
+        ['A rajzokat a kovácshoz viszed', 'Százéves mesterség, és most a tiétek.', ['plan' => 1]],
+    ]],
+    'bell' => ['title' => 'A víz alatti harang', 'text' => 'Szélcsendes estéken kongás hallatszik a mocsár felől. A halászok szerint egy elsüllyedt szentély szól, és mindig baj előtt.', 'steps' => [
+        ['A mocsár széle', 'Előbb tudni kell, merre van szilárd talaj. Derítsetek fel egy új területet.', ['count' => ['explore', 1]]],
+        ['Pallók a lápon', 'Farönkből utat raktok a mocsáron át.', ['give' => ['log' => 4]]],
+        ['Vaddisznók a nádasban', 'A nádasban vadak tanyáznak, és nem örülnek nektek.', ['count' => ['boar', 2]]],
+        ['Kötélen a mélybe', 'Valakinek le kell ereszkednie. Két kötél kell: egy neki, egy a harangnak.', ['give' => ['rope' => 2]]],
+    ], 'end' => 'A harang egy régi gall szentélyé volt. A falu öregjei sírva fakadnak, amikor meglátják. A bronz viszont sokat ér, és Rómában is érdekelne valakit.', 'ends' => [
+        ['Visszaadod a falunak', 'Este az egész környék hallja, és tudja, kinek köszönheti.', ['relation' => 16, 'morale' => 3]],
+        ['Rómába küldöd', 'Egy templomban kap helyet, a neveddel a talapzatán.', ['fame' => 15]],
+        ['Eladod a bronzot', 'A fazekasok és rézművesek egymásra licitálnak.', ['gold' => 190]],
+    ]],
+    'deserter' => ['title' => 'A szökevény', 'text' => 'Éjjel egy rongyos férfi kért kenyeret a kapunál. Amikor az őr a nevét kérdezte, elszaladt, de a karján ott volt egy légió jele.', 'steps' => [
+        ['Lábnyomok', 'Friss nyomok vezetnek az erdőbe. Járjatok végig egy ösvényt.', ['count' => ['trip', 1]]],
+        ['Étel a fatörzsben', 'Ha enni kap, talán nem fél tőletek. Tegyetek ki neki egy láda ellátmányt.', ['give' => ['supplies' => 1]]],
+        ['Akik őt keresik', 'Mások is a nyomában vannak, és a kutyáik inkább farkasok. Tartsátok távol őket.', ['count' => ['wolf', 3]]],
+        ['Beszélgetés', 'Végre leül a tűzhöz. Hosszú történet lesz, hallgasd végig.', ['csp' => 6]],
+    ], 'end' => 'A férfi nem gyávaságból szökött meg. Látta, hogy a parancsnoka lopja a zsoldot, és meg akarták ölni miatta. Bizonyítéka is van.', 'ends' => [
+        ['Megírod Rómának az igazat', 'A tolvaj parancsnokot elviszik, a férfi szabad.', ['fame' => 16]],
+        ['Megegyezel a parancsnokkal', 'Fizet a hallgatásodért. A katonáid közül többen félrenéznek.', ['gold' => 240, 'morale' => -4]],
+        ['Befogadod a tábor szolgái közé', 'Este mesél, nappal tanít: húsz év szolgálat van mögötte.', ['xp' => 6, 'morale' => 3]],
+    ]],
+    'bridge' => ['title' => 'Az ördög hídja', 'text' => 'Háromszor építették fel a folyón a hidat, és háromszor omlott le éjszaka. A falubeliek szerint a folyó istene nem akarja.', 'steps' => [
+        ['Kimenni és megnézni', 'Az őrjárat szerint nem isten az, hanem fűrész. Járjatok végig egy ösvényt a folyó mentén.', ['count' => ['trip', 1]]],
+        ['Negyedszer is', 'Küldj csapatot fát vágni az új hídhoz.', ['count' => ['wood', 1]]],
+        ['Őrség a parton', 'Az építőket meg kell védeni. Gyakoroltasd az embereket az éjszakai szolgálatra.', ['count' => ['drill', 3]]],
+        ['Lesben', 'Éjfélkor fűrészelés hallatszik. Csendben közelítsétek meg őket.', ['csp' => 7]],
+    ], 'end' => 'A révész volt az, a két fiával. A híd elvenné a kenyerüket, ezért rombolták le minden éjjel.', 'ends' => [
+        ['A révészből hídőr lesz', 'Vámot szed, és a felét neked adja.', ['gold' => 120, 'relation' => 8]],
+        ['Ő fizeti meg a károkat', 'A falu tapsol, a révész elköltözik.', ['gold' => 170]],
+        ['Megkegyelmezel neki', 'A híd áll, és a folyó mindkét partján rólad beszélnek.', ['fame' => 12, 'morale' => 3]],
+    ]],
+    'ghost' => ['title' => 'A kilencedik katona', 'text' => 'Hosszú menetek után az emberek esküsznek rá, hogy eggyel többen vannak. Valaki mindig ott lépked a sor végén.', 'steps' => [
+        ['Létszámellenőrzés', 'Vigyél ki egy szakaszt, és számoljátok meg egymást minden állomáson.', ['count' => ['trip', 1]]],
+        ['A névsor', 'A régi raktárkönyvekben utána kell nézni, ki szolgált itt előttetek.', ['csp' => 5]],
+        ['Kopott sisak', 'Egy név hiányzik a halottak közül. Keressétek meg, hol veszett el: derítsetek fel egy új területet.', ['count' => ['explore', 1]]],
+        ['Máglya', 'Megtaláltátok a csontjait. Adjátok meg neki, ami egy katonának jár.', ['give' => ['brushwood' => 8]]],
+    ], 'end' => 'A férfit Gaius Rutiliusnak hívták, és hatvan éve hazafelé tartott a szabadságos levelével. A levelet a felesége írta, és sosem kapott rá választ.', 'ends' => [
+        ['Megkeresteted az unokáit', 'Egy asszony Arelatéból hosszú levélben köszöni meg.', ['fame' => 13, 'gold' => 40]],
+        ['Sírkövet állítasz neki az út mellé', 'Aki elmegy mellette, megérinti. Azóta nyolcan vannak a sorban.', ['morale' => 8]],
+        ['Felolvasod a levelet a tábornak', 'Aznap este mindenki hazaír.', ['morale' => 5, 'xp' => 3]],
+    ]],
+    'bees' => ['title' => 'Mézháború', 'text' => 'Két falu méhészei egymást vádolja: valaki éjjelente kaptárakat lop. Holnap kapákkal állnának egymásnak.', 'steps' => [
+        ['Béke estig', 'Beszélj mindkét falu öregjeivel, mielőtt elindulnak.', ['csp' => 4]],
+        ['Mancsnyomok', 'A kaptárak körül nem emberi nyomok vannak. Menjetek utánuk az erdőbe.', ['count' => ['trip', 1]]],
+        ['Vadak a méz körül', 'Az illat minden állatot odacsalt. Űzzétek el őket.', ['count' => ['hunt', 5]]],
+        ['Új kerítés', 'Hogy ne kezdődjön elölről: farönk és kötél a kerítéshez.', ['give' => ['log' => 2, 'rope' => 1]]],
+    ], 'end' => 'A tolvaj egy öreg medve volt, akit már a tél előtt sem láttak vadászni. A két falu zavartan áll egymással szemben, kapával a kézben.', 'ends' => [
+        ['Közös lakomát hirdetsz', 'Méz, sör és bocsánatkérés, ebben a sorrendben.', ['relation' => 12, 'morale' => 4]],
+        ['Mézet kérsz a fáradságért', 'A piacon arany árat adnak érte.', ['gold' => 160]],
+        ['Mézzel töltitek fel a raktárt', 'Télen is eláll, és mindenki szereti.', ['supplies' => 6]],
+    ]],
+    'eagle' => ['title' => 'A sas árnyéka', 'text' => 'Egy haldokló öreg germán azt állítja, tudja, hová ástak el egy légiós jelvényt Varus csatája után.', 'steps' => [
+        ['Az öreg térképe', 'A rajz kopott, és három nyelven van megírva. Fejtsd meg.', ['csp' => 6]],
+        ['Idegen föld', 'A jelek egy ismeretlen vidékre mutatnak. Derítsétek fel.', ['count' => ['explore', 2]]],
+        ['Az őrzők', 'A hely körül farkasok élnek. Az öreg szerint nem véletlenül.', ['count' => ['wolf', 4]]],
+        ['Ásni kell', 'Kötéllel és farönkkel támasszátok meg a gödröt.', ['give' => ['log' => 3, 'rope' => 1]]],
+    ], 'end' => 'Nem sas volt, hanem egy cohors kisebb jelvénye. De negyven éve senki sem látott ilyet, és a rúdján ott van a hordozója neve.', 'ends' => [
+        ['Visszaküldöd a császárnak', 'Claudius maga írja alá a köszönőlevelet.', ['fame' => 20]],
+        ['A tábor közepén állítod fel', 'Aki előtte áll őrségben, egyenesebben tartja magát.', ['morale' => 9]],
+        ['A hordozó családjának adod', 'Szegény emberek, de a fiuk kiváló kovács volt: a rajzait neked ajándékozzák.', ['plan' => 1, 'fame' => 4]],
+    ]],
+    'winterking' => ['title' => 'A kisfiú, aki király', 'text' => 'Egy tízéves fiú kopogtat a kapun, fején fűzfakorona. Azt mondja, az apja törzsfő volt, és a nagybátyja meg akarja ölni.', 'steps' => [
+        ['Hely a tűznél', 'Előbb egyen valamit. Egy láda ellátmány az ő embereinek is jut.', ['give' => ['supplies' => 2]]],
+        ['Az utána küldöttek', 'Vadászok járnak az erdőben, és nem vadat keresnek. Tisztítsátok meg az utakat.', ['count' => ['hunt', 5]]],
+        ['Kardot fog', 'A fiú minden reggel ott áll a gyakorlótér szélén. Gyakoroltass vele és a katonákkal.', ['count' => ['drill', 4]]],
+        ['Követség', 'Írj a nagybátyjának. Minden szónak súlya van.', ['csp' => 7]],
+    ], 'end' => 'A nagybácsi tárgyalni akar. Hatvan harcossal jött, de a fegyverüket letették a folyó túlsó partján.', 'ends' => [
+        ['A fiú hazamegy, őrséggel', 'Hálás király lesz belőle, és jó szomszéd.', ['relation' => 20]],
+        ['Rómába küldöd, tanulni', 'A palotában szeretik az ilyen túszokat, és azt is, aki küldi.', ['fame' => 15, 'gold' => 60]],
+        ['Itt marad, amíg felnő', 'Kovácsinasnak áll. A törzse rajzait fejből tudja.', ['plan' => 1, 'morale' => 2]],
+    ]],
+    'coin' => ['title' => 'Hamis ezüst', 'text' => 'A zsoldból visszakapott érmék közül néhány túl könnyű. Valaki a környéken pénzt hamisít.', 'steps' => [
+        ['Harapáspróba', 'Nézd át a kasszát egyenként. Unalmas munka, de valakinek meg kell csinálnia.', ['csp' => 6]],
+        ['A szénégetők', 'Hamisításhoz sok szén kell. A favágók mindent látnak: küldj közéjük csapatot fát vágni.', ['count' => ['wood', 1]]],
+        ['A barlang', 'Füst száll egy hegyoldalból. Járjatok végig egy ösvényt arrafelé.', ['count' => ['trip', 1]]],
+        ['Csali', 'Az üstökhöz ón és érc kell nekik. Küldjetek vasércet, és kövessétek a szekeret.', ['give' => ['iron_ore' => 1]]],
+    ], 'end' => 'A hamisító egykori pénzverdei mester, akit ártatlanul küldtek el Lugdunumból. A keze munkája jobb, mint az igazi.', 'ends' => [
+        ['Átadod a helytartónak', 'A jutalom szép kerek összeg, valódi ezüstben.', ['gold' => 150, 'fame' => 6]],
+        ['A kovácsműhelybe kerül', 'Ért a fémhez, és tudja, mivel tartozik.', ['plan' => 1]],
+        ['Megírod Lugdunumnak, hogy ártatlan volt', 'Visszakapja a helyét. A pénzverde nem felejt.', ['fame' => 12, 'relation' => 6]],
     ]],
 ];
 
@@ -342,7 +434,7 @@ function game_saga_choose(PDO $pdo, int $choice): string
     }
     if (isset($gain['gold'])) { $gold = game_quest_gold($pdo, $gain['gold'], 1); game_add_gold($pdo, $gold); $got[] = '+' . game_money($gold); }
     if (isset($gain['fame'])) { game_set_state($pdo, 'fame', (string) (game_state_int($pdo, 'fame') + $gain['fame'])); $got[] = '+' . $gain['fame'] . ' hírnév'; }
-    if (isset($gain['morale'])) { game_change_morale($pdo, $men, $gain['morale']); $got[] = '+' . $gain['morale'] . ' morál mindenkinek'; }
+    if (isset($gain['morale'])) { game_change_morale($pdo, $men, $gain['morale']); $got[] = ($gain['morale'] < 0 ? '−' : '+') . abs($gain['morale']) . ' morál mindenkinek'; }
     if (isset($gain['xp'])) { game_award_xp($pdo, $men, $gain['xp']); $got[] = '+' . $gain['xp'] . ' XP minden katonának'; }
     if (isset($gain['supplies'])) $got[] = '+' . game_store_item($pdo, 'supplies', $gain['supplies']) . ' láda ellátmány';
     game_set_state($pdo, 'saga', json_encode(['done' => [...($s['done'] ?? []), $s['key']], 'next' => game_state_int($pdo, 'day_counter') + GAME_SAGA_RULES['rest']]));

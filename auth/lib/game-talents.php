@@ -250,9 +250,10 @@ function game_officers(PDO $pdo): array
     return $list;
 }
 
+/** Hat-e most a beosztás előnye? Amíg a tiszt a saját feladatán van úton, nem. */
 function game_officer(PDO $pdo, string $key): bool
 {
-    return isset(game_officers($pdo)[$key]);
+    return isset(game_officers($pdo)[$key]) && !isset(game_duty_state($pdo)['run'][$key]);
 }
 
 // A kinevezés és a felmentés: game-training.php

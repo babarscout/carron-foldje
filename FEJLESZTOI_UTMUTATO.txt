@@ -461,3 +461,15 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - Új tárgyhoz már nem kell GAME_PRICES és GAME_PLAN_ITEMS sor; ez utóbbit csak a régi mentések frissítése használja.
 - Kutatás ára: GAME_RESEARCH gold és items (items csak gem). Bányászat: GAME_MINE gem.
 - Megszűnt: GAME_BUILDING_GAINS, GAME_OFFICER_LEVEL, a papers fül; a leader, doctor, groom fülek helyett school (schoolGo).
+
+0.32 – A BETÖRŐK TÁBORA, TISZTI FELADATOK, HÍRES FEGYVEREK, NAPI ÖSSZEFOGLALÓ
+-------------------------------------------------------------------------------
+- Új fájlok: game-camp.php (GAME_CAMP), game-duties.php (GAME_DUTIES, GAME_DUTY_WAYS, GAME_DUTY), game-legacy.php (GAME_NAMED, GAME_WEAPON_NAMES, game_digest).
+- Adatbázis-verzió: 27. Táblák: named_weapons, weapon_wins; a work_crews kind mezője szabad (új fajta: camp). Állapotkulcsok: raider_camp, duties, digest, quests_recent, valamint stat_field, stat_mine, stat_mountain, stat_wolf, stat_boar, stat_envoy, stat_forge.
+- Betörők: GAME_RAID_TRIBES (törzs => hadrend), GAME_RAID_LINES (öt harcosfajta és a tanács szövege), GAME_RAIDER_KINDS. Új törzshöz elég egy sor. A csapatot a game_raid_foes állítja össze.
+- Évszakok az ösvényeken: GAME_ROUTE_SEASONS (game-routes.php). A számok induláskor rögzülnek a journey_route-ban.
+- Küldetések: GAME_QUESTS, give = átadandó tárgy, need = mountain, cave vagy raid. Az első nyolc a kezdőtábla. Új fajtához kell: game_quest_counter ág, GAME_QUEST_DAYS sor (ha napra vállalható), a kliensben QUEST_LOOK és taskGuide sor.
+- Új családi levelet csak a sor végére érdemes tenni: a mentés a levél sorszámát őrzi (family_stage).
+- game_count($pdo, 'stat_...') növeli a számlálókat. game_officer hamis, amíg a tiszt a saját feladatán van.
+- Új műveletek: camp_odds, camp_attack, duty_start, weapon_inherit, digest_seen.
+- index.php: todoList (a teendők listája; a todos és az openDigest is ezt használja), campMenu, dutyBox, weaponPill, heirloomBox, giveGo, ROAD_TASKS.

@@ -141,7 +141,10 @@ function game_after_battle(PDO $pdo, array $kills, bool $win, array $saved, stri
     $heroes = array_intersect_key($kills, array_flip(array_map('intval', $standing)));
     arsort($heroes);
     if ($saved && $heroes && random_int(1, 100) <= 12) game_give_medal($pdo, (int) array_key_first($heroes), 'civica', $now);
-    if ($win) game_make_friends($pdo, array_keys($kills), $now);
+    if ($win) {
+        game_make_friends($pdo, array_keys($kills), $now);
+        game_weapon_wins($pdo, array_keys($kills), $now);
+    }
 }
 
 /** Súlyos sebesülés után néha maradandó nyom marad. */
@@ -167,6 +170,7 @@ function game_retire_veterans(PDO $pdo, int $day, string $now): void
     foreach ($list as $s) {
         $id = (int) $s['id'];
         $horse = $mounts[$id] ?? null;
+        $legacy = game_weapon_release($pdo, $id, $s['name']);
         $pdo->prepare('UPDATE horses SET soldier_id=NULL WHERE soldier_id=?')->execute([$id]);
         $pdo->prepare('UPDATE garrison_posts SET soldier_id=NULL WHERE soldier_id=?')->execute([$id]);
         if ($s['busy'] === 'post') game_release_mission($pdo, 'post', (string) $s['mission_ref']);
@@ -178,7 +182,7 @@ function game_retire_veterans(PDO $pdo, int $day, string $now): void
         $pdo->prepare('DELETE FROM soldiers WHERE id=?')->execute([$id]);
         game_add_prestige($pdo, 'veteran');
         game_log_event($pdo, $now, 'quest', $s['name'] . ' ' . GAME_RETIRE_AGE . ' éves lett, és letelt a szolgálata. Földet és római polgárjogot kapott. A helyére új katonát kell képezni.' . ($horse ? ' Lova, ' . $horse['name'] . ', új gazdára vár az istállóban.' : ''));
-        game_mail($pdo, $now, 'story', $s['name'] . ' leszerelt', $s['name'] . ' letöltötte a szolgálatát. Földet és római polgárjogot kapott, a felszerelése visszakerült a raktárba. Helyére új katonát kell képezni.', 'training');
+        game_mail($pdo, $now, 'story', $s['name'] . ' leszerelt', $s['name'] . ' letöltötte a szolgálatát. Földet és római polgárjogot kapott, a felszerelése visszakerült a raktárba. Helyére új katonát kell képezni.' . $legacy, $legacy ? 'barracks' : 'training');
     }
 }
 

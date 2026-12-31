@@ -106,8 +106,8 @@ function game_appoint_officer(PDO $pdo, string $key, array $soldier): string
 /** A felmentett tiszt újra alakulatvezető: a sajátjáé, vagy ha annak már van, egy vezető nélkülié. */
 function game_dismiss_officer(PDO $pdo, string $key): string
 {
-    if (!isset(GAME_OFFICERS[$key]) || !game_officer($pdo, $key)) throw new RuntimeException('Ez a beosztás most üres.');
-    $id = game_officers($pdo)[$key];
+    $id = game_officers($pdo)[$key] ?? throw new RuntimeException('Ez a beosztás most üres.');
+    if (!game_officer($pdo, $key)) throw new RuntimeException('Most a saját feladatán van. Várd meg, amíg hazaér.');
     game_release_mission($pdo, 'post', 'officer-' . $key);
     $s = $pdo->query('SELECT id,name,squad FROM soldiers WHERE id=' . $id)->fetch(PDO::FETCH_ASSOC);
     $free = $pdo->query("SELECT n.squad,n.name FROM squad_names n WHERE n.squad NOT IN (SELECT squad FROM squad_leaders) AND n.squad NOT IN (SELECT x.squad FROM trainings t JOIN soldiers x ON x.id=t.soldier_id WHERE t.kind='leader') AND NOT EXISTS(SELECT 1 FROM soldiers x JOIN soldier_missions m ON m.soldier_id=x.id WHERE x.squad=n.squad AND m.mission_type IN " . game_road_sql() . ') ORDER BY n.squad=' . (int) $s['squad'] . ' DESC,n.squad=0,n.squad LIMIT 1')->fetch(PDO::FETCH_ASSOC);

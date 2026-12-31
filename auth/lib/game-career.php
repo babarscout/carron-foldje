@@ -16,7 +16,7 @@ const GAME_RANKS = [
 ];
 const GAME_PROMOTION_CSP = 6;
 /** Mi mennyi hírnevet ér. */
-const GAME_FAME = ['quest' => 5, 'task' => 1, 'raid' => 8, 'campaign' => 3, 'request' => 2, 'veteran' => 1];
+const GAME_FAME = ['quest' => 5, 'task' => 1, 'raid' => 8, 'camp' => 4, 'campaign' => 3, 'request' => 2, 'veteran' => 1];
 /** Pártfogók: név, ki ő, hatás. A váltás hírnévbe kerül. */
 const GAME_PATRONS = [
     'burrus' => ['Afranius Burrus', 'Vaisoból származó tiszt, a császári család embere.', 'Minden katonád támadása +5%.'],
@@ -35,6 +35,22 @@ const GAME_LETTERS = [
     'inscription' => ['Feliratos kő', 'A kőfaragó vésne egy feliratot. Kinek a nevét tegye az első sorba?', [['A császárét', ['gold' => 50], ['fame' => 8]], ['A katonáimét', ['gold' => 50], ['fame' => 3, 'morale' => 2]]]],
     'young' => ['Egy ifjú tiszt', 'Egy lovagi család kéri, hogy tanítsd a fiukat a szolgálatra.', [['Magam tanítom', ['csp' => 8], ['fame' => 10, 'xp' => 2]], ['A katonáim közt tanuljon', ['csp' => 3], ['fame' => 5]], ['Nincs rá időm', [], []]]],
     'temple' => ['Szentély építése', 'A környék lakói szentélyt emelnének Mercuriusnak, az utazók istenének.', [['Fát és pénzt is adok', ['log' => 3, 'gold' => 50], ['fame' => 11]], ['Fát adok hozzá', ['log' => 3], ['fame' => 5]], ['Kívánok hozzá sok szerencsét', [], ['fame' => 1]]]],
+    'census' => ['Összeírják a katonákat', 'Egy írnok névsort kér mindenkiről, aki nálad szolgál. A tavalyi lista szerint három lovad is legionárius.', [['Magam javítom ki', ['csp' => 5], ['fame' => 7]], ['Az írnok találja ki', ['csp' => 1], ['fame' => 2]]]],
+    'medal' => ['Kitüntetések elosztása', 'Rómából egy doboz jelvény érkezett, de kísérőlevél nélkül. Ki kapja őket?', [['A legbátrabbak, ünnepélyesen', ['csp' => 4], ['morale' => 3]], ['Visszaírok, kérem a listát', ['csp' => 1], ['fame' => 4]]]],
+    'auditor' => ['Számvevők érkeznek', 'A kincstár két embere átnézi a könyveidet. Az egyik kedves, a másik figyel.', [['Mindent megmutatok nekik', ['csp' => 5], ['fame' => 6, 'gold' => 40]], ['Jó vacsorával fogadom őket', ['gold' => 60], ['fame' => 6]], ['Várjanak a kapuban', [], ['morale' => 1]]]],
+    'statue' => ['Szobor a császárnak', 'Minden helyőrség szobrot állít Claudiusnak. A kőfaragó a tiédhez is kér némi előleget.', [['Márványból készüljön', ['gold' => 130], ['fame' => 12]], ['Fából is szép lesz', ['log' => 3], ['fame' => 5]], ['Festett tábla is megteszi', ['csp' => 2], ['fame' => 2]]]],
+    'archer' => ['Verseny a katonák közt', 'A testőrség íjászversenyt hirdet, és minden helyőrségből várnak egy csapatot.', [['Felkészítjük a legjobbakat', ['csp' => 7], ['fame' => 9, 'xp' => 1]], ['Aki akar, menjen', ['csp' => 2], ['fame' => 3, 'morale' => 1]]]],
+    'maps' => ['Pontatlan térképek', 'Rómában a te helyőrséged még mindig a folyó rossz oldalán szerepel.', [['Új térképet rajzolok nekik', ['csp' => 6], ['fame' => 8, 'xp' => 1]], ['Megírom, hogy jó helyen vagyunk', ['csp' => 1], ['fame' => 3]]]],
+    'orphans' => ['Elesettek gyerekei', 'Egy özvegy gyűjtést szervez az elesett katonák gyerekeinek.', [['Bőkezűen adakozom', ['gold' => 110], ['fame' => 7, 'morale' => 2]], ['Ellátmányt küldök', ['supplies' => 2], ['fame' => 5, 'morale' => 1]], ['Most nem futja', [], []]]],
+    'rumour' => ['Rossz hírbe hoztak', 'Valaki azt terjeszti Rómában, hogy a katonáid egész nap kockáznak. Ebben van is valami.', [['Részletes naplót küldök', ['csp' => 5], ['fame' => 8]], ['Meghívom, győződjön meg róla', ['gold' => 40], ['fame' => 6]], ['A tettek beszéljenek', [], ['morale' => 1]]]],
+    'beast_show' => ['Vadállat a játékokra', 'Az arénák beszerzője élő farkast kér. Azt írja, sietős, és bánjatok vele kedvesen.', [['Csapdát állítunk', ['rope' => 1, 'csp' => 4], ['gold' => 110, 'fame' => 4]], ['Csak bundát tudunk küldeni', [], ['gold' => 30]]]],
+    'recruiting' => ['Toborzó úton', 'Egy toborzótiszt a te történeteiddel csábítaná az ifjakat. Szabad-e egy kicsit kiszínezni őket?', [['Csak az igazat írja', ['csp' => 3], ['fame' => 6]], ['Színezze csak ki', [], ['fame' => 4]], ['Beszélek velük én magam', ['csp' => 6], ['fame' => 9, 'xp' => 1]]]],
+    'law' => ['Vitás örökség', 'Egy elesett katonád végrendeletét két testvér is a magáénak mondja. A bíró a te szavadra vár.', [['Utánajárok az igazságnak', ['csp' => 5], ['fame' => 7, 'morale' => 1]], ['Felezzék meg', ['csp' => 1], ['fame' => 3]]]],
+    'wine' => ['Bor a császári pincéből', 'Tíz hordó bort kaptál a császártól. Kilenc érkezett meg, és a kocsis énekel.', [['Kiosztom a katonáknak', [], ['morale' => 3]], ['Továbbadom a kereskedőknek', [], ['gold' => 90]], ['Köszönőlevelet írok, tíz hordóról', ['csp' => 2], ['fame' => 6]]]],
+    'spy' => ['Egy kém levele', 'Titkos levelet fogtak el az úton. A pecsét egy senatoré, a tartalma kínos.', [['Olvasatlanul küldöm vissza', ['csp' => 2], ['fame' => 9]], ['A császár embereinek adom', ['csp' => 3], ['fame' => 6, 'gold' => 60]], ['Elégetem', [], ['xp' => 1]]]],
+    'doctor' => ['Orvost keres a légió', 'A közeli légió felcsere megbetegedett. Tudnál segíteni nekik, amíg új nem érkezik?', [['Elküldöm a legjobb emberem', ['csp' => 6], ['fame' => 10]], ['Gyógyfüvet és leírást küldök', ['csp' => 3], ['fame' => 5]], ['Itt is szükség van rá', [], ['morale' => 1]]]],
+    'poets' => ['Vers a határról', 'Egy ifjú római költő a táborodról írna, de sosem járt táborban. Mit írjon?', [['Hadd jöjjön el egy hétre', ['supplies' => 1], ['fame' => 7]], ['Leírom neki a hajnali őrséget', ['csp' => 3], ['fame' => 5, 'xp' => 1]], ['Írjon a sárról', [], ['fame' => 2]]]],
+    'bridge' => ['Híd vagy komp', 'A helytartó tanácsot kér: híd épüljön a folyón, vagy elég a komp?', [['Híd, és adok hozzá fát', ['log' => 5], ['fame' => 11]], ['Komp, kötelet küldök', ['rope' => 1], ['fame' => 6]], ['Döntsön a helytartó', [], ['fame' => 1]]]],
 ];
 
 function game_rank(PDO $pdo): array

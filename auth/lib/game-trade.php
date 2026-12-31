@@ -52,7 +52,7 @@ function game_merchant_day(PDO $pdo, int $day, string $now): void
 /** Hírek, amelyeket még nem hallottatok: a birodalom eseményei elöl, utána apróságok, tanácsok és szóbeszéd. */
 function game_fresh_news(PDO $pdo, int $day): array
 {
-    $heard = $pdo->query('SELECT title,text FROM news_heard ORDER BY id DESC LIMIT 40')->fetchAll(PDO::FETCH_KEY_PAIR);
+    $heard = $pdo->query('SELECT title,text FROM news_heard ORDER BY id DESC LIMIT 120')->fetchAll(PDO::FETCH_KEY_PAIR);
     $new = array_values(array_filter(game_news($day), static fn (array $n): bool => !isset($heard[$n['title']])));
     $big = array_values(array_filter($new, static fn (array $n): bool => $n['kind'] !== 'daily'));
     if ($big) return $big[0];

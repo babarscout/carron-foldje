@@ -84,6 +84,26 @@ function game_routes_resting(PDO $pdo): array
     return json_decode((string) $pdo->query("SELECT v FROM game_state WHERE k='routes_rest'")->fetchColumn(), true) ?: [];
 }
 
+/**
+ * Az évszak az ösvényeken. meet, prize, supplies: ennyivel nő vagy csökken az esély (százalékpont). gold: a pénz szorzója.
+ * beast: melyik állat kerül elő gyakrabban útközben, és a találkozások hány százalékában.
+ */
+const GAME_ROUTE_SEASONS = [
+    'winter' => ['meet' => 7, 'prize' => -10, 'supplies' => -5, 'gold' => 1.0, 'beast' => ['wolf', 60], 'text' => 'Éhes farkasok járnak az ösvényeken, és a hó sok mindent eltakar.'],
+    'spring' => ['meet' => 0, 'prize' => 0, 'supplies' => 0, 'gold' => 1.0, 'beast' => ['boar', 45], 'text' => 'A vaddisznók a malacaikat védik, egyébként minden a szokásos.'],
+    'summer' => ['meet' => -5, 'prize' => 0, 'supplies' => 10, 'gold' => 1.0, 'beast' => ['fox', 40], 'text' => 'Nyugodt, száraz utak: kevesebb az állat, és több az elhagyott ellátmány.'],
+    'autumn' => ['meet' => 0, 'prize' => 10, 'supplies' => 5, 'gold' => 1.2, 'beast' => ['boar', 45], 'text' => 'A legjobb idő az indulásra: gazdagabb a zsákmány, és több a különleges lelet.'],
+];
+
+/** Az ösvény számai az adott évszakban. Induláskor rögzülnek, így út közben nem változnak. */
+function game_route_in_season(array $x, string $season): array
+{
+    $s = GAME_ROUTE_SEASONS[$season];
+    foreach (['meet', 'prize', 'supplies'] as $k) $x[$k] = max(5, min(90, $x[$k] + $s[$k]));
+    $x['gold'] = array_map(static fn (int $n): int => (int) round($n * $s['gold']), $x['gold']);
+    return ['beast' => $s['beast']] + $x;
+}
+
 /** Az ismert erdők és hegyi bejáratok ösvényei a felületnek. @return array<string,list<array<string,mixed>>> */
 function game_routes_view(PDO $pdo): array
 {
@@ -94,8 +114,7 @@ function game_routes_view(PDO $pdo): array
     foreach ($pdo->query("SELECT q,r,terrain,site FROM map_hexes WHERE discovered=1 AND (terrain='forest' OR site='cave')")->fetchAll(PDO::FETCH_ASSOC) as $h) {
         $q = (int) $h['q']; $r = (int) $h['r'];
         $routes = game_hex_routes($q, $r, game_route_place($h), game_hex_distance((int) $home['q'], (int) $home['r'], $q, $r));
-        foreach ($routes as $k => &$x) $x['wait'] = max(0, ($rest["$q:$r:$k"] ?? 0) - $day);
-        unset($x);
+        foreach ($routes as $k => $x) $routes[$k] = ['wait' => max(0, ($rest["$q:$r:$k"] ?? 0) - $day)] + game_route_in_season($x, game_season($day));
         $all["$q:$r"] = array_values($routes);
     }
     return $all;
@@ -195,7 +214,7 @@ function game_route_reward(PDO $pdo): array
     }
     $gear = $evaded ? null : game_route_gear($pdo, $x['name']);
     $page = $evaded ? null : game_plan_find($pdo, GAME_PLAN_SOURCES[$x['kind']], 'az ösvény végén: ' . $x['name']);
-    foreach (['stat_trips'] + ($x['kind'] === 'long' ? [1 => 'stat_long'] : []) as $k) game_set_state($pdo, $k, (string) (game_state_int($pdo, $k) + 1));
+    foreach (['stat_trips', ...($x['kind'] === 'long' ? ['stat_long'] : []), ...(($x['place'] ?? '') === 'mountain' ? ['stat_mountain'] : [])] as $k) game_count($pdo, $k);
     if ($x['q'] !== null) {
         $day = game_state_int($pdo, 'day_counter');
         $rest = array_filter(game_routes_resting($pdo), static fn (int $d): bool => $d > $day);

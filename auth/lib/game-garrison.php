@@ -34,11 +34,15 @@ const GAME_SQUADS_MAX = 8;
 
 /** Róma hetente egyszer pótolja az összes teljesített feladatot (next_quest_day). */
 const GAME_QUEST_WEEK = 7;
+/** Ennyi küldetés van egyszerre a táblán; amit egy hétig nem fogadtok el, azt másik váltja fel. */
+const GAME_QUEST_BOARD = 8;
 /** Egyszerre ennyi küldetés lehet folyamatban. */
 const GAME_QUEST_LIMIT = 3;
 /**
  * Küldetések: a goal határai közül véletlen cél, jutalom = goal × gold ezüst, xp = parancsnoki XP, fame = hírnév fajtája (GAME_FAME).
- * lock: amíg ez a rész zárva van, a küldetés sem fogadható el (GAME_LOCKS).
+ * lock: amíg ez a rész zárva van, a küldetés sem fogadható el (GAME_LOCKS). give: ezt a tárgyat kell átadni a raktárból.
+ * need: csak akkor érkezik, ha van hozzá ismert hegy (mountain), hegyi bejárat (cave), vagy volt már betörés (raid).
+ * Egy új játék az első nyolccal indul.
  */
 const GAME_QUESTS = [
     'trip' => ['title' => 'Ismerd meg az erdőt', 'text' => 'Járjatok végig ösvényeket az erdőben vagy a hegyen.', 'unit' => 'végigjárt ösvény', 'goal' => [1, 3], 'gold' => 15, 'xp' => 1, 'fame' => 'task'],
@@ -49,6 +53,22 @@ const GAME_QUESTS = [
     'long' => ['title' => 'Az erdő mélyén', 'text' => 'Járjatok végig egy veszélyes, 15 állomásos ösvényt.', 'unit' => 'veszélyes ösvény', 'goal' => [1, 1], 'gold' => 60, 'xp' => 2, 'fame' => 'quest'],
     'horses' => ['title' => 'Lovakat a légióknak', 'text' => 'Szerezz lovakat, és add át őket. A beszolgáltatott lovak elhagyják az istállót.', 'unit' => 'átadható ló', 'goal' => [2, 3], 'gold' => 150, 'xp' => 2, 'fame' => 'quest', 'lock' => 'stable'],
     'campaign' => ['title' => 'Hadba hív a szenátus', 'text' => 'Küldj egységet hadjáratra, szolgáljon legalább egy teljes napot, majd térjen haza.', 'unit' => 'lezárt hadjárat', 'goal' => [1, 1], 'gold' => 90, 'xp' => 3, 'fame' => 'quest', 'lock' => 'campaign'],
+    'field' => ['title' => 'Kenyér a határon', 'text' => 'A senatus látni akarja, hogy a helyőrség el tudja tartani magát. Műveljétek meg a szomszédos földeket.', 'unit' => 'befejezett földmunka', 'goal' => [2, 3], 'gold' => 14, 'xp' => 1, 'fame' => 'task'],
+    'mine' => ['title' => 'A hegy vasa', 'text' => 'A fegyvergyártók vasra várnak. Küldj csapatot bányászni egy ismert hegyre.', 'unit' => 'befejezett bányászat', 'goal' => [1, 2], 'gold' => 25, 'xp' => 1, 'fame' => 'task', 'need' => 'mountain'],
+    'mountain' => ['title' => 'Fáklyával a mélybe', 'text' => 'Egy földmérő a hegyi járatok rajzát kéri. Járjatok végig ösvényeket a hegyben.', 'unit' => 'végigjárt hegyi ösvény', 'goal' => [1, 2], 'gold' => 30, 'xp' => 2, 'fame' => 'task', 'need' => 'cave'],
+    'wolf' => ['title' => 'Farkasok éve', 'text' => 'A pásztorok nem mernek legeltetni. Győzzetek le farkasokat az ösvényeken.', 'unit' => 'legyőzött farkas', 'goal' => [3, 6], 'gold' => 11, 'xp' => 2, 'fame' => 'task'],
+    'boar' => ['title' => 'Vaddisznók a vetésben', 'text' => 'Egész táblákat túrnak ki éjszakánként. Győzzetek le vaddisznókat az ösvényeken.', 'unit' => 'legyőzött vaddisznó', 'goal' => [2, 5], 'gold' => 13, 'xp' => 2, 'fame' => 'task'],
+    'raid' => ['title' => 'A határ őrei', 'text' => 'Róma bátorságot vár a peremvidéken. Verjetek vissza egy barbár betörést.', 'unit' => 'visszavert betörés', 'goal' => [1, 1], 'gold' => 90, 'xp' => 3, 'fame' => 'quest', 'need' => 'raid'],
+    'envoy' => ['title' => 'Jó szomszédok', 'text' => 'A helytartó szerint a szó olcsóbb a kardnál. Küldj követeket a szomszédaidhoz.', 'unit' => 'elküldött követség', 'goal' => [2, 4], 'gold' => 12, 'xp' => 1, 'fame' => 'task', 'lock' => 'diplomacy'],
+    'aid' => ['title' => 'Segítő kéz', 'text' => 'Teljesítsd egy szomszédos helyőrség vagy város kérését.', 'unit' => 'teljesített kérés', 'goal' => [1, 1], 'gold' => 45, 'xp' => 2, 'fame' => 'quest', 'lock' => 'diplomacy'],
+    'build' => ['title' => 'Kő kövön', 'text' => 'Az építészeti felügyelő szerint van még mit javítani a táboron. Fejlessz egy épületet vagy egy védművet.', 'unit' => 'elkészült fejlesztés', 'goal' => [1, 2], 'gold' => 35, 'xp' => 2, 'fame' => 'task'],
+    'forge' => ['title' => 'Izzó vas', 'text' => 'Egy fegyvermester a kovácsaid munkájára kíváncsi. Készíts vagy fejlessz felszerelést a műhelyben.', 'unit' => 'elkészült munka', 'goal' => [1, 3], 'gold' => 25, 'xp' => 2, 'fame' => 'task', 'lock' => 'smithy'],
+    'grain' => ['title' => 'Gabona a légiónak', 'text' => 'Egy átvonuló légiónak ellátmány kell. Gyűjtsd össze, és add át.', 'unit' => 'átadható láda', 'goal' => [3, 5], 'gold' => 35, 'xp' => 1, 'fame' => 'task', 'give' => 'supplies'],
+    'timber' => ['title' => 'Gerendák a hídhoz', 'text' => 'A hadmérnökök hidat vernek a folyón. Farönköt várnak tőled.', 'unit' => 'átadható farönk', 'goal' => [4, 8], 'gold' => 17, 'xp' => 1, 'fame' => 'task', 'give' => 'log'],
+    'ore' => ['title' => 'Érc a fegyverműhelynek', 'text' => 'A lugdunumi fegyverműhely kifogyott a vasércből. Küldj, amennyit kérnek.', 'unit' => 'átadható vasérc', 'goal' => [2, 4], 'gold' => 45, 'xp' => 2, 'fame' => 'task', 'give' => 'iron_ore'],
+    'ropes' => ['title' => 'Kötél a hajóknak', 'text' => 'A rajnai flotta kötélzetét megette az idő. Küldj ép köteleket.', 'unit' => 'átadható kötél', 'goal' => [2, 4], 'gold' => 28, 'xp' => 1, 'fame' => 'task', 'give' => 'rope'],
+    'brush' => ['title' => 'Jelzőtüzek a dombokon', 'text' => 'A határ mentén jelzőtüzeket raknak. Száraz rőzsét kérnek hozzá.', 'unit' => 'átadható köteg', 'goal' => [6, 12], 'gold' => 6, 'xp' => 1, 'fame' => 'task', 'give' => 'brushwood'],
+    'coal' => ['title' => 'Szén a pénzverdének', 'text' => 'Lugdunumban új érméket vernek, és fogytán a faszén a kemencékhez.', 'unit' => 'átadható faszén', 'goal' => [3, 5], 'gold' => 24, 'xp' => 1, 'fame' => 'task', 'give' => 'coal'],
 ];
 
 /** Ezek a feladatok a helyőrségen kívül tartják a katonát. */
@@ -166,22 +186,49 @@ function game_quest_counter(PDO $pdo, string $kind): int
         'hunt' => game_state_int($pdo, 'stat_kills'),
         'wood' => game_state_int($pdo, 'stat_wood'),
         'drill' => (int) $pdo->query('SELECT COUNT(*) FROM training_log')->fetchColumn(),
+        'field', 'mine', 'mountain', 'wolf', 'boar', 'envoy', 'forge' => game_state_int($pdo, 'stat_' . $kind),
+        'raid' => (int) $pdo->query("SELECT COUNT(*) FROM raids WHERE status='won' AND strength>1")->fetchColumn(),
+        'aid' => (int) $pdo->query("SELECT COUNT(*) FROM requests WHERE status='done'")->fetchColumn(),
+        'build' => (int) $pdo->query('SELECT SUM(level) FROM game_buildings')->fetchColumn() + game_state_int($pdo, 'palisade') + array_sum(game_works($pdo)),
         default => 0,
     };
 }
 
-/** Hetente egyszer minden teljesített küldetés helyére új érkezik. */
+/** Érkezhet most ilyen küldetés? Olyat nem kérnek, amit a helyőrség még nem tud megcsinálni. */
+function game_quest_possible(PDO $pdo, string $kind, array $open): bool
+{
+    $rule = GAME_QUESTS[$kind];
+    if (isset($rule['lock']) && !in_array($rule['lock'], $open, true)) return false;
+    return match ($rule['need'] ?? '') {
+        'mountain' => (bool) $pdo->query("SELECT 1 FROM map_hexes WHERE discovered=1 AND terrain='mountain' LIMIT 1")->fetchColumn(),
+        'cave' => (bool) $pdo->query("SELECT 1 FROM map_hexes WHERE discovered=1 AND site='cave' LIMIT 1")->fetchColumn(),
+        'raid' => (bool) $pdo->query('SELECT 1 FROM raids LIMIT 1')->fetchColumn(),
+        default => true,
+    };
+}
+
+/** Hetente megtelik a tábla: a kész és az egy hete el nem fogadott küldetések helyére mások kerülnek, lehetőleg olyanok, amelyek régen voltak. */
 function game_offer_quests(PDO $pdo, int $day): array
 {
     $new = [];
     $next = game_state_int($pdo, 'next_quest_day', $day + GAME_QUEST_WEEK);
     $week = $day >= $next;
     game_set_state($pdo, 'next_quest_day', (string) ($week ? $day + GAME_QUEST_WEEK : $next));
-    foreach (GAME_QUESTS as $kind => $rule) {
-        $q = $pdo->prepare('SELECT status,claimed_day FROM quests WHERE kind=? ORDER BY id DESC LIMIT 1');
-        $q->execute([$kind]);
-        $last = $q->fetch(PDO::FETCH_ASSOC);
-        if ($last && ($last['status'] !== 'claimed' || !$week)) continue;
+    $kinds = [];
+    if (!$pdo->query('SELECT 1 FROM quests LIMIT 1')->fetchColumn()) $kinds = array_slice(array_keys(GAME_QUESTS), 0, GAME_QUEST_BOARD);
+    elseif ($week) {
+        $pdo->prepare("DELETE FROM quests WHERE status='offered' AND offered_day<=?")->execute([$day - GAME_QUEST_WEEK]);
+        $on = $pdo->query("SELECT kind FROM quests WHERE status<>'claimed'")->fetchAll(PDO::FETCH_COLUMN);
+        $recent = array_filter(explode(',', (string) $pdo->query("SELECT v FROM game_state WHERE k='quests_recent'")->fetchColumn()));
+        $open = game_unlocked($pdo);
+        $pool = array_values(array_filter(array_diff(array_keys(GAME_QUESTS), $on), static fn (string $k): bool => game_quest_possible($pdo, $k, $open)));
+        shuffle($pool);
+        usort($pool, static fn (string $a, string $b): int => in_array($a, $recent, true) <=> in_array($b, $recent, true));
+        $kinds = array_slice($pool, 0, max(0, GAME_QUEST_BOARD - count($on)));
+        game_set_state($pdo, 'quests_recent', implode(',', $kinds));
+    }
+    foreach ($kinds as $kind) {
+        $rule = GAME_QUESTS[$kind];
         $goal = random_int(...$rule['goal']);
         $pdo->prepare("INSERT INTO quests(kind,goal,reward,status,offered_day) VALUES(?,?,?,'offered',?)")->execute([$kind, $goal, $goal * $rule['gold'], $day]);
         $new[] = $rule['title'];
@@ -192,7 +239,8 @@ function game_offer_quests(PDO $pdo, int $day): array
 function game_quest_progress(PDO $pdo, array $quest): int
 {
     if ($quest['status'] !== 'accepted') return 0;
-    $value = $quest['kind'] === 'horses' ? count(game_free_horses($pdo)) : game_quest_counter($pdo, $quest['kind']) - (int) $quest['start_value'];
+    $give = GAME_QUESTS[$quest['kind']]['give'] ?? null;
+    $value = $give ? (int) $pdo->query("SELECT qty FROM items WHERE slug='$give'")->fetchColumn() : ($quest['kind'] === 'horses' ? count(game_free_horses($pdo)) : game_quest_counter($pdo, $quest['kind']) - (int) $quest['start_value']);
     return max(0, min((int) $quest['goal'], $value));
 }
 
@@ -204,9 +252,9 @@ function game_quests(PDO $pdo): array
     $open = game_unlocked($pdo);
     foreach ($pdo->query('SELECT * FROM quests WHERE id IN (SELECT MAX(id) FROM quests GROUP BY kind) ORDER BY id')->fetchAll(PDO::FETCH_ASSOC) as $q) {
         $rule = GAME_QUESTS[$q['kind']] ?? null;
-        if (!$rule) continue;
+        if (!$rule || ($q['status'] === 'claimed' && (int) $q['claimed_day'] < game_state_int($pdo, 'next_quest_day') - GAME_QUEST_WEEK)) continue;
         $progress = game_quest_progress($pdo, $q);
-        $list[] = $q + ['title' => $rule['title'], 'text' => $rule['text'], 'unit' => $rule['unit'], 'xp' => $rule['xp'], 'fame' => GAME_FAME[$rule['fame']] + game_bonus($pdo, 'fame'), 'levels' => game_quest_offers($pdo, $q['kind'], (int) $q['reward']), 'lock' => isset($rule['lock']) && !in_array($rule['lock'], $open, true) ? $rule['lock'] : null, 'progress' => $progress, 'done' => $q['status'] === 'accepted' && $progress >= (int) $q['goal'], 'next_day' => $q['claimed_day'] === null ? null : game_state_int($pdo, 'next_quest_day')];
+        $list[] = $q + ['give' => $rule['give'] ?? null, 'title' => $rule['title'], 'text' => $rule['text'], 'unit' => $rule['unit'], 'xp' => $rule['xp'], 'fame' => GAME_FAME[$rule['fame']] + game_bonus($pdo, 'fame'), 'levels' => game_quest_offers($pdo, $q['kind'], (int) $q['reward']), 'lock' => isset($rule['lock']) && !in_array($rule['lock'], $open, true) ? $rule['lock'] : null, 'progress' => $progress, 'done' => $q['status'] === 'accepted' && $progress >= (int) $q['goal'], 'next_day' => $q['claimed_day'] === null ? null : game_state_int($pdo, 'next_quest_day')];
     }
     // Elöl a folyamatban lévők, aztán az újak, végül a zártak és a kifizetettek.
     $rank = static fn (array $q): int => $q['done'] ? 0 : ($q['status'] === 'accepted' ? 1 : ($q['status'] === 'claimed' ? 4 : ($q['lock'] ? 3 : 2)));

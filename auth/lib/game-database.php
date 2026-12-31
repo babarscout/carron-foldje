@@ -11,6 +11,9 @@ require_once __DIR__ . '/game-garrison.php';
 require_once __DIR__ . '/game-battle.php';
 require_once __DIR__ . '/game-styles.php';
 require_once __DIR__ . '/game-training.php';
+require_once __DIR__ . '/game-camp.php';
+require_once __DIR__ . '/game-duties.php';
+require_once __DIR__ . '/game-legacy.php';
 require_once __DIR__ . '/game-supply.php';
 require_once __DIR__ . '/game-rumors.php';
 require_once __DIR__ . '/game-news.php';
@@ -36,7 +39,7 @@ require_once __DIR__ . '/game-mail.php';
 require_once __DIR__ . '/game-joint.php';
 require_once __DIR__ . '/game-quests.php';
 
-const PLAYER_GAME_SCHEMA_VERSION = 26;
+const PLAYER_GAME_SCHEMA_VERSION = 27;
 
 function player_game_directory(): string
 {
@@ -108,6 +111,7 @@ function player_game_initialize_schema(PDO $pdo): void
     player_game_v24_schema($pdo);
     player_game_v25_schema($pdo);
     player_game_v26_schema($pdo);
+    player_game_v27_schema($pdo);
     $q = $pdo->prepare('INSERT INTO game_schema_migrations(version) VALUES (:version)');
     $q->execute(['version' => PLAYER_GAME_SCHEMA_VERSION]);
 }
@@ -174,6 +178,7 @@ function player_game_seed(PDO $pdo): void
     player_game_v23_content($pdo);
     player_game_v24_content($pdo);
     player_game_v26_content($pdo);
+    game_digest_seen($pdo);
     game_set_state($pdo, 'plans', '{}');
     game_set_state($pdo, 'plans_rest', '');
     // Az istállót a játékos építi fel; akkor érkezik bele az első két ló.
@@ -584,7 +589,7 @@ function player_game_open(string $gameKey): PDO
         'soldier_missions', 'map_expedition_soldiers', 'simulation_requests', 'npc_garrisons', 'game_buildings',
         'soldier_specialties','specialist_training','garrison_posts','game_events','wounds','trainings','quests',
         'work_crews','squad_pack','campaign_pack','campaign_horses','garrison_rumors','work_progress','journey_horses',
-        'leader_styles','style_lessons','officer_skills',
+        'leader_styles','style_lessons','officer_skills','named_weapons','weapon_wins',
     ];
     $exists = $pdo->prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=:name");
     foreach ($requiredTables as $table) {

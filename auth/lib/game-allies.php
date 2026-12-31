@@ -25,12 +25,17 @@ const GAME_TREATY_GOLD = 20;
 const GAME_PASSAGE_RANGE = 8;
 /** Ha a kapcsolat ennyivel a feltétel alá esik, a szerződés felbomlik. */
 const GAME_TREATY_SLACK = 15;
-/** Kérések: mennyiség, ezüst darabonként, kapcsolat. A katonák a megadott napokra mennek el. */
+/** Kérések: mennyiség, ezüst darabonként, kapcsolat, és többféle ok, amelyek közül a kérés sorszáma választ. A katonák a megadott napokra mennek el. */
 const GAME_REQUESTS = [
-    'supplies' => ['qty' => [2, 4], 'gold' => 40, 'relation' => 9, 'text' => 'Kiürült a magtárunk. Tudtok küldeni ellátmányt?'],
-    'log' => ['qty' => [3, 6], 'gold' => 20, 'relation' => 8, 'text' => 'Leégett az egyik raktárunk. Farönkre van szükségünk az újjáépítéshez.'],
-    'brushwood' => ['qty' => [6, 12], 'gold' => 6, 'relation' => 7, 'text' => 'Hidegek az éjszakák, és fogytán a tüzelőnk. Rőzsét kérünk.'],
-    'soldiers' => ['qty' => [2, 4], 'gold' => 25, 'relation' => 12, 'text' => 'Kevesen maradtunk az őrségben. Kölcsön tudtok adni néhány katonát?'],
+    'supplies' => ['qty' => [2, 4], 'gold' => 40, 'relation' => 9, 'texts' => ['Kiürült a magtárunk. Tudtok küldeni ellátmányt?', 'Egerek jutottak a gabonához, és ami megmaradt, azt sem merjük megenni.', 'Esküvőre készül a fél város, de a sütőkemencék üresek.', 'Átvonult rajtunk egy légió. Most csend van, és üresek a polcok.']],
+    'log' => ['qty' => [3, 6], 'gold' => 20, 'relation' => 8, 'texts' => ['Leégett az egyik raktárunk. Farönkre van szükségünk az újjáépítéshez.', 'A vihar levitte a tetőt a gyűléstermünkről. Az ülések most frissítően szellősek.', 'Hidat építenénk a patakra, mielőtt még egy szamár belesétál.', 'Új őrtornyot emelünk. A régi magától elfeküdt.']],
+    'brushwood' => ['qty' => [6, 12], 'gold' => 6, 'relation' => 7, 'texts' => ['Hidegek az éjszakák, és fogytán a tüzelőnk. Rőzsét kérünk.', 'Három napja esik, és nálunk már a rőzse is úszik.', 'A fazekasaink kemencéi üresen állnak, amíg nincs mivel fűteni.', 'Ünnepi tüzeket gyújtanánk a dombon, de a favágóink megbetegedtek.']],
+    'soldiers' => ['qty' => [2, 4], 'gold' => 25, 'relation' => 12, 'texts' => ['Kevesen maradtunk az őrségben. Kölcsön tudtok adni néhány katonát?', 'Vásárt tartunk, és a zsebtolvajok is meghívták magukat. Kellene néhány szigorú tekintet.', 'Adószedő érkezik hozzánk, és a nép nem virággal várja.', 'Aratunk, és közben valakinek a falon is állnia kell.']],
+    'rope' => ['qty' => [1, 3], 'gold' => 30, 'relation' => 8, 'texts' => ['A kompunk kötele a végét járja. Tudnátok küldeni egy erősebbet?', 'Harangot emelnénk a toronyba, de a kötelünk a második próbánál feladta.', 'Megáradt a folyó, és a csónakjainkat nincs mivel kikötni.', 'A kútkerék kötele elszakadt, a vödör pedig odalent maradt.']],
+    'iron_ore' => ['qty' => [1, 3], 'gold' => 45, 'relation' => 10, 'texts' => ['A kovácsunk tétlenül ül. Vasércet kérünk, ha tudtok nélkülözni.', 'Minden patkónk elkopott, a lovak pedig sértődötten állnak az istállóban.', 'Új kapuvasalást készítünk. A régit valaki eladta.', 'Szögek nélkül nem halad az építkezés, vas nélkül pedig nincs szög.']],
+    'coal' => ['qty' => [2, 4], 'gold' => 25, 'relation' => 8, 'texts' => ['Elfogyott a faszén a műhelyben. Meg tudnátok osztani velünk a készletet?', 'A szénégetőink összevesztek, és mindkettő hazament.', 'Az orvosunk faszénnel szűri a vizet, és egyre több a betegünk.', 'Üvegfúvó mester telepedett le nálunk. A kemencéje többet eszik, mint ő.']],
+    'backpack' => ['qty' => [1, 2], 'gold' => 45, 'relation' => 9, 'texts' => ['A futáraink zsákja szétszakadt, a levelek fele a sárban végezte.', 'Felderítőket küldünk a hegyekbe, de nincs mibe csomagolniuk.', 'Egy vándortanító indulna tovább a tekercseivel. Szeretnénk, ha tényleg elindulna.', 'Gyógynövényt gyűjtünk a dombokon, és nem győzzük kézben hordani.']],
+    'gem' => ['qty' => [1, 1], 'gold' => 160, 'relation' => 14, 'texts' => ['Pecsétgyűrűt készíttetnénk a városatyáknak. Van egy szép ametisztetek?', 'Minervának ajánlanánk egy ékkövet az új templomban.', 'A parancsnokunk leánykérőbe készül, és nem akar üres kézzel menni.', 'Azt mondják, az ametiszt megvéd a részegségtől. Közeleg az ünnep, kipróbálnánk.']],
 ];
 const GAME_REQUEST_CHANCE = 22;
 const GAME_REQUESTS_OPEN = 2;
