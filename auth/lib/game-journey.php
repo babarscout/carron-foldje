@@ -110,7 +110,7 @@ function game_journey_moment(PDO $pdo, bool $mountain): array
     if ($roll <= GAME_JOURNEY_EVENTS['letter'] + GAME_JOURNEY_EVENTS['dig']) return game_journey_note($pdo, 'dig', 'Frissen ásott föld', $mountain
         ? 'A járat oldalában valaki nemrég laza törmelékkel temetett be egy üreget. Kiássátok?'
         : 'Az ösvény mellett frissen forgatták fel a földet, és ágakkal takarták le. Kiássátok?', '', ['dig' => true]);
-    if (random_int(1, 100) <= game_find_chance((int) $pdo->query('SELECT COUNT(*) FROM journey_horses')->fetchColumn()) + game_relic_effects($pdo)['find']) {
+    if (random_int(1, 100) <= game_find_chance((int) $pdo->query('SELECT COUNT(*) FROM journey_horses')->fetchColumn()) + game_relic_effects($pdo)['find'] + game_bonus($pdo, 'find')) {
         $r = random_int(1, 100);
         [$slug, $qty] = $mountain
             ? ($r <= 55 ? ['iron_ore', random_int(1, 2)] : ($r <= 90 ? ['gold', random_int(4, 12)] : ['rope', 1]))

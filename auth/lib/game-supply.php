@@ -10,8 +10,8 @@ declare(strict_types=1);
 const GAME_SOLDIERS_PER_SUPPLY = 5;
 /** Földmunka: 1–2 katona a helyőrség melletti mezőn. Az idejét és a termést az évszak adja (GAME_SEASONS). */
 const GAME_FIELD = ['crew' => 2, 'hours' => 24, 'csp' => 1, 'yield' => 1];
-/** Favágás: egy teljes szakasz; minden második ember után egy farönk, plusz 0–2. */
-const GAME_WOODCUT = ['hours' => 24, 'csp' => 2, 'per_hex' => 2];
+/** Favágás: lassú munka, és a hozama a létszámmal arányos. men: ennyi farönk, twigs: ennyi köteg rőzse emberenként; crew: legfeljebb ennyien mehetnek. */
+const GAME_WOODCUT = ['crew' => 30, 'hours' => 36, 'csp' => 2, 'per_hex' => 2, 'men' => 0.4, 'twigs' => 0.3];
 
 /** A katonákra adható málha; amelyik true, az a hadjáraton elfogy. Egy katonánál legfeljebb GAME_CARRY_MAX holmi lehet. */
 const GAME_PACK_ITEMS = ['backpack' => false, 'rope' => false, 'brushwood' => true, 'wheel' => false, 'cart' => false];
@@ -51,19 +51,20 @@ function game_process_work(PDO $pdo, string $now): void
         if (!$ids) continue;
         $skilled = static fn (string $trait): int => (int) $pdo->query("SELECT COUNT(*) FROM soldiers WHERE trait='$trait' AND id IN (" . implode(',', $ids) . ')')->fetchColumn();
         if ($w['kind'] === 'field') {
-            $qty = count($ids) * (int) $w['yield'] + $skilled('farmer') + (int) game_talent($pdo, 'hands');
+            $qty = count($ids) * (int) $w['yield'] + $skilled('farmer') + game_bonus($pdo, 'field');
             $stored = game_store_item($pdo, 'supplies', $qty);
             $names = $pdo->query('SELECT name FROM soldiers WHERE id IN (' . implode(',', $ids) . ') ORDER BY name')->fetchAll(PDO::FETCH_COLUMN);
             $text = implode(' és ', $names) . ' végzett a földeken: +' . $stored . ' láda ellátmány';
         } elseif ($w['kind'] === 'mine') {
-            [$qty, $stored, $text] = game_mine_haul($pdo, $ids, (string) ($w['squad_name'] ?: 'A csapat'));
+            [$qty, $stored, $text] = game_mine_haul($pdo, $ids);
         } else {
-            $qty = intdiv(count($ids), 2) + random_int(0, 2) + $skilled('woodsman') + game_backpack_extra($pdo, $ids) + game_ramp($pdo) + (int) game_talent($pdo, 'hands');
+            // A hozam a létszámmal arányos; egy favágó két ember munkáját végzi. A törtrész esély: 2,4-ből hol 2, hol 3 lesz.
+            $qty = game_chance_round((count($ids) + $skilled('woodsman')) * GAME_WOODCUT['men'] * game_work_factor($pdo, 'wood')) + min(intdiv(count($ids), 4), game_backpack_extra($pdo, $ids));
             $stored = game_store_item($pdo, 'log', $qty);
             game_set_state($pdo, 'stat_wood', (string) (game_state_int($pdo, 'stat_wood') + 1));
-            // A kivágott fák ágaiból rőzse lesz: két ember után egy köteg.
-            $twigs = game_store_item($pdo, 'brushwood', intdiv(count($ids), 2));
-            $text = ($w['squad_name'] ?: 'A szakasz') . ' hazatért a favágásból: +' . $stored . ' farönk' . ($twigs ? ', +' . $twigs . ' rőzse' : '');
+            // A kivágott fák ágaiból rőzse lesz.
+            $twigs = game_store_item($pdo, 'brushwood', game_chance_round(count($ids) * GAME_WOODCUT['twigs']));
+            $text = count($ids) . ' katona hazatért a favágásból: +' . $stored . ' farönk' . ($twigs ? ', +' . $twigs . ' rőzse' : '');
         }
         game_log_event($pdo, (string) $w['return_at'], $stored < $qty ? 'warning' : 'home', $text . ($stored < $qty ? ', a többi nem fért be a raktárba.' : '.'));
     }

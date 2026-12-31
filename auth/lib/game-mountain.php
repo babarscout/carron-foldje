@@ -5,26 +5,28 @@ declare(strict_types=1);
 // HEGYEK: BÁNYÁSZAT ÉS A KÉSŐBBI BANDITAHELYEK
 // ================================================================
 
-/** Bányászat egy felfedezett hegyen: legfeljebb crew katona. per_hex: hexánként ennyi órával több. ore, coal: ennyi emberenként; luck: 0–luck ráadás vasérc. */
-const GAME_MINE = ['crew' => 4, 'hours' => 24, 'per_hex' => 2, 'csp' => 2, 'ore' => 1.0, 'coal' => 0.5, 'luck' => 1];
+/** Bányászat egy felfedezett hegyen: legfeljebb crew katona, lassú munka. per_hex: hexánként ennyi órával több. ore, coal: ennyi emberenként. */
+const GAME_MINE = ['crew' => 30, 'hours' => 48, 'per_hex' => 2, 'csp' => 2, 'ore' => 0.5, 'coal' => 0.25];
 /** Ezeken a terepeken lehet bányászni. */
 const GAME_MINE_PLACES = ['mountain'];
 
-/** A rakodórámpa ráadása a favágásból és a bányából. */
-function game_ramp(PDO $pdo): int
+/** A favágás (wood) és a bányászat (ore) szorzója: képességek, kutatások, fűrésztelep és a rakodórámpa. */
+function game_work_factor(PDO $pdo, string $kind): float
 {
-    return game_building_level($pdo, 'warehouse') >= 5 ? GAME_STORE['ramp'] : 0;
+    return 1 + (game_bonus($pdo, 'work') + game_bonus($pdo, $kind) + (game_building_level($pdo, 'warehouse') >= 5 ? GAME_STORE['ramp'] : 0)) / 100;
 }
 
-/** Amit a bányászok hazahoznak. @param int[] $ids @return array{0:int,1:int,2:string} mennyi lett volna, mennyi fért be, szöveg */
-function game_mine_haul(PDO $pdo, array $ids, string $who): array
+/** Amit a bányászok hazahoznak: a létszámmal arányos. @param int[] $ids @return array{0:int,1:int,2:string} mennyi lett volna, mennyi fért be, szöveg */
+function game_mine_haul(PDO $pdo, array $ids): array
 {
     $n = count($ids);
-    $ore = (int) round($n * GAME_MINE['ore']) + random_int(0, GAME_MINE['luck']) + game_backpack_extra($pdo, $ids) + game_ramp($pdo) + (int) game_talent($pdo, 'hands');
-    $coal = (int) ceil($n * GAME_MINE['coal']);
+    $factor = game_work_factor($pdo, 'ore');
+    $ore = game_chance_round($n * GAME_MINE['ore'] * $factor) + min(intdiv($n, 4), game_backpack_extra($pdo, $ids));
+    $coal = game_chance_round($n * GAME_MINE['coal'] * $factor);
     $gotOre = game_store_item($pdo, 'iron_ore', $ore);
     $gotCoal = game_store_item($pdo, 'coal', $coal);
-    return [$ore + $coal, $gotOre + $gotCoal, $who . ' bányászai hazatértek: +' . $gotOre . ' vasérc, +' . $gotCoal . ' faszén'];
+    if ($ore + $coal === 0) return [0, 0, $n . ' bányász hazatért, de ezúttal nem találtak jó eret. Többen nagyobb eséllyel járnak sikerrel'];
+    return [$ore + $coal, $gotOre + $gotCoal, $n . ' bányász hazatért: +' . $gotOre . ' vasérc, +' . $gotCoal . ' faszén'];
 }
 
 /**

@@ -70,7 +70,7 @@ function game_hospital(PDO $pdo): array
     $beds = game_capacity($pdo, 'hospital');
     $doctors = $beds ? (int) $pdo->query("SELECT COUNT(*) FROM garrison_posts WHERE role='doctor' AND unlocked=1 AND soldier_id IS NOT NULL")->fetchColumn() : 0;
     $herbs = game_building_level($pdo, 'hospital') >= GAME_HOSPITAL_HERBS ? 1 - GAME_HERBS : 1;
-    return ['beds' => $beds, 'doctors' => $doctors, 'speed' => 1 / ((1 - GAME_DOCTOR_SAVES) ** $doctors * $herbs * (game_officer($pdo, 'medicus') ? GAME_OFFICER_VALUES['heal'] : 1))];
+    return ['beds' => $beds, 'doctors' => $doctors, 'speed' => 1 / ((1 - GAME_DOCTOR_SAVES) ** $doctors * $herbs * (game_officer($pdo, 'medicus') ? GAME_OFFICER_VALUES['heal'] : 1)) * (1 + game_bonus($pdo, 'heal') / 100)];
 }
 
 /** Kinyitja az orvosi és lovászhelyeket, amelyekhez a kórház vagy az istálló szintje már elég. */
@@ -229,7 +229,7 @@ function game_quests(PDO $pdo): array
         $rule = GAME_QUESTS[$q['kind']] ?? null;
         if (!$rule) continue;
         $progress = game_quest_progress($pdo, $q);
-        $list[] = $q + ['title' => $rule['title'], 'text' => $rule['text'], 'unit' => $rule['unit'], 'xp' => $rule['xp'], 'fame' => GAME_FAME[$rule['fame']] + (int) game_talent($pdo, 'renown'), 'levels' => game_quest_offers($pdo, $q['kind'], (int) $q['reward']), 'lock' => isset($rule['lock']) && !in_array($rule['lock'], $open, true) ? $rule['lock'] : null, 'progress' => $progress, 'done' => $q['status'] === 'accepted' && $progress >= (int) $q['goal'], 'next_day' => $q['claimed_day'] === null ? null : game_state_int($pdo, 'next_quest_day')];
+        $list[] = $q + ['title' => $rule['title'], 'text' => $rule['text'], 'unit' => $rule['unit'], 'xp' => $rule['xp'], 'fame' => GAME_FAME[$rule['fame']] + game_bonus($pdo, 'fame'), 'levels' => game_quest_offers($pdo, $q['kind'], (int) $q['reward']), 'lock' => isset($rule['lock']) && !in_array($rule['lock'], $open, true) ? $rule['lock'] : null, 'progress' => $progress, 'done' => $q['status'] === 'accepted' && $progress >= (int) $q['goal'], 'next_day' => $q['claimed_day'] === null ? null : game_state_int($pdo, 'next_quest_day')];
     }
     // Elöl a folyamatban lévők, aztán az újak, végül a zártak és a kifizetettek.
     $rank = static fn (array $q): int => $q['done'] ? 0 : ($q['status'] === 'accepted' ? 1 : ($q['status'] === 'claimed' ? 4 : ($q['lock'] ? 3 : 2)));

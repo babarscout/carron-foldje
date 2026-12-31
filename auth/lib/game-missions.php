@@ -80,6 +80,7 @@ function game_process_travel(PDO $pdo, string $now): void
     game_process_work($pdo, $now);
     game_process_aid($pdo, $now);
     game_process_raids($pdo, $now);
+    game_process_research($pdo, $now);
     $arrivals = $pdo->prepare("SELECT e.q,e.r,e.arrival_at,e.return_at,h.terrain,h.place_name,g.name garrison,g.kind,g.modern_name,g.relation_id FROM map_expeditions e JOIN map_hexes h ON h.q=e.q AND h.r=e.r LEFT JOIN npc_garrisons g ON g.q=e.q AND g.r=e.r WHERE e.status='outbound' AND e.arrival_at<=? ORDER BY e.arrival_at");
     $arrivals->execute([$now]);
     foreach ($arrivals->fetchAll(PDO::FETCH_ASSOC) as $e) {
@@ -153,6 +154,7 @@ function game_process_travel(PDO $pdo, string $now): void
             $ally->execute([$c['ally_id']]);
             game_log_event($pdo, (string) $c['return_at'], 'diplomacy', 'Véget ért a közös hadjárat: ' . $ally->fetchColumn() . '. Kapcsolat: ' . ($shift > 0 ? '+' : '−') . abs($shift) . '.');
         }
+        game_mail($pdo, (string) $c['return_at'], 'campaign', 'Hazatért a hadjárat: ' . $c['province'], $c['unit'] . ' ' . ($days > 0 ? $days . ' nap szolgálat után hazatért. Zsákmány: +' . game_money($reward['gold']) . ', és mindenki +' . $reward['xp'] . ' XP-t kapott.' : 'szolgálat nélkül fordult vissza, ezért jutalom nem járt.'), 'campaign');
         game_log_event($pdo, (string) $c['return_at'], 'home', $c['unit'] . ' hazatért (' . $c['province'] . '): ' . ($days > 0 ? '+' . game_money($reward['gold']) . ', +' . $reward['xp'] . ' XP fejenként.' : 'szolgálat nélkül, jutalom nem járt.'));
     }
 }
@@ -282,7 +284,7 @@ function game_process_day(PDO $pdo, int $day, string $now): void
     if ($quests = game_offer_quests($pdo, $day)) game_log_event($pdo, $now, 'quest', 'Megérkeztek a heti küldetések Rómából: ' . implode(', ', $quests) . '. A Küldetések oldalon fogadhatod el őket.');
 
     $csp = game_state_int($pdo, 'csp');
-    game_set_state($pdo, 'csp', (string) max($csp, min(GAME_CSP_MAX, $csp + GAME_CSP_PER_DAY + game_rank($pdo)['csp'])));
+    game_set_state($pdo, 'csp', (string) max($csp, min(GAME_CSP_MAX + game_bonus($pdo, 'cspmax'), $csp + GAME_CSP_PER_DAY + game_rank($pdo)['csp'] + game_bonus($pdo, 'csp'))));
     $pdo->exec("UPDATE horses SET condition=MIN(100,condition+" . game_horse_rest($pdo) . ") WHERE id NOT IN (" . GAME_BUSY_HORSES . ')');
 
     if ($day >= game_state_int($pdo, 'next_payday_day')) {
@@ -297,6 +299,7 @@ function game_process_day(PDO $pdo, int $day, string $now): void
     game_career_day($pdo, $day, $now);
     game_offer_day($pdo, $day, $now);
     game_foal_day($pdo, $day, $now);
+    game_bonus_day($pdo, $now);
 }
 
 /**

@@ -8,7 +8,8 @@ declare(strict_types=1);
 //   SZINT – +0-tól +5-ig. Páros műhelyszint kell hozzá, tervrajz nem.
 // Színváltáskor a szint megmarad: a zöld +3 kardból kék +3 lesz. A két tengely együtt egy táblázat:
 // vízszintesen a +, függőlegesen a szín. A lépések egyre nagyobbak, és a jobb színen a + is többet ér.
-// Minden változat külön raktári tárgy, az azonosítója: alap[_szín][_pSZINT], például short_sword_green_p3.
+// Ezeken felül minden darabra kerülhet egy kikutatott kiegészítő (GAME_FITS, game-research.php), például fenőköves él.
+// Minden változat külön raktári tárgy, az azonosítója: alap[_szín][_pSZINT][_xKIEGÉSZÍTŐ], például short_sword_green_p3_xedge.
 // Csak az a változat kerül az items táblába, amelyik már elkészült valahol (game_gear_ensure).
 // A tárgyfajták, az értékeik és az áraik: game-items.php. Új fegyverhez (például lándzsa) ott kell egy-egy sor, egy
 // game_gear_items() hívás a következő frissítésben, és öt kép: gear_<alap>_<szín>.webp.
@@ -53,16 +54,16 @@ function game_add_item(PDO $pdo, string $slug, string $name, string $category, s
 
 // ---------------------------------------------------------------- Változatok
 
-/** @return array{base:string,color:string,plus:int} a tárgy alapja, színe ('' = sima) és szintje */
+/** @return array{base:string,color:string,plus:int,fit:string} a tárgy alapja, színe ('' = sima), szintje és kiegészítője */
 function game_gear(string $slug): array
 {
-    if (preg_match('/^(' . implode('|', array_keys(GAME_SMITH_BASES)) . ')(?:_(' . implode('|', array_keys(GAME_SMITH_COLORS)) . '))?(?:_p([1-5]))?$/', $slug, $m)) return ['base' => $m[1], 'color' => $m[2] ?? '', 'plus' => (int) ($m[3] ?? 0)];
-    return ['base' => $slug, 'color' => '', 'plus' => 0];
+    if (preg_match('/^(' . implode('|', array_keys(GAME_SMITH_BASES)) . ')(?:_(' . implode('|', array_keys(GAME_SMITH_COLORS)) . '))?(?:_p([1-5]))?(?:_x(' . implode('|', array_keys(GAME_FITS)) . '))?$/', $slug, $m)) return ['base' => $m[1], 'color' => $m[2] ?? '', 'plus' => (int) ($m[3] ?? 0), 'fit' => $m[4] ?? ''];
+    return ['base' => $slug, 'color' => '', 'plus' => 0, 'fit' => ''];
 }
 
-function game_gear_slug(string $base, string $color, int $plus): string
+function game_gear_slug(string $base, string $color, int $plus, string $fit = ''): string
 {
-    return $base . ($color === '' ? '' : '_' . $color) . ($plus ? '_p' . $plus : '');
+    return $base . ($color === '' ? '' : '_' . $color) . ($plus ? '_p' . $plus : '') . ($fit === '' ? '' : '_x' . $fit);
 }
 
 function game_gear_image(string $base, string $color): string
@@ -78,13 +79,13 @@ function game_gear_items(PDO $pdo): void
     $set = $pdo->prepare('UPDATE items SET name=?,image=? WHERE id=?');
     foreach ($pdo->query('SELECT id,slug FROM items')->fetchAll(PDO::FETCH_ASSOC) as $row) {
         $g = game_gear($row['slug']);
-        if (isset(GAME_SMITH_BASES[$g['base']])) $set->execute([game_gear_name(GAME_SMITH_BASES[$g['base']]['tab'], $g['color'], $g['plus']), game_gear_image($g['base'], $g['color']), $row['id']]);
+        if (isset(GAME_SMITH_BASES[$g['base']])) $set->execute([game_gear_name(GAME_SMITH_BASES[$g['base']]['tab'], $g['color'], $g['plus'], $g['fit']), game_gear_image($g['base'], $g['color']), $row['id']]);
     }
 }
 
-function game_gear_name(string $name, string $color, int $plus): string
+function game_gear_name(string $name, string $color, int $plus, string $fit = ''): string
 {
-    return $name . ($color === '' ? '' : ', ' . GAME_SMITH_COLORS[$color]['name'] . ' fényű') . ($plus ? ' +' . $plus : '');
+    return $name . ($color === '' ? '' : ', ' . GAME_SMITH_COLORS[$color]['name'] . ' fényű') . ($plus ? ' +' . $plus : '') . ($fit === '' ? '' : ' (' . GAME_FITS[$fit]['tag'] . ')');
 }
 
 /** A szín és a szint bónusza az alapdarabén felül: [erő, védelem, ügyesség]. A lapon beállított ráadás: game_item_stats. */
@@ -98,15 +99,15 @@ function game_gear_gain(string $base, string $color, int $plus): array
 }
 
 /** A változat raktári sora; ha még nem volt ilyen, létrejön. @return array{id:int,name:string} */
-function game_gear_ensure(PDO $pdo, string $base, string $color, int $plus): array
+function game_gear_ensure(PDO $pdo, string $base, string $color, int $plus, string $fit = ''): array
 {
     $find = $pdo->prepare('SELECT id,name,category FROM items WHERE slug=?');
-    $slug = game_gear_slug($base, $color, $plus);
+    $slug = game_gear_slug($base, $color, $plus, $fit);
     $find->execute([$slug]);
     if ($row = $find->fetch(PDO::FETCH_ASSOC)) return ['id' => (int) $row['id'], 'name' => $row['name']];
     $find->execute([$base]);
     $root = $find->fetch(PDO::FETCH_ASSOC) ?: throw new RuntimeException('A tárgy nem található.');
-    $name = game_gear_name($root['name'], $color, $plus);
+    $name = game_gear_name($root['name'], $color, $plus, $fit);
     $image = game_gear_image($base, $color);
     $pdo->prepare('INSERT INTO items(slug,name,category,image,qty) VALUES(?,?,?,?,0)')->execute([$slug, $name, $root['category'], $image]);
     return ['id' => (int) $pdo->lastInsertId(), 'name' => $name];
@@ -124,27 +125,40 @@ function game_smith_need(PDO $pdo, int $level, string $plan): void
 /** A hozzávaló és a pénz az első ütemben fogy el, a CSP egyesével. Igaz, ha a munka elkészült. */
 function game_smith_work(PDO $pdo, string $job, array $rule): bool
 {
-    if (game_step_paid($pdo, $job) === 0) game_pay($pdo, $rule['gold']);
+    if (game_step_paid($pdo, $job) === 0) game_pay($pdo, (int) ceil($rule['gold'] * (1 - min(50, game_bonus($pdo, 'smithgold')) / 100)));
     game_take_materials($pdo, $job, $rule['items']);
-    return game_pay_step($pdo, $job, $rule['csp']);
+    if (!game_pay_step($pdo, $job, $rule['csp'])) return false;
+    // Semmi sem vész kárba: néha minden hozzávaló visszakerül a raktárba.
+    if (!game_free_work() && random_int(1, 100) <= game_bonus($pdo, 'recycle')) {
+        foreach ($rule['items'] as $slug => $n) game_store_item($pdo, $slug, $n);
+        game_log_event($pdo, game_simulated_time($pdo), 'pay', 'A kovács a selejtből dolgozott: minden hozzávaló visszakerült a raktárba.');
+    }
+    return true;
 }
 
 /**
- * Egy CSP-nyi munka egy tárgyon. line: 'color' = következő szín, 'plus' = következő szint.
+ * Egy CSP-nyi munka egy tárgyon. line: 'color' = következő szín, 'plus' = következő szint, 'fit_KULCS' = kiegészítő (a régi helyére kerül).
  * who: 0 = a raktárból, -1 = a parancsnoké, különben a katona azonosítója. A megkezdett munka megmarad.
  */
 function game_forge(PDO $pdo, string $slug, int $who, string $line): string
 {
     $g = game_gear($slug);
-    if (!isset(GAME_SMITH_BASES[$g['base']]) || !in_array($line, ['color', 'plus'], true)) throw new RuntimeException('Ezt a tárgyat a kovács nem tudja továbbfejleszteni.');
-    if ($line === 'color') {
+    $fit = str_starts_with($line, 'fit_') ? substr($line, 4) : '';
+    if (!isset(GAME_SMITH_BASES[$g['base']]) || !($fit !== '' ? isset(GAME_FITS[$fit]) : in_array($line, ['color', 'plus'], true))) throw new RuntimeException('Ezt a tárgyat a kovács nem tudja továbbfejleszteni.');
+    if ($fit !== '') {
+        $rule = GAME_FITS[$fit];
+        if ($rule['group'] !== GAME_SMITH_BASES[$g['base']]['group']) throw new RuntimeException('Ez a kiegészítő nem erre a tárgyra való.');
+        if ($g['fit'] === $fit) throw new RuntimeException('Ez már rajta van.');
+        if (!game_free_work() && !game_fit_known($pdo, $fit)) throw new RuntimeException('Ezt a kiegészítőt előbb ki kell kutatni a Kutatósátorban.');
+        $to = [$g['base'], $g['color'], $g['plus'], $fit];
+    } elseif ($line === 'color') {
         $order = array_keys(GAME_SMITH_COLORS);
         $color = $order[$g['color'] === '' ? 0 : array_search($g['color'], $order, true) + 1] ?? throw new RuntimeException('Ennél szebb fényt senki sem tud kovácsolni.');
         $rule = GAME_SMITH_COLORS[$color];
-        $to = [$g['base'], $color, $g['plus']];
+        $to = [$g['base'], $color, $g['plus'], $g['fit']];
     } else {
         $rule = GAME_SMITH_PLUS[$g['plus'] + 1] ?? throw new RuntimeException('Ez a darab már +5-ös, ez a legmagasabb szint.');
-        $to = [$g['base'], $g['color'], $g['plus'] + 1];
+        $to = [$g['base'], $g['color'], $g['plus'] + 1, $g['fit']];
     }
     game_smith_need($pdo, $rule['level'], $line === 'color' ? $g['base'] . '_' . $color : '');
     $q = $pdo->prepare('SELECT id,qty FROM items WHERE slug=?');
@@ -164,8 +178,8 @@ function game_forge(PDO $pdo, string $slug, int $who, string $line): string
     }
     // Ha a másik vonalon félbehagyott munka volt ugyanezen a darabon, az is átkerül az új változatra.
     if ($who !== 0 || (int) $old['qty'] === 1) {
-        $other = $line === 'color' ? 'plus' : 'color';
-        $pdo->prepare('UPDATE OR IGNORE work_progress SET job=? WHERE job=?')->execute(["forge:$who:" . game_gear_slug(...$to) . ":$other", "forge:$who:$slug:$other"]);
+        $lines = ['color', 'plus', ...array_map(static fn (string $k): string => 'fit_' . $k, array_keys(GAME_FITS))];
+        foreach ($lines as $other) if ($other !== $line) $pdo->prepare('UPDATE OR IGNORE work_progress SET job=? WHERE job=?')->execute(["forge:$who:" . game_gear_slug(...$to) . ":$other", "forge:$who:$slug:$other"]);
     }
     return 'Elkészült: ' . $new['name'] . '.';
 }

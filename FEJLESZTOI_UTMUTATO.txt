@@ -426,3 +426,16 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 ----------------------------------------
 - game-plans.php: game_plan_log (állapotkulcs: plan_log, a megszerzett lapok naplója), game_plan_log_seen. Új művelet: plans_seen.
 - index.php: taskGuide (lépések és gombfelirat feladatfajtánként), taskGo (oda visz), taskWork, tripReasons, planFound, planUse, planGo. Új feladatfajtánál a taskGuide-ba is kell egy sor.
+
+0.29 – FEJLŐDÉSI FA, KUTATÓSÁTOR, LEVELEK
+-----------------------------------------
+- game-talents.php: GAME_TALENTS (csomópontok: at = [oszlop 1–5, sor], max = fokozatok, need = előzmény, all = mind kell, gain = hatás fokozatonként), GAME_TALENT_POINTS, GAME_BONUS_TEXT (a hatások szövege). A korábbi GAME_TALENT_VALUES megszűnt.
+- Minden hatás egy helyen adódik össze: game_bonus($pdo, 'kulcs'). Ide számítanak a képességek, a kutatások (gain) és a GAME_BUILDING_GAINS épületek. A kliensben: S.bonus.
+- game-research.php: GAME_RESEARCH (technológiák), GAME_RESEARCH_GATES (melyik épületszinthez mi kell), GAME_FITS (kiegészítők), GAME_RESEARCH_RULES. A munkák a game_process_research-ben készülnek el. Állapotkulcs: research. A tudós a soldier_missions táblában: post, scholar.
+- Kiegészítős tárgy azonosítója: alap[_szín][_pSZINT][_xKIEGÉSZÍTŐ]; a game_gear fit mezője.
+- game-mail.php: game_mail($pdo, időpont, fajta, cím, szöveg, oldal, adat). Csak a legfontosabb hírekhez; a többi a naplóba megy (game_log_event).
+- Hozamok: GAME_WOODCUT (men, twigs), GAME_MINE (ore, coal) emberenként; game_work_factor a szorzó; game_chance_round kerekít úgy, hogy az átlag pontos legyen.
+- Adatbázis-verzió: 24 (letters tábla; research, bath, sawmill épület).
+- Új műveletek: study, draft, scholar_appoint, scholar_dismiss, letter_open, letters_later, letters_read. A wood_cut soldiers listát vár.
+- index.php: treeView (közös farajzoló), GLYPHS (ikonok), talentsTab, research, researchGate, letters, openLetter, raidSheet, fitBox, crewMenu.
+- Ideiglenes képek, később cserélhetők új fájlnévvel: camp_research.webp, camp_bath.webp, camp_sawmill.webp.

@@ -91,18 +91,18 @@ function game_raid_is_demo(array $raid): bool
 function game_raid_sides(PDO $pdo, array $raid): array
 {
     $demo = game_raid_is_demo($raid);
-    $team = game_battle_team($pdo, game_defenders($pdo, $demo));
+    $team = game_battle_team($pdo, game_defenders($pdo, $demo), true);
     $guard = array_map('intval', $pdo->query('SELECT id FROM soldiers WHERE squad=0')->fetchAll(PDO::FETCH_COLUMN));
     if ($raid['tactic'] === 'sortie') $team['wound'] += GAME_SORTIE['wound'];
     $wall = $raid['tactic'] === 'wall' ? game_state_int($pdo, 'palisade') : 0;
     $works = $raid['tactic'] === 'wall' ? game_works($pdo) : array_fill_keys(array_keys(GAME_WORKS), 0);
     $scale = (float) $raid['level'];
     // Az otthonukat védők tovább kitartanak, mint egy szakasz az erdőben.
-    $team['breaks'] = GAME_RAIDS['breaks'];
+    $team['breaks'] = min(0.95, GAME_RAIDS['breaks'] + game_bonus($pdo, 'breaks') / 100);
     $allies = [];
     if (!$demo) foreach ($pdo->query("SELECT g.name,g.trait FROM treaties t JOIN npc_garrisons g ON g.relation_id=t.relation_id WHERE t.kind='aid' ORDER BY g.name")->fetchAll(PDO::FETCH_ASSOC) as $g) {
         $allies[] = $g['name'];
-        for ($i = 1, $n = GAME_ALLY_HELP + (int) ($g['trait'] === 'rider') + (int) game_talent($pdo, 'brothers'); $i <= $n; $i++) $team['units'][] = ['id' => -count($team['units']) - 1, 'name' => $g['name'] . ' harcosa ' . $i, 'ranged' => $i === $n, 'hp' => (int) round(28 * $scale), 'volleys' => (int) ($i === $n), 'charge' => 0, 'attack' => 10 * $scale, 'defense' => 4.0, 'guard' => 6.0, 'speed' => 5, 'crit' => 6];
+        for ($i = 1, $n = GAME_ALLY_HELP + (int) ($g['trait'] === 'rider') + game_bonus($pdo, 'brothers'); $i <= $n; $i++) $team['units'][] = ['id' => -count($team['units']) - 1, 'name' => $g['name'] . ' harcosa ' . $i, 'ranged' => $i === $n, 'hp' => (int) round(28 * $scale), 'volleys' => (int) ($i === $n), 'charge' => 0, 'attack' => 10 * $scale, 'defense' => 4.0, 'guard' => 6.0, 'speed' => 5, 'crit' => 6];
     }
     $relic = 1 + game_relic_effects($pdo)['raid'] / 100;
     foreach ($team['units'] as &$u) {
@@ -147,6 +147,7 @@ function game_build_work(PDO $pdo, string $key, bool $free): string
     $w = GAME_WORKS[$key] ?? throw new RuntimeException('Ismeretlen védmű.');
     $n = game_state_int($pdo, 'work_' . $key) + 1;
     if ($n > $w['max']) throw new RuntimeException($w['name'] . ': ez már a legmagasabb szint.');
+    if (!$free) game_require_research($pdo, $key, $n);
     [$need, $level] = $w['need'];
     if (game_state_int($pdo, $need === 'palisade' ? 'palisade' : 'work_' . $need) < $level) throw new RuntimeException('Előbb kell hozzá: ' . ($need === 'palisade' ? 'palánk, ' : mb_strtolower(GAME_WORKS[$need]['name']) . ', ') . $level . '. szint.');
     game_take_materials($pdo, 'build:work_' . $key, $free ? [] : array_map(static fn (int $x): int => $x * $n, $w['items']));
@@ -200,17 +201,21 @@ function game_raid_day(PDO $pdo, int $day, string $now): void
         $pdo->prepare("INSERT INTO raids(tribe,strength,level,seen_day,arrive_at,status,tactic) VALUES('Magányos portyázó',1,?,?,?,'coming',?)")->execute([game_raid_scale($pdo), $day, $arrive, game_raid_order($pdo)]);
         game_set_state($pdo, 'next_raid_day', (string) ($day + random_int(...GAME_RAID_DEMO['next'])));
         game_log_event($pdo, $now, 'warning', 'Az őrszemek barbár portyázót láttak az erdő szélén! ' . GAME_RAID_DEMO['hours'] . ' óra múlva ér ide. Állíts embereket a Helyőrségbe, és építsétek fel a palánkot.');
+        game_mail($pdo, $now, 'alarm', 'Barbár az erdő szélén', 'Az őrszemek egy magányos portyázót láttak. ' . GAME_RAID_DEMO['hours'] . ' óra múlva ér ide. Állíts embereket a Helyőrségbe, és építsétek fel a palánkot.', 'defence');
+        // Erről a riadó ablaka is szól, ezért a levél nem ugrik fel külön.
+        $pdo->exec('UPDATE letters SET popped=1 WHERE id=(SELECT MAX(id) FROM letters)');
         return;
     }
     $count = $pdo->query('SELECT COUNT(*) FROM soldiers')->fetchColumn();
     // Portyázni annyian jönnek, amennyit érdemes: ha kevesen vannak itthon, kisebb csapat is nekivág.
     $count = ((int) $count + count(game_defenders($pdo))) / 2;
     $strength = max(GAME_RAIDS['min'], min(GAME_RAIDS['max'], (int) round($count * GAME_RAIDS['share'] * random_int(80, 115) / 100)));
-    $arrive = (new DateTimeImmutable($now, new DateTimeZone('UTC')))->modify('+' . random_int(...GAME_RAIDS['warning']) . ' hours')->format('Y-m-d H:i:s');
+    $arrive = (new DateTimeImmutable($now, new DateTimeZone('UTC')))->modify('+' . random_int(...GAME_RAIDS['warning']) + game_bonus($pdo, 'warning') . ' hours')->format('Y-m-d H:i:s');
     $tribe = GAME_RAID_TRIBES[array_rand(GAME_RAID_TRIBES)];
     $pdo->prepare("INSERT INTO raids(tribe,strength,level,seen_day,arrive_at,status,tactic) VALUES(?,?,?,?,?,'coming',?)")->execute([$tribe, $strength, game_raid_scale($pdo), $day, $arrive, game_raid_order($pdo)]);
     game_set_state($pdo, 'next_raid_day', (string) ($day + random_int(...GAME_RAIDS['every'])));
     game_log_event($pdo, $now, 'warning', 'Barbár betörés közeledik! ' . $tribe . ', ' . $strength . ' fő. Hívd haza a katonáidat, és erősítsd meg a palánkot.');
+    game_mail($pdo, $now, 'alarm', 'Barbár betörés közeledik', 'Az őrszemek jelentése: ' . $tribe . ', ' . $strength . ' harcos tart felénk. Nagyjából ' . (int) round((strtotime($arrive) - strtotime($now)) / 86400) . ' nap múlva érnek ide. Hívd haza a katonáidat, és erősítsd meg a palánkot. A csata magától lezajlik, az eredményéről levél jön.', 'defence');
 }
 
 /** A megérkezett támadók megütköznek a védőkkel. */
@@ -260,6 +265,7 @@ function game_process_raids(PDO $pdo, string $now): void
         if ($demo) game_life_note($pdo, 'battle', 'Az őrség elűzte az első barbár portyázót a palánknál.');
         elseif ($wins === 1 || $wins % 5 === 0) game_life_note($pdo, 'battle', ($wins > 1 ? $wins . '. győzelem a palánknál. ' : '') . 'Visszavertétek a barbár betörést: ' . $raid['tribe'] . ', ' . $raid['strength'] . ' harcos.');
         if ($gain) $lines[] = '+' . $gain . ' hírnév Rómában';
+        if (!$demo && $joy = game_bonus($pdo, 'triumph')) { game_change_morale($pdo, array_map('intval', $pdo->query('SELECT id FROM soldiers')->fetchAll(PDO::FETCH_COLUMN)), $joy); $lines[] = '+' . $joy . ' morál mindenkinek'; }
         if (!$demo && $relic = game_relic_roll($pdo, 'raid', GAME_RELIC_CHANCE['raid'], 'Visszavert betörés: ' . $raid['tribe'], $at)) $lines[] = 'relikvia: ' . $relic['name'];
         if (!$demo) foreach ($fighters as $f) if ($f['id'] > 0) { if ($f['kills'] >= 2 && !in_array($f['name'], array_column($wounded, 'name'), true)) game_give_medal($pdo, $f['id'], 'vallaris', $at); break; }
     } elseif ($demo) {
@@ -282,6 +288,7 @@ function game_process_raids(PDO $pdo, string $now): void
     $report = ['demo' => $demo, 'won' => $held, 'fled' => $held && !$result['win'], 'tribe' => $raid['tribe'], 'strength' => (int) $raid['strength'], 'slain' => $slain, 'lines' => $lines, 'fighters' => $fighters, 'wounded' => $wounded, 'bruised' => $bruised, 'allies' => $s['allies'], 'rounds' => $result['rounds']];
     $pdo->prepare('UPDATE raids SET status=?,report=? WHERE id=?')->execute([$held ? 'won' : 'lost', json_encode($report, JSON_UNESCAPED_UNICODE), $raid['id']]);
     $pdo->exec("UPDATE raids SET report=NULL WHERE id<(SELECT MAX(id) FROM raids)");
+    game_mail($pdo, $at, 'raid', $demo ? ($held ? 'Elűztétek a portyázót' : 'A portyázó átjutott') : ($held ? 'Visszavert barbár betörés' : 'Barbárok törtek be a helyőrségbe'), game_raid_story($report), 'defence', $report);
     game_log_event($pdo, $at, $held ? 'pay' : 'warning', ($held ? 'Visszavertétek a betörést! ' : 'A támadók betörtek a helyőrségbe. ') . $raid['tribe'] . ': ' . implode(', ', $lines) . '.' . ($wounded ? ' Kórházba került: ' . implode(', ', array_column($wounded, 'name')) . '.' : ''));
 }
 

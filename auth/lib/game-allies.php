@@ -58,7 +58,7 @@ function game_sign_treaty(PDO $pdo, int $relation, string $kind): string
     $has = $pdo->prepare('SELECT 1 FROM treaties WHERE relation_id=? AND kind=?');
     $has->execute([$relation, $kind]);
     if ($has->fetchColumn()) throw new RuntimeException('Ez a szerződés már érvényben van.');
-    if (!game_pay_step($pdo, 'treaty:' . $kind . ':' . $relation, GAME_TREATY_CSP)) return '';
+    if (!game_pay_step($pdo, 'treaty:' . $kind . ':' . $relation, max(1, GAME_TREATY_CSP - game_bonus($pdo, 'treaty')))) return '';
     $pdo->prepare('INSERT INTO treaties(relation_id,kind,day) VALUES(?,?,?)')->execute([$relation, $kind, game_state_int($pdo, 'day_counter')]);
     game_log_event($pdo, game_simulated_time($pdo), 'diplomacy', $name . ' született: ' . $g['name'] . '.');
     return $name . ' aláírva: ' . $g['name'] . '.';

@@ -48,6 +48,8 @@ function game_relic_roll(PDO $pdo, string $from, int $chance, string $origin, st
     $news = json_decode((string) $pdo->query("SELECT v FROM game_state WHERE k='relic_news'")->fetchColumn(), true) ?: [];
     game_set_state($pdo, 'relic_news', json_encode([...$news, $key]));
     game_log_event($pdo, $now, 'quest', 'Relikviát szereztetek: ' . GAME_RELICS[$key]['name'] . ' (' . $origin . ').');
+    game_mail($pdo, $now, 'story', 'Relikvia: ' . GAME_RELICS[$key]['name'], GAME_RELICS[$key]['text'] . ' ' . $origin . '.', 'relics');
+    $pdo->exec('UPDATE letters SET popped=1 WHERE id=(SELECT MAX(id) FROM letters)');
     game_life_note($pdo, 'relic', 'Ritka emlék került hozzád: ' . GAME_RELICS[$key]['name'] . '. ' . $origin . '.');
     return ['key' => $key] + GAME_RELICS[$key];
 }

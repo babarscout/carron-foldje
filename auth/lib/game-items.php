@@ -188,6 +188,7 @@ function game_item_stats(string $slug): array
     $step = $g['color'] === '' ? 0 : 1 + (int) array_search($g['color'], array_keys(GAME_SMITH_COLORS), true);
     $gain = array_combine(['strength', 'defense', 'speed'], game_gear_gain($g['base'], $g['color'], $g['plus']));
     $list = [];
-    foreach (array_keys(GAME_ITEM_STATS) as $k) $list[$k] = round($sheet['base'][$k] + ($gain[$k] ?? 0) + $sheet['plus'][$k] * $g['plus'] + $sheet['color'][$k] * $step, 2);
+    $fit = GAME_FITS[$g['fit']]['stats'] ?? [];
+    foreach (array_keys(GAME_ITEM_STATS) as $k) $list[$k] = round($sheet['base'][$k] + ($gain[$k] ?? 0) + $sheet['plus'][$k] * $g['plus'] + $sheet['color'][$k] * $step + ($fit[$k] ?? 0), 2);
     return $list;
 }

@@ -81,7 +81,7 @@ const GAME_STAT_MAX = 100;
 const GAME_ATTACK = ['main' => 1.0, 'other' => 0.1, 'mind' => 0.2];
 
 /** Épületfejlesztés szintenkénti költsége. */
-const GAME_BUILDING_COSTS = ['barracks' => ['log' => 5, 'csp' => 5], 'training' => ['log' => 4, 'csp' => 5], 'warehouse' => ['log' => 3, 'csp' => 4], 'stable' => ['log' => 4, 'csp' => 5], 'smithy' => ['log' => 3, 'csp' => 4], 'hospital' => ['log' => 2, 'csp' => 3]];
+const GAME_BUILDING_COSTS = ['barracks' => ['log' => 5, 'csp' => 5], 'training' => ['log' => 4, 'csp' => 5], 'warehouse' => ['log' => 3, 'csp' => 4], 'stable' => ['log' => 4, 'csp' => 5], 'smithy' => ['log' => 3, 'csp' => 4], 'hospital' => ['log' => 2, 'csp' => 3], 'research' => ['log' => 3, 'csp' => 4], 'bath' => ['log' => 4, 'csp' => 6], 'sawmill' => ['log' => 3, 'csp' => 5]];
 
 const GAME_ENVOY_CSP = 2;
 const GAME_CSP_PER_DAY = 30;
@@ -155,7 +155,7 @@ function game_building_places(PDO $pdo, string $building): int
 {
     $q = $pdo->prepare('SELECT CASE WHEN level>0 THEN base_capacity+(level-1)*capacity_per_level ELSE 0 END FROM game_buildings WHERE building_key=?');
     $q->execute([$building]);
-    return (int) $q->fetchColumn() + ($building === 'warehouse' && game_building_level($pdo, 'warehouse') >= 6 ? GAME_STORE['shelves'] : 0) + ($building === 'warehouse' && game_talent($pdo, 'barn') ? GAME_TALENT_VALUES['barn'] : 0);
+    return (int) $q->fetchColumn() + ($building === 'warehouse' && game_building_level($pdo, 'warehouse') >= 6 ? GAME_STORE['shelves'] : 0) + ($building === 'warehouse' ? game_bonus($pdo, 'store') : 0);
 }
 
 /** Tárgy a raktárba, legfeljebb a szabad helyig. A ténylegesen berakott darabszámot adja vissza. */
@@ -200,7 +200,7 @@ function game_award_xp(PDO $pdo, array $soldierIds, int $xp): int
     $read = $pdo->prepare('SELECT s.level,s.experience,s.leader,s.trait,l.focus FROM soldiers s LEFT JOIN squad_leaders l ON l.squad=s.squad WHERE s.id=?');
     $write = $pdo->prepare('UPDATE soldiers SET level=?,experience=?,unspent_points=unspent_points+? WHERE id=?');
     $leveled = 0;
-    $example = game_talent($pdo, 'example') ? GAME_TALENT_VALUES['example'] : 0;
+    $example = game_bonus($pdo, 'xp');
     foreach ($soldierIds as $id) {
         $read->execute([(int) $id]);
         $row = $read->fetch(PDO::FETCH_ASSOC);
@@ -218,6 +218,7 @@ function game_award_xp(PDO $pdo, array $soldierIds, int $xp): int
 function game_award_commander_xp(PDO $pdo, int $xp): void
 {
     $row = $pdo->query('SELECT level,experience FROM commander WHERE id=1')->fetch(PDO::FETCH_ASSOC);
+    $xp = game_chance_round($xp * (1 + game_bonus($pdo, 'learn') / 100));
     $level = (int) $row['level'];
     $rest = (int) $row['experience'] + $xp;
     $gained = 0;
@@ -397,7 +398,7 @@ function game_campaign_reward(PDO $pdo, string $province, int $soldiers, int $se
     $lead = $commander ? game_commander_totals($pdo) : ['loot_bonus' => 0, 'xp_bonus' => 0];
     return [
         // Annyi ló számít, ahány málhás ló elférne az egységgel, akkor is, ha mindenki lovon ül. A szövetségesek keresetéből csak egy rész a tiétek.
-        'gold' => (int) floor(($soldiers + $allies * GAME_JOINT['ours']) * $pay * $serviceDays * (1 + (game_talent($pdo, 'caravan') ? GAME_TALENT_VALUES['caravan'] : 0) + min($horses, game_horse_limit($soldiers)) * GAME_CAMPAIGN_HORSE_BONUS + $lead['loot_bonus'] + game_rank($pdo)['loot']) + 0.0001),
+        'gold' => (int) floor(($soldiers + $allies * GAME_JOINT['ours']) * $pay * $serviceDays * (1 + game_bonus($pdo, 'loot') / 100 + min($horses, game_horse_limit($soldiers)) * GAME_CAMPAIGN_HORSE_BONUS + $lead['loot_bonus'] + game_rank($pdo)['loot']) + 0.0001),
         'xp' => (int) floor(GAME_CAMPAIGN_XP_PER_DAY * $serviceDays * (1 + $lead['xp_bonus']) + 0.0001),
     ];
 }
@@ -426,7 +427,7 @@ function game_rules_for_client(): array
         'ranks' => GAME_RANKS, 'promotionCsp' => GAME_PROMOTION_CSP, 'patrons' => GAME_PATRONS, 'patronChange' => GAME_PATRON_CHANGE, 'fame' => GAME_FAME,
         'drills' => GAME_DRILLS, 'statMax' => GAME_STAT_MAX, 'buildings' => GAME_BUILDING_COSTS,
         'units' => GAME_UNITS, 'riders' => GAME_RIDERS, 'mounted' => GAME_MOUNTED, 'carryMax' => GAME_CARRY_MAX, 'backpack' => GAME_BACKPACK, 'singleNeeds' => GAME_SINGLE_NEEDS, 'loadSingle' => GAME_LOAD_SINGLE, 'buildingPerks' => GAME_BUILDING_PERKS, 'buildingMax' => GAME_BUILDING_MAX, 'styles' => GAME_STYLES, 'relicSlots' => GAME_RELIC_SLOTS,
-        'talents' => GAME_TALENTS, 'talentReset' => GAME_TALENT_RESET, 'officers' => GAME_OFFICERS, 'officerLevel' => GAME_OFFICER_LEVEL, 'joint' => GAME_JOINT, 'questMen' => GAME_QUEST_MEN, 'sagaLevel' => GAME_SAGA_RULES['level'],
+        'talents' => GAME_TALENTS, 'talentPoints' => GAME_TALENT_POINTS, 'bonusText' => GAME_BONUS_TEXT, 'research' => GAME_RESEARCH, 'researchRules' => GAME_RESEARCH_RULES, 'gates' => GAME_RESEARCH_GATES, 'fits' => GAME_FITS, 'buildingGains' => GAME_BUILDING_GAINS,'talentReset' => GAME_TALENT_RESET, 'officers' => GAME_OFFICERS, 'officerLevel' => GAME_OFFICER_LEVEL, 'joint' => GAME_JOINT, 'questMen' => GAME_QUEST_MEN, 'sagaLevel' => GAME_SAGA_RULES['level'],
         'envoyCsp' => GAME_ENVOY_CSP, 'cspPerDay' => GAME_CSP_PER_DAY, 'cspMax' => GAME_CSP_MAX,
         'wage' => GAME_WAGE_PER_SOLDIER, 'campfireBrushwood' => GAME_CAMPFIRE_BRUSHWOOD, 'campfireMorale' => GAME_CAMPFIRE_MORALE,
         'horseMin' => GAME_HORSE_MIN_CONDITION, 'horseBonus' => GAME_CAMPAIGN_HORSE_BONUS, 'perks' => GAME_PERKS, 'anyRoleWeapons' => GAME_ANY_ROLE_WEAPONS,

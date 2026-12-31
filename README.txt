@@ -298,3 +298,13 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - Városban, küldetésért vagy történetért kapott tervlapnál ablak mutatja, melyik rajz az, hány lapja van meg és mire jó.
 - A Tervrajzok fülön a friss lapok ÚJ jelet kapnak, és látszik, melyik napon és honnan jöttek. A város lapján is ott van, mit szereztetek onnan.
 - Teljes tervrajzból több lap nem szerezhető.
+
+0.29 – FEJLŐDÉSI FA, KUTATÓSÁTOR, LEVELEK
+-----------------------------------------
+- A parancsnok fejlődési fája: négy ág (Hadvezér, Gazda, Államférfi, Felfedező), összesen 64 képesség, sok közülük több fokozattal. Az ágak elágaznak és újra összeérnek, a csúcsukon egy-egy nagy képesség vár. Szintenként 2 pont jár.
+- Kutatósátor (a parancsnok 3. szintjétől): 34 technológia négy ágban. Magasabb épületszinteket, két új épületet (Fürdőház, Fűrésztelep), kiegészítőket és saját tervrajzokat nyitnak meg. Egy katona tudósként gyorsíthatja a munkát.
+- Kiegészítők: minden fegyverre, vértre, pajzsra, sisakra és cipőre felkerülhet egy (például fenőköves él, vasalt perem). A tárgy színe és szintje megmarad.
+- Rajzasztal: a megkezdett tervrajzok hiányzó lapjait magatok is kidolgozhatjátok.
+- Levelek a bal felső borítéknál: betörés és eredménye, kész kutatás, hazatérő hadjárat, római levél, elmaradt zsold. Az új levél egyszer magától megnyílik középen, a fejlesztői fülről léptetett napok után is.
+- Favágás és bányászat: a hozam a kiküldött emberek számával arányos, a munka lassabb lett, és egyszerre 30 katona mehet. Indulás előtt látszik a várható hozam.
+- A szolgálatban lévő orvos, lovász és tudós, valamint a sebesültek kis képe a kártyájuk jobb oldalán látszik.

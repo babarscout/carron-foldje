@@ -22,7 +22,7 @@ function game_joint_rest(PDO $pdo): array
 
 function game_joint_men(PDO $pdo, string $kind, string $trait): int
 {
-    return GAME_JOINT[$kind] + (int) ($trait === 'rider') + (int) game_talent($pdo, 'brothers');
+    return GAME_JOINT[$kind] + (int) ($trait === 'rider') + game_bonus($pdo, 'brothers');
 }
 
 /** Ki jönne most, és kinél hiányzik még valami? @return list<array{id:int,name:string,score:int,wait:int,busy:bool,campaign:int,trip:int}> */

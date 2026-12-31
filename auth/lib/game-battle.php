@@ -144,7 +144,7 @@ function game_soldier_crit(array $s, float $weapon): float
 }
 
 /** A szakasz a csatában. @param int[] $ids */
-function game_battle_team(PDO $pdo, array $ids): array
+function game_battle_team(PDO $pdo, array $ids, bool $raid = false): array
 {
     if (!$ids) return ['tiers' => game_style_tiers($pdo, null), 'units' => [], 'power' => 0, 'wound' => GAME_WOUND_CHANCE, 'breaks' => GAME_SQUAD_BREAKS_AT, 'level' => 1.0, 'leader' => null];
     $powers = array_intersect_key(game_all_powers($pdo), array_flip($ids));
@@ -158,10 +158,10 @@ function game_battle_team(PDO $pdo, array $ids): array
     foreach ($rows as $s) if ($s['leads'] !== null && (!$leader || $s['intelligence'] > $leader['intelligence'])) $leader = $s;
     $order = $leader ? GAME_LEADER_ORDERS[$leader['focus']] ?? GAME_LEADER_ORDERS['drill'] : null;
     $boost = (1 + game_commander_totals($pdo)['battle_bonus']) * (1 + ($leader ? game_leader_bonus((int) $leader['intelligence']) + $order['attack'] : 0)) * (game_patron($pdo) === 'burrus' ? 1.05 : 1);
-    // A parancsnok képességei (game-talents.php).
-    $talents = array_flip(game_talents($pdo));
-    $boost *= 1 + (isset($talents['discipline']) ? GAME_TALENT_VALUES['discipline'] : 0) + (isset($talents['glory']) ? GAME_TALENT_VALUES['glory'] : 0);
-    $stand = isset($talents['stand']) ? GAME_TALENT_VALUES['stand'] : 0;
+    // A parancsnok képességei és a kutatások (game-talents.php).
+    $bonus = game_bonuses($pdo) + array_fill_keys(array_keys(GAME_BONUS_TEXT), 0);
+    $boost *= 1 + ($bonus['attack'] + $bonus[$raid ? 'raid' : 'trail']) / 100;
+    $stand = $bonus['defense'];
     $here = array_flip(array_map('intval', array_column($rows, 'id')));
     $units = [];
     foreach ($rows as $s) {
@@ -176,15 +176,15 @@ function game_battle_team(PDO $pdo, array $ids): array
         $con = (int) $s['constitution'] + ($riding ? GAME_MOUNTED['constitution'] : 0); $int = (int) $s['intelligence'];
         $units[] = [
             'id' => (int) $s['id'], 'name' => $s['name'], 'ranged' => $ranged, 'mounted' => $mounted, 'unit' => game_unit_label((string) $s['class'], $riding), 'volleys' => $unit['volleys'], 'pierce' => $unit['pierce'], 'charge' => 0,
-            'hp' => game_soldier_hp($s, $riding, $unit, $g['hp']), 'block' => max(0, min(GAME_BLOCK_MAX, $g['block'])),
-            'attack' => game_attack(max(0, $str), $dex, $int, $ranged) * game_morale_factor((int) $s['morale']) * $boost * $unit['attack']
+            'hp' => game_soldier_hp($s, $riding, $unit, $g['hp'] + $bonus['hp']), 'block' => max(0, min(GAME_BLOCK_MAX, $g['block'] + ($ranged ? 0 : $bonus['block']))),
+            'attack' => game_attack(max(0, $str), $dex, $int, $ranged) * game_morale_factor((int) $s['morale']) * $boost * $unit['attack'] * (1 + ($bonus[$ranged ? 'ranged' : 'melee'] + ($mounted ? $bonus['mounted'] : 0)) / 100)
                 * (1 + ($s['trait'] === 'brave' ? 0.10 : 0) + GAME_MEDAL_ATTACK * count(array_filter(explode(',', $s['medals']))) + (isset($here[(int) $s['friend_id']]) ? GAME_FRIEND_ATTACK : 0)),
             'defense' => $stand + $g['defense'] + 0.3 * $con + $unit['defense'], 'guard' => $stand + $g['defense'] + $g['guard'] + 0.3 * $con + $unit['defense'],
-            'speed' => $dex + ($s['trait'] === 'swift' ? 3 : 0) + $unit['speed'] + ($riding ? $saddle : 0),
-            'crit' => game_soldier_crit($s, $g['crit'] + (isset($talents['eye']) ? GAME_TALENT_VALUES['eye'] : 0)),
+            'speed' => $dex + ($s['trait'] === 'swift' ? 3 : 0) + $unit['speed'] + ($riding ? $saddle : 0) + $bonus['speed'],
+            'crit' => game_soldier_crit($s, $g['crit'] + $bonus['crit']),
         ];
     }
-    return ['tiers' => game_style_tiers($pdo, $leader ? game_leader_score($leader) : null),'units' => $units, 'power' => array_sum($powers) / max(1, count($powers)), 'wound' => GAME_WOUND_CHANCE + ($order['wound'] ?? 0) + (isset($talents['glory']) ? GAME_TALENT_VALUES['wound'] : 0), 'breaks' => $leader ? GAME_LED_SQUAD_BREAKS_AT : GAME_SQUAD_BREAKS_AT, 'level' => array_sum(array_column($rows, 'level')) / max(1, count($rows)), 'leader' => $leader['name'] ?? null];
+    return ['tiers' => game_style_tiers($pdo, $leader ? game_leader_score($leader) : null),'units' => $units, 'power' => array_sum($powers) / max(1, count($powers)), 'wound' => GAME_WOUND_CHANCE + ($order['wound'] ?? 0) - $bonus['wound'], 'breaks' => min(0.95, ($leader ? GAME_LED_SQUAD_BREAKS_AT : GAME_SQUAD_BREAKS_AT) + $bonus['breaks'] / 100), 'level' => array_sum(array_column($rows, 'level')) / max(1, count($rows)), 'leader' => $leader['name'] ?? null];
 }
 
 /** Miért nem választható most ez a harcmodor? Üres szöveg: választható. */

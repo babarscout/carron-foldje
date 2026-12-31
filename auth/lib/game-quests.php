@@ -35,7 +35,7 @@ function game_quest_offers(PDO $pdo, string $kind, int $reward): array
 
 function game_quest_gold(PDO $pdo, int $reward, float $scale): int
 {
-    return (int) round($reward * $scale * (game_talent($pdo, 'patronage') ? GAME_TALENT_VALUES['patronage'] : 1));
+    return (int) round($reward * $scale * (1 + game_bonus($pdo, 'rome') / 100));
 }
 
 function game_quest_broken(PDO $pdo, array $q): bool
@@ -164,6 +164,7 @@ function game_urgent_send(PDO $pdo, int $day, string $now, string $kind): void
     $rule = GAME_URGENT[$kind];
     game_set_state($pdo, 'urgent', json_encode(['kind' => $kind, 'relation' => (int) $g['relation_id'], 'name' => $g['name'], 'until' => $day + random_int(...GAME_URGENT_RULES['days']), 'start' => isset($rule['count']) ? game_quest_counter($pdo, $rule['count'][0]) : 0], JSON_UNESCAPED_UNICODE));
     game_log_event($pdo, $now, 'warning', 'Sürgős hír innen: ' . $g['name'] . '. ' . $rule['title'] . '! A Küldetések oldalon válaszolhatsz.');
+    game_mail($pdo, $now, 'urgent', 'Sürgős hír: ' . $g['name'], $rule['title'] . '! ' . $g['name'] . ' a segítségedet kéri. A Küldetések oldalon eldöntheted, mit teszel, de nem várnak sokáig.', 'quests');
 }
 
 /** Segítesz: átadja, ami kell, vagy lezárja a teljesített feladatot. A CSP egyesével fogy; üres szöveg: még nincs kész. */

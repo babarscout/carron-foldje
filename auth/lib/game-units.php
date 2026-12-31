@@ -41,17 +41,20 @@ const GAME_LOAD_SINGLE = ['backpack', 'cart'];
 
 /** Mit ad egy épület az adott szinten, a férőhelyen felül: név, leírás. */
 const GAME_BUILDING_PERKS = [
+    'research' => [1 => ['Az első tudósok', 'Egyszerre egy kutatás fut. Egy katonát is beállíthatsz tudósnak.'], 2 => ['Olajmécsesek', 'Este is dolgoznak: minden szint 6%-kal gyorsítja a munkát. Új technológiák nyílnak meg.'], 3 => ['Második asztal', 'Egyszerre két munka futhat. Új technológiák nyílnak meg.'], 4 => ['Görög mesterek', 'Megnyílnak a legnagyobb építészeti és fegyvertechnológiák.'], 5 => ['Museion', 'Egyszerre három munka futhat, és megnyílik a gall háború jegyzeteinek kutatása.']],
+    'bath' => [1 => ['Hideg medence', '+1 morál minden teljes zsoldnapon.'], 2 => ['Izzasztókamra', 'A sebesültek 10%-kal gyorsabban gyógyulnak.'], 3 => ['Meleg medence', 'Még +1 morál zsoldnapon.'], 4 => ['Olajos masszázs', 'Még 10%-kal gyorsabb gyógyulás.'], 5 => ['Palaestra', 'Még +1 morál zsoldnapon, és +2 életerő minden katonának.']],
+    'sawmill' => [1 => ['Vízikerék', '+20% farönk minden favágásból.'], 2 => ['Kettős fűrészlap', 'Még +15% farönk.'], 3 => ['Szárítópajta', 'Még +15% farönk, és az épületekhez 5%-kal kevesebb kell.'], 4 => ['Úsztatás', 'Még +20% farönk.'], 5 => ['Mesterácsok', 'Még +30% farönk, és az épületekhez további 5%-kal kevesebb kell.']],
     'barracks' => [3 => ['Pugio mindenkinek', 'A közelharcos katona a fegyvere mellé tőrt is viselhet. A három holmijába ez is beleszámít.'], 5 => ['Meleg barakkok', 'Teljes zsoldnapon +1 morál.']],
     'training' => [2 => ['Palus, a gyakorlókaró', 'Az újoncok minden attribútuma eggyel magasabb.'], 3 => ['Gyrus, a lovaglókör', 'Megtanulható a Lovasroham harcmodor; erős alakulatvezető is kell hozzá.'], 4 => ['Tapasztalt oktatók', 'Alakulatvezetőt képezhetsz, ha van 3. szintű katonád. Minden gyakorlat 1 CSP-vel olcsóbb.'], 5 => ['Funditor', 'Parittyást képezhetsz, ha a parancsnok is 5. szintű.'], 6 => ['Campus', 'Az újoncok két nap helyett egy nap alatt elkészülnek.'], 8 => ['Legionarius', 'Nehézgyalogost képezhetsz, ha a parancsnok is 8. szintű.']],
     'stable' => [2 => ['Turma', 'Equest, vagyis igazi lovast képezhetsz a Gyakorlótéren. A lovak naponta 15%-ot pihennek 10% helyett.'], 3 => ['Lovas íjászok', 'A sagittarius is kaphat saját lovat.'], 4 => ['Négyszarvú nyereg', 'A lovasok +2 gyorsasággal harcolnak.'], 5 => ['Zabos vályú', 'Harmadik lovászhely. A lovak naponta 20%-ot pihennek.'], 6 => ['Patapapucs', 'A hipposandalák megvédik a patát: minden út feleannyira fárasztja ki a lovakat.'], 7 => ['Ménesmester', 'Lovat 15%-kal olcsóbban veszel, és másfélszeres áron adsz el.'], 8 => ['Saját ménes', '21 naponta egy fiatal ló születik, ha van neki hely.']],
-    'warehouse' => [2 => ['Horreum', 'A szellős magtárban kevesebb romlik meg: zsoldnapon 1 ládával kevesebb ellátmány kell.'], 3 => ['Piaci mérleg', 'A kereskedőnél minden 10%-kal olcsóbb.'], 4 => ['Száraz fáskamra', 'A téli tüzekhez feleannyi rőzse is elég.'], 5 => ['Rakodórámpa', 'Favágásból és bányából eggyel több farönk és vasérc érkezik.'], 6 => ['Emeletes polcok', '+30 férőhely.'], 7 => ['Pontos számadás', 'A zsold 10%-kal kevesebb pénzbe kerül.'], 8 => ['Rejtekhely', 'Ha a támadók betörnek, a pénzt és az ellátmányt nem találják meg.']],
+    'warehouse' => [2 => ['Horreum', 'A szellős magtárban kevesebb romlik meg: zsoldnapon 1 ládával kevesebb ellátmány kell.'], 3 => ['Piaci mérleg', 'A kereskedőnél minden 10%-kal olcsóbb.'], 4 => ['Száraz fáskamra', 'A téli tüzekhez feleannyi rőzse is elég.'], 5 => ['Rakodórámpa', 'A favágás és a bányászat 10%-kal többet hoz.'], 6 => ['Emeletes polcok', '+30 férőhely.'], 7 => ['Pontos számadás', 'A zsold 10%-kal kevesebb pénzbe kerül.'], 8 => ['Rejtekhely', 'Ha a támadók betörnek, a pénzt és az ellátmányt nem találják meg.']],
     'smithy' => [1 => ['Sárga fény', 'Tervrajzból sárga fényű darabok. Az első egyszerű fegyverek, vértek és sapkák is készülhetnek.'], 2 => ['+1', 'Bármely darab +1-re erősíthető. Fapajzs, bőrcsizma és steppelt vért is készülhet.'], 3 => ['Zöld fény', 'Tervrajzból zöld fényű darabok. Vassapka és harci sarló is készülhet.'], 4 => ['+2', 'Erősítés +2-ig. Láncing, vasalt pajzs és orrvédős sisak is készülhet.'], 5 => ['Kék fény', 'Tervrajzból kék fényű darabok. Görbe kard és arcvédős sisak is készülhet.'], 6 => ['+3', 'Erősítés +3-ig. Szúrókard, vaspajzs és mellvértes láncing is készülhet.'], 7 => ['Lila fény', 'Tervrajzból lila fényű darabok. Csatabárd és keresztes vért is készülhet.'], 8 => ['+4', 'Erősítés +4-ig. Lemezvért, Carron sisakja és pajzsa is készülhet.'], 9 => ['Piros fény', 'Tervrajzból piros fényű darabok, a legerősebb szín. Rubinos díszvért és harci kalapács is készülhet.'], 10 => ['+5', 'Erősítés +5-ig: a piros +5 a legjobb, amit ember kovácsolhat. A legendás darabok is készülhetnek.']],
     'hospital' => [1 => ['Első orvos', '+2 ágy, és egy orvos szolgálhat itt.'], 2 => ['Új ágyak', '+2 ágy.'], 3 => ['Második orvos', '+2 ágy, és még egy orvosi hely.'], 4 => ['Új ágyak', '+2 ágy.'], 5 => ['Harmadik orvos', '+2 ágy, és még egy orvosi hely.'], 6 => ['Új ágyak', '+2 ágy.'], 7 => ['Seborvosi műszerek', 'Feleannyi súlyos seb hagy maradandó nyomot.'], 8 => ['Új ágyak', '+2 ágy.'], 9 => ['Gyógynövénykert', 'Az ágyon fekvők 10%-kal gyorsabban gyógyulnak.'], 10 => ['Negyedik orvos', '+2 ágy, és még egy orvosi hely.'], 11 => ['Új ágyak', '+2 ágy.'], 12 => ['Balneum', '+2 ágy. Aki felépül, a fürdő után +3 morállal tér vissza.']],
 ];
-const GAME_BUILDING_MAX = ['hospital' => 12, 'training' => 8, 'smithy' => 10, 'stable' => 8, 'warehouse' => 8];
+const GAME_BUILDING_MAX = ['research' => 5, 'bath' => 5, 'sawmill' => 5, 'hospital' => 12, 'training' => 8, 'smithy' => 10, 'stable' => 8, 'warehouse' => 8];
 /** Az istálló és a raktár képességeinek számai. foal: ennyi naponta születik csikó. */
 const GAME_STABLE = ['rest' => [1 => 10, 2 => 15, 5 => 20], 'shoes' => 0.5, 'buy' => 0.85, 'sell' => 1.5, 'foal' => 21];
-const GAME_STORE = ['shelves' => 30, 'wage' => 0.9, 'ramp' => 1];
+const GAME_STORE = ['shelves' => 30, 'wage' => 0.9, 'ramp' => 10];
 
 /** Ennyi százalékot pihennek a lovak egy nap alatt. */
 function game_horse_rest(PDO $pdo): int
@@ -59,7 +62,7 @@ function game_horse_rest(PDO $pdo): int
     $level = game_building_level($pdo, 'stable');
     $best = 10;
     foreach (GAME_STABLE['rest'] as $from => $rest) if ($level >= $from) $best = $rest;
-    return $best;
+    return $best + game_bonus($pdo, 'horse');
 }
 
 /** A ló ára az istálló szintje szerint: [vétel, eladás]. @return array{0:int,1:int} */
@@ -146,6 +149,7 @@ function game_give_horse(PDO $pdo, array $soldier, int $horse): string
 /** A lovas szakasz gyorsabban felderít. @param int[] $ids */
 function game_scout_hours(PDO $pdo, array $ids, int $hours): int
 {
+    $hours *= 1 - min(50, game_bonus($pdo, 'scout')) / 100;
     return max(1, (int) ceil(round($hours * (1 - GAME_MOUNTED['scout'] * count(game_own_horses($pdo, $ids)) / max(1, count($ids))), 3)));
 }
 

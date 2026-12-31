@@ -15,6 +15,7 @@ const GAME_LOCKS = [
     'stable' => ['name' => 'Istálló', 'level' => 2, 'page' => 'stable', 'text' => 'Építsd fel az istállót: két lóval nyit. Magatokkal vihetitek őket az ösvényekre, és velük több leletet találtok.'],
     'palisade' => ['name' => 'Palánk', 'how' => 'Akkor építhető, amikor az őrszemek meglátják az első barbárt.', 'page' => 'defence', 'text' => 'Védelmet építhetsz a barbár betörések ellen.'],
     'smithy' => ['name' => 'Kovácsműhely', 'level' => 3, 'page' => 'smithy', 'text' => 'Építsd fel a műhelyt: vasérccel és faszénnel erősebb fegyvereket és vérteket kovácsolhattok. A fényes darabokhoz tervrajzokat is gyűjts: a kereskedő híreiből, elejtett levelekből és a városoktól.'],
+    'research' => ['name' => 'Kutatósátor', 'level' => 3, 'page' => 'research', 'text' => 'Építsd fel a Kutatósátrat: új technológiákat, épületeket, fegyverkiegészítőket és saját tervrajzokat dolgozhattok ki benne.'],
     'leader' => ['name' => 'Alakulatvezetők', 'how' => 'Egy 3. szintű katona és 4. szintű Gyakorlótér kell hozzá.', 'page' => 'training', 'text' => 'Vezetőt képezhetsz az alakulataid élére. Több tapasztalatot szereznek mellette, erősíti őket, és összetartja a sort.'],
     'diplomacy' => ['name' => 'Diplomácia', 'level' => 3, 'page' => 'diplomacy', 'text' => 'Követeket küldhetsz a szomszédokhoz, szerződést köthetsz, és teljesítheted a kéréseiket.'],
     'doctor' => ['name' => 'Orvosképzés', 'level' => 3, 'page' => 'training', 'text' => 'Orvost képezhetsz, aki gyorsítja a sebesültek felépülését.'],
@@ -24,7 +25,7 @@ const GAME_LOCKS = [
 
 /** Melyik művelethez melyik zárnak kell nyitva lennie. */
 const GAME_LOCKED_ACTIONS = [
-    'start_recruit_training' => 'recruit', 'horse_buy' => 'stable', 'horse_sell' => 'stable', 'horse_give' => 'stable', 'build_palisade' => 'palisade', 'build_work' => 'palisade', 'forge' => 'smithy', 'forge_new' => 'smithy', 'plan_copy' => 'diplomacy',
+    'start_recruit_training' => 'recruit', 'horse_buy' => 'stable', 'horse_sell' => 'stable', 'horse_give' => 'stable', 'build_palisade' => 'palisade', 'build_work' => 'palisade', 'forge' => 'smithy', 'forge_new' => 'smithy', 'plan_copy' => 'diplomacy', 'study' => 'research', 'draft' => 'research', 'scholar_appoint' => 'research',
     'diplomacy_action' => 'diplomacy', 'treaty_sign' => 'diplomacy', 'request_fulfil' => 'diplomacy', 'diplomacy_loan' => 'diplomacy',
     'craft' => 'campaign', 'campaign_send' => 'campaign', 'career_answer' => 'career', 'career_promote' => 'career', 'career_patron' => 'career',
 ];

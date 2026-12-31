@@ -24,7 +24,7 @@ function game_plan_info(string $key): ?array
 {
     if (isset(GAME_PLAN_ITEMS[$key])) return ['name' => GAME_SMITH_BASES[$key]['tab'], 'pages' => GAME_PLAN_ITEMS[$key], 'base' => $key, 'color' => ''];
     $g = game_gear($key);
-    if (!isset(GAME_SMITH_BASES[$g['base']]) || $g['color'] === '' || $g['plus']) return null;
+    if (!isset(GAME_SMITH_BASES[$g['base']]) || $g['color'] === '' || $g['plus'] || $g['fit'] !== '') return null;
     return ['name' => GAME_SMITH_BASES[$g['base']]['tab'] . ', ' . GAME_SMITH_COLORS[$g['color']]['name'] . ' izzítás', 'pages' => GAME_PLAN_PAGES[$g['color']][(int) in_array($g['base'], GAME_PLAN_HEAVY, true)], 'base' => $g['base'], 'color' => $g['color']];
 }
 
@@ -137,7 +137,7 @@ function game_plan_add(PDO $pdo, string $plan, string $from): array
 /** Ekkora eséllyel előkerül egy lap, ha a műhely már megnyílt. @return array{name:string,have:int,pages:int,text:string}|null */
 function game_plan_find(PDO $pdo, int $chance, string $from): ?array
 {
-    if (!game_is_open($pdo, 'smithy') || random_int(1, 100) > $chance || !($list = game_plan_weights($pdo))) return null;
+    if (!game_is_open($pdo, 'smithy') || random_int(1, 100) > $chance * (1 + game_bonus($pdo, 'plan') / 100) || !($list = game_plan_weights($pdo))) return null;
     return game_plan_add($pdo, game_plan_draw($list, random_int(0, array_sum($list) - 1)), $from);
 }
 

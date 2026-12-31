@@ -64,7 +64,7 @@ function game_supply_need(int $soldiers, ?int $day = null): int
 function game_payday_need(PDO $pdo): int
 {
     $need = game_supply_need((int) $pdo->query('SELECT COUNT(*) FROM soldiers')->fetchColumn(), game_state_int($pdo, 'next_payday_day'));
-    return max(1, $need - (int) (game_building_level($pdo, 'warehouse') >= 2) - (int) game_talent($pdo, 'kitchen'));
+    return max(1, $need - (int) (game_building_level($pdo, 'warehouse') >= 2) - game_bonus($pdo, 'food'));
 }
 
 /** Télen zsoldnaponként ennyi katonára kell egy köteg rőzse a tüzekhez; ha semennyi sincs, ennyi morál vész el. */
@@ -178,6 +178,7 @@ function game_retire_veterans(PDO $pdo, int $day, string $now): void
         $pdo->prepare('DELETE FROM soldiers WHERE id=?')->execute([$id]);
         game_add_prestige($pdo, 'veteran');
         game_log_event($pdo, $now, 'quest', $s['name'] . ' ' . GAME_RETIRE_AGE . ' éves lett, és letelt a szolgálata. Földet és római polgárjogot kapott. A helyére új katonát kell képezni.' . ($horse ? ' Lova, ' . $horse['name'] . ', új gazdára vár az istállóban.' : ''));
+        game_mail($pdo, $now, 'story', $s['name'] . ' leszerelt', $s['name'] . ' letöltötte a szolgálatát. Földet és római polgárjogot kapott, a felszerelése visszakerült a raktárba. Helyére új katonát kell képezni.', 'training');
     }
 }
 
