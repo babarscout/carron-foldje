@@ -91,11 +91,42 @@ function game_plan_weights(PDO $pdo): array
     return $list;
 }
 
-/** Egy lap bekerül a gyűjteménybe. @return array{name:string,have:int,pages:int,text:string} */
+/**
+ * Napló a megszerzett lapokról: melyik rajz, hányadik lap, honnan és melyik napon. A seen fölötti sorszámok újak.
+ * Régi mentésnél az eseménynaplóból áll össze.
+ * @return array{seen:int,list:list<array{id:int,plan:string,have:int,from:string,day:int}>}
+ */
+function game_plan_log(PDO $pdo): array
+{
+    $log = json_decode((string) $pdo->query("SELECT v FROM game_state WHERE k='plan_log'")->fetchColumn(), true);
+    if (is_array($log)) return $log;
+    $names = array_column(array_map(static fn (string $k, array $p): array => [$p['name'], $k], array_keys(game_plan_list()), game_plan_list()), 1, 0);
+    $today = game_state_int($pdo, 'day_counter');
+    $now = strtotime(game_simulated_time($pdo));
+    $list = [];
+    foreach ($pdo->query("SELECT at,message FROM game_events WHERE message LIKE 'Tervrajz: %' ORDER BY id")->fetchAll(PDO::FETCH_NUM) as [$at, $m]) {
+        if (preg_match('~^Tervrajz: (.+), (\d+)/\d+ lap.* Forrás: (.+)\.$~u', $m, $x) && isset($names[$x[1]])) $list[] = ['id' => count($list) + 1, 'plan' => $names[$x[1]], 'have' => (int) $x[2], 'from' => $x[3], 'day' => max(0, $today - max(0, intdiv($now - strtotime($at), 86400)))];
+    }
+    return ['seen' => 0, 'list' => $list];
+}
+
+/** A játékos megnézte a jegyzetet: innentől egyik lap sem új. */
+function game_plan_log_seen(PDO $pdo): void
+{
+    $log = game_plan_log($pdo);
+    $log['seen'] = $log['list'] ? max(array_column($log['list'], 'id')) : 0;
+    game_set_state($pdo, 'plan_log', json_encode($log));
+}
+
+/** Egy lap bekerül a gyűjteménybe. Kész rajzhoz sosem jár több lap: a game_plan_weights() kihagyja. @return array{name:string,have:int,pages:int,text:string} */
 function game_plan_add(PDO $pdo, string $plan, string $from): array
 {
     $have = game_plans($pdo);
     $p = game_plan_info($plan);
+    if (($have[$plan] ?? 0) >= $p['pages']) throw new RuntimeException('Ez a tervrajz már teljes: ' . $p['name'] . '.');
+    $log = game_plan_log($pdo);
+    $log['list'][] = ['id' => 1 + max([0, ...array_column($log['list'], 'id')]), 'plan' => $plan, 'have' => ($have[$plan] ?? 0) + 1, 'from' => $from, 'day' => game_state_int($pdo, 'day_counter')];
+    game_set_state($pdo, 'plan_log', json_encode(['list' => array_slice($log['list'], -80)] + $log));
     $have[$plan] = min($p['pages'], ($have[$plan] ?? 0) + 1);
     game_set_state($pdo, 'plans', json_encode($have));
     $text = 'Tervrajz: ' . $p['name'] . ', ' . $have[$plan] . '/' . $p['pages'] . ' lap' . ($have[$plan] >= $p['pages'] ? '. Összeállt, a Kovácsműhely már dolgozhat belőle!' : '.');
@@ -164,7 +195,7 @@ function game_city_view(PDO $pdo): array
         return ['score' => $c['score'], 'wait' => $c['wait'], 'any' => $p !== null, 'text' => !$p ? '' : match ($c['tell']) {
             'open' => 'A mester ládájában ez a rajz lapul: ' . $p['name'] . '.',
             'kind' => 'Azt beszélik, a mester ilyesmin dolgozik: ' . mb_strtolower(GAME_SMITH_BASES[$p['base']]['tab']) . '.',
-            default => 'A mester nem árulja el, mit őriz a ládájában.',
+            default => 'A mester nem árulja el, melyik rajz van a ládájában. Másolás után derül ki, de biztosan olyan, ami még hiányzik nektek.',
         }];
     }, game_city_plans($pdo));
 }

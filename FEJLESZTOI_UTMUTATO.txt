@@ -421,3 +421,8 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - Adatbázis-verzió: 23. Állapotkulcsok: talents, saga, urgent.
 - Új műveletek: quest_accept (level), urgent_help, urgent_decline, saga_start, saga_step, saga_choose, talent_learn, talent_reset, officer_appoint, officer_dismiss, save_item_sheet; az ally mező a journey_start és a campaign_send műveletnél.
 - index.php: smithUpgrade, gearStats (a game_item_stats párja), devEdit, devTable, talentsTab, officersTab, urgentBox, sagaBox, pickQuest, allies, jointLine.
+
+0.28.1 – ÉRTHETŐ FELADATOK ÉS TERVRAJZOK
+----------------------------------------
+- game-plans.php: game_plan_log (állapotkulcs: plan_log, a megszerzett lapok naplója), game_plan_log_seen. Új művelet: plans_seen.
+- index.php: taskGuide (lépések és gombfelirat feladatfajtánként), taskGo (oda visz), taskWork, tripReasons, planFound, planUse, planGo. Új feladatfajtánál a taskGuide-ba is kell egy sor.

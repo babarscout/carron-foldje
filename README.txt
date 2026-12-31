@@ -290,3 +290,11 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - Közös út: +25 kapcsolattól egy szomszéd harcosokat ad hadjáratra vagy veszélyes ösvényre, és viszi a része pénzét.
 - Küldetések: sima, nehéz vagy becsületbeli vállalás. Sürgős hírek, amelyek 1–2 napig élnek. Négy történet, négy-négy lépéssel és háromféle befejezéssel.
 - Küldetésért relikvia nem jár, tervlap igen.
+
+0.28.1 – ÉRTHETŐ FELADATOK ÉS TERVRAJZOK (2026-12-31)
+-----------------------------------------------------
+- A történeteknél és a sürgős híreknél lépésenként látszik a teendő. A gomb oda visz, ahol a feladat elvégezhető: az ösvényválasztóhoz, egy erdőhöz, egy ismeretlen hexához vagy a Gyakorlótérre. A küldetések gombja is.
+- Az ösvényválasztó kiírja, melyik feladathoz kell ösvényt járni, és a veszélyes ösvényre itt is hívható szomszéd.
+- Városban, küldetésért vagy történetért kapott tervlapnál ablak mutatja, melyik rajz az, hány lapja van meg és mire jó.
+- A Tervrajzok fülön a friss lapok ÚJ jelet kapnak, és látszik, melyik napon és honnan jöttek. A város lapján is ott van, mit szereztetek onnan.
+- Teljes tervrajzból több lap nem szerezhető.
