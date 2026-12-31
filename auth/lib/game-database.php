@@ -9,6 +9,7 @@ require_once __DIR__ . '/game-gallia.php';
 require_once __DIR__ . '/game-places.php';
 require_once __DIR__ . '/game-garrison.php';
 require_once __DIR__ . '/game-battle.php';
+require_once __DIR__ . '/game-combat.php';
 require_once __DIR__ . '/game-styles.php';
 require_once __DIR__ . '/game-training.php';
 require_once __DIR__ . '/game-camp.php';
@@ -40,7 +41,7 @@ require_once __DIR__ . '/game-mail.php';
 require_once __DIR__ . '/game-joint.php';
 require_once __DIR__ . '/game-quests.php';
 
-const PLAYER_GAME_SCHEMA_VERSION = 27;
+const PLAYER_GAME_SCHEMA_VERSION = 28;
 
 function player_game_directory(): string
 {
@@ -113,6 +114,7 @@ function player_game_initialize_schema(PDO $pdo): void
     player_game_v25_schema($pdo);
     player_game_v26_schema($pdo);
     player_game_v27_schema($pdo);
+    player_game_v28_schema($pdo);
     $q = $pdo->prepare('INSERT INTO game_schema_migrations(version) VALUES (:version)');
     $q->execute(['version' => PLAYER_GAME_SCHEMA_VERSION]);
 }

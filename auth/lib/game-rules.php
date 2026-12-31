@@ -417,7 +417,7 @@ function game_rules_for_client(): array
 {
     return [
         'camp' => ['fame' => GAME_FAME['camp']] + GAME_CAMP, 'duties' => GAME_DUTIES, 'dutyWays' => GAME_DUTY_WAYS, 'duty' => GAME_DUTY, 'named' => GAME_NAMED, 'routeSeasons' => GAME_ROUTE_SEASONS,
-        'mine' => GAME_MINE, 'mineable' => GAME_MINE_PLACES, 'styleSteps' => GAME_STYLE_STEPS, 'shieldGuard' => GAME_SHIELD_GUARD,
+        'mine' => GAME_MINE, 'mineable' => GAME_MINE_PLACES, 'styleSteps' => GAME_STYLE_STEPS, 'fight' => ['intents' => GAME_INTENTS, 'edge' => GAME_INTENT_EDGE, 'stamina' => GAME_STAMINA, 'effects' => GAME_EFFECTS, 'damage' => GAME_DAMAGE, 'armor' => GAME_ARMOR_VS, 'specials' => GAME_STYLE_SPECIALS, 'tricks' => GAME_FOE_SPECIALS, 'arts' => array_map(static fn (array $a): array => array_slice($a, 0, 3), GAME_FOE_ARTS), 'counter' => GAME_COUNTER_FORCE], 'shieldGuard' => GAME_SHIELD_GUARD,
         'find' => GAME_FIND_CHANCE, 'clashRounds' => GAME_CLASH_ROUNDS, 'clashAgain' => GAME_CLASH_AGAIN_CSP,
         'provinces' => GAME_PROVINCES, 'provinceDefault' => GAME_PROVINCE_DEFAULT, 'maxService' => GAME_CAMPAIGN_MAX_SERVICE,
         'retireAge' => GAME_RETIRE_AGE, 'recruitAge' => GAME_RECRUIT_AGE, 'veteransPerCrate' => GAME_VETERANS_PER_CRATE, 'seasons' => GAME_SEASONS, 'traits' => GAME_TRAITS, 'medals' => GAME_MEDALS, 'medalAttack' => GAME_MEDAL_ATTACK, 'friendAttack' => GAME_FRIEND_ATTACK, 'scars' => GAME_SCARS,

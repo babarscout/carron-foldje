@@ -41,7 +41,7 @@ const GAME_QUEST_LIMIT = 3;
 /**
  * Küldetések: a goal határai közül véletlen cél, jutalom = goal × gold ezüst, xp = parancsnoki XP, fame = hírnév fajtája (GAME_FAME).
  * lock: amíg ez a rész zárva van, a küldetés sem fogadható el (GAME_LOCKS). give: ezt a tárgyat kell átadni a raktárból.
- * need: csak akkor érkezik, ha van hozzá ismert hegy (mountain), hegyi bejárat (cave), vagy volt már betörés (raid).
+ * need: csak akkor érkezik, ha van hozzá ismert hegy (mountain), vagy volt már betörés (raid).
  * Egy új játék az első nyolccal indul.
  */
 const GAME_QUESTS = [
@@ -55,7 +55,7 @@ const GAME_QUESTS = [
     'campaign' => ['title' => 'Hadba hív a szenátus', 'text' => 'Küldj egységet hadjáratra, szolgáljon legalább egy teljes napot, majd térjen haza.', 'unit' => 'lezárt hadjárat', 'goal' => [1, 1], 'gold' => 90, 'xp' => 3, 'fame' => 'quest', 'lock' => 'campaign'],
     'field' => ['title' => 'Kenyér a határon', 'text' => 'A senatus látni akarja, hogy a helyőrség el tudja tartani magát. Műveljétek meg a szomszédos földeket.', 'unit' => 'befejezett földmunka', 'goal' => [2, 3], 'gold' => 14, 'xp' => 1, 'fame' => 'task'],
     'mine' => ['title' => 'A hegy vasa', 'text' => 'A fegyvergyártók vasra várnak. Küldj csapatot bányászni egy ismert hegyre.', 'unit' => 'befejezett bányászat', 'goal' => [1, 2], 'gold' => 25, 'xp' => 1, 'fame' => 'task', 'need' => 'mountain'],
-    'mountain' => ['title' => 'Fáklyával a mélybe', 'text' => 'Egy földmérő a hegyi járatok rajzát kéri. Járjatok végig ösvényeket a hegyben.', 'unit' => 'végigjárt hegyi ösvény', 'goal' => [1, 2], 'gold' => 30, 'xp' => 2, 'fame' => 'task', 'need' => 'cave'],
+    'mountain' => ['title' => 'Fáklyával a mélybe', 'text' => 'Egy földmérő a hegyi járatok rajzát kéri. Járjatok végig ösvényeket a hegyben.', 'unit' => 'végigjárt hegyi ösvény', 'goal' => [1, 2], 'gold' => 30, 'xp' => 2, 'fame' => 'task', 'need' => 'mountain'],
     'wolf' => ['title' => 'Farkasok éve', 'text' => 'A pásztorok nem mernek legeltetni. Győzzetek le farkasokat az ösvényeken.', 'unit' => 'legyőzött farkas', 'goal' => [3, 6], 'gold' => 11, 'xp' => 2, 'fame' => 'task'],
     'boar' => ['title' => 'Vaddisznók a vetésben', 'text' => 'Egész táblákat túrnak ki éjszakánként. Győzzetek le vaddisznókat az ösvényeken.', 'unit' => 'legyőzött vaddisznó', 'goal' => [2, 5], 'gold' => 13, 'xp' => 2, 'fame' => 'task'],
     'raid' => ['title' => 'A határ őrei', 'text' => 'Róma bátorságot vár a peremvidéken. Verjetek vissza egy barbár betörést.', 'unit' => 'visszavert betörés', 'goal' => [1, 1], 'gold' => 90, 'xp' => 3, 'fame' => 'quest', 'need' => 'raid'],
@@ -201,7 +201,6 @@ function game_quest_possible(PDO $pdo, string $kind, array $open): bool
     if (isset($rule['lock']) && !in_array($rule['lock'], $open, true)) return false;
     return match ($rule['need'] ?? '') {
         'mountain' => (bool) $pdo->query("SELECT 1 FROM map_hexes WHERE discovered=1 AND terrain='mountain' LIMIT 1")->fetchColumn(),
-        'cave' => (bool) $pdo->query("SELECT 1 FROM map_hexes WHERE discovered=1 AND site='cave' LIMIT 1")->fetchColumn(),
         'raid' => (bool) $pdo->query('SELECT 1 FROM raids LIMIT 1')->fetchColumn(),
         default => true,
     };

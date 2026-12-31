@@ -14,13 +14,20 @@ declare(strict_types=1);
  */
 const GAME_ROUTES = [
     'short' => ['csp' => 5, 'meet' => 18, 'danger' => 0.6, 'guard' => 0.0, 'gold' => [5, 10], 'xp' => 1, 'lead' => 1, 'prize' => 25, 'supplies' => 10, 'rest' => 1, 'risk' => 1, 'label' => 'Könnyű', 'advice' => 'Kezdő szakasznak is való.'],
-    'mid' => ['csp' => 10, 'meet' => 24, 'danger' => 1.0, 'guard' => 1.1, 'gold' => [20, 30], 'xp' => 3, 'lead' => 2, 'prize' => 35, 'supplies' => 20, 'rest' => 2, 'risk' => 2, 'label' => 'Közepes', 'advice' => 'Legalább nyolc katonával induljatok.'],
-    'long' => ['csp' => 15, 'meet' => 30, 'danger' => 1.3, 'guard' => 1.5, 'gold' => [45, 65], 'xp' => 6, 'lead' => 4, 'prize' => 60, 'supplies' => 35, 'rest' => 3, 'risk' => 3, 'label' => 'Veszélyes', 'advice' => 'Felszerelt, 2–3. szintű szakasznak való. Számítsatok sebesültekre.'],
+    'mid' => ['csp' => 10, 'meet' => 24, 'danger' => 1.0, 'guard' => 1.4, 'gold' => [20, 30], 'xp' => 3, 'lead' => 2, 'prize' => 35, 'supplies' => 20, 'rest' => 2, 'risk' => 2, 'label' => 'Közepes', 'advice' => 'Legalább nyolc katonával induljatok.'],
+    'long' => ['csp' => 15, 'meet' => 30, 'danger' => 1.8, 'guard' => 2.2, 'gold' => [45, 65], 'xp' => 6, 'lead' => 4, 'prize' => 60, 'supplies' => 35, 'rest' => 3, 'risk' => 3, 'label' => 'Veszélyes', 'advice' => 'Felszerelt, 2–3. szintű szakasznak való. Számítsatok sebesültekre.'],
 ];
 /** Az őr kikerülésekor a pénznek csak ennyi része jár, lelet nem. */
 const GAME_ROUTE_EVADED = 0.5;
-/** A hegyi ösvényeken ennyi ezüsttel több van. */
-const GAME_ROUTE_MOUNTAIN = 8;
+/**
+ * Hegyi ösvények: mindig mindhárom hossz megvan. A közös szabályokat írja felül. Az őrök itt a rövid út végén is ott állnak.
+ * gold: ezüst; count: hány szörny jut egy nyolcfős szakaszra útközben és a végén; pay: a szörnyek miatt ennyiszer annyi XP és parancsnoki XP jár; pack: kikből áll egy csapat, guards: kik őrzik az út végét.
+ */
+const GAME_MOUNTAIN_ROUTES = [
+    'short' => ['guard' => 0.7, 'meet' => 20, 'gold' => [25, 40], 'pay' => 3, 'prize' => 35, 'count' => [2, 3], 'pack' => ['goblin', 'goblin_thief', 'goblin'], 'guards' => ['goblin', 'goblin', 'goblin_thief'], 'label' => 'Kemény', 'advice' => 'Kiképzett, legalább 3. szintű szakasznak való. Goblinok, kisebb csapatokban.'],
+    'mid' => ['gold' => [60, 90], 'pay' => 3, 'prize' => 50, 'count' => [3, 3], 'pack' => ['goblin_guard', 'goblin', 'goblin_thief', 'goblin'], 'guards' => ['orc', 'goblin_guard', 'goblin', 'goblin'], 'label' => 'Nagyon kemény', 'advice' => 'Jó fegyver, vért és begyakorolt harcmodor kell hozzá. A végén pajzsosok vagy egy ork vár.'],
+    'long' => ['gold' => [130, 190], 'pay' => 3, 'prize' => 75, 'count' => [2.4, 3], 'pack' => ['orc', 'goblin_guard', 'goblin_thief', 'goblin'], 'guards' => ['goblin_king', 'orc', 'goblin_guard', 'goblin_thief', 'goblin_guard'], 'label' => 'Halálos', 'advice' => 'Csak a legjobb szakaszodat küldd. A végén a Goblinkirály vár, a testőreivel.'],
+];
 
 /** Név, az ösvényt uraló állat, leírás. */
 const GAME_ROUTE_NAMES = [
@@ -30,9 +37,9 @@ const GAME_ROUTE_NAMES = [
         'long' => [['Az öreg kan birodalma', 'boar', 'Az erdő legsötétebb része. Egy hatalmas vadkan és a csordája az úr.'], ['A fekete tölgyes', 'wolf', 'Ide a helyi vadászok sem jönnek. Nagy falka zárja el a kiutat.'], ['Elveszett tábor útja', 'boar', 'Egy eltűnt légiós tábor felé vezet. Vadak őrzik, ami megmaradt belőle.']],
     ],
     'mountain' => [
-        'short' => [['Külső járat', 'wolf', 'A bejárat melletti tágas üregek. Gyorsan megjárható.'], ['Napfényes hasadék', 'wolf', 'Felülről fény szűrődik be, könnyű rajta tájékozódni.']],
-        'mid' => [['Az elhagyott tárna', 'wolf', 'Régi bányajárat, tele érccel. Farkasok húzták meg magukat benne.'], ['Visszhangos folyosó', 'boar', 'Hosszú, kanyargós járat. A végén valami mozog.']],
-        'long' => [['A hegy szíve', 'boar', 'A legmélyebb járat. Aki végigmegy rajta, gazdagon tér haza.'], ['Föld alatti folyó', 'wolf', 'Sötét víz mellett vezet lefelé. Falka lakja a partját.']],
+        'short' => [['Külső járat', 'goblin', 'A bejárat melletti tágas üregek. Goblinok lopkodnak itt, kisebb csapatokban.'], ['Napfényes hasadék', 'goblin_thief', 'Felülről fény szűrődik be. A párkányokról goblin tolvajok figyelnek.']],
+        'mid' => [['Az elhagyott tárna', 'goblin_guard', 'Régi bányajárat, tele érccel. A végén goblin pajzsosok zárják el az utat.'], ['Visszhangos folyosó', 'orc', 'Hosszú, kanyargós járat. A végén valami nagy mozog: egy bárdos ork.']],
+        'long' => [['A Goblinkirály csarnoka', 'goblin_king', 'A legmélyebb terem a hegy szívében. Itt ül trónján a Goblinkirály a testőreivel.'], ['Föld alatti folyó', 'goblin_king', 'Sötét víz mellett vezet lefelé. A túlparton orkok és goblinok táboroznak a királyuk körül.']],
     ],
 ];
 /** Különleges lelet az ösvény végén, hosszúság szerint. A hegy veszélyes ösvényének végén mindig a cave lelete van. */
@@ -41,6 +48,9 @@ const GAME_ROUTE_PRIZES = [
     'mid' => ['backpack', 'rope', 'log'],
     'long' => ['backpack', 'rope', 'iron_ore', 'log'],
     'cave' => ['gem'],
+    // A hegyi utaké.
+    'mountain_short' => ['iron_ore', 'coal'],
+    'mountain_mid' => ['iron_ore', 'coal', 'rope'],
 ];
 /**
  * Új felszerelés csak így kerül a helyőrségbe: minden végigjárt ösvény végén ekkora eséllyel (%) előkerül egy darab,
@@ -48,31 +58,35 @@ const GAME_ROUTE_PRIZES = [
  */
 const GAME_ROUTE_GEAR = 5;
 /** Ennyi van egy leletből; ami nincs itt, abból egy. */
-const GAME_ROUTE_PRIZE_QTY = ['log' => 2, 'brushwood' => 4, 'iron_ore' => 2];
+const GAME_ROUTE_PRIZE_QTY = ['coal' => 2, 'log' => 2, 'brushwood' => 4, 'iron_ore' => 2];
 /** Kovácsalapanyag az ösvény végén, a lelettől függetlenül: esély (%), darab. A hosszú ösvényen vasérc és faszén is jár, a többin az egyik. */
 const GAME_ROUTE_ORES = ['short' => ['chance' => 10, 'qty' => [1, 2]], 'mid' => ['chance' => 25, 'qty' => [1, 2]], 'long' => ['chance' => 50, 'qty' => [1, 2]]];
 
 function game_route_place(array $hex): ?string
 {
-    return $hex['terrain'] === 'forest' ? 'forest' : (($hex['site'] ?? '') === 'cave' ? 'mountain' : null);
+    return in_array($hex['terrain'], ['forest', 'mountain'], true) ? $hex['terrain'] : null;
 }
 
 /** Egy hexa ösvényei. A helyből következnek, ezért mindig ugyanazok. @return array<string,array<string,mixed>> */
-function game_hex_routes(int $q, int $r, string $place, int $homeDistance): array
+function game_hex_routes(int $q, int $r, string $place, int $homeDistance, bool $cave = false): array
 {
     $dice = static fn (string $what): int => crc32("route:$what:$q:$r") >> 4;
     $kinds = array_keys(GAME_ROUTES);
     // A helyőrség melletti erdőben mindhárom megvan, máshol egy, kettő vagy három.
     $count = $homeDistance <= 1 ? 3 : [1, 2, 2, 3][$dice('count') % 4];
+    if ($place === 'mountain') $count = 3;
     if ($count === 1) $kinds = [$kinds[$dice('which') % 3]];
     if ($count === 2) array_splice($kinds, $dice('which') % 3, 1);
     $list = [];
     foreach ($kinds as $k) {
         $names = GAME_ROUTE_NAMES[$place][$k];
         [$name, $animal, $text] = $names[$dice($k . 'name') % count($names)];
-        $prizes = GAME_ROUTE_PRIZES[$place === 'mountain' && $k === 'long' ? 'cave' : $k];
+        $prizes = GAME_ROUTE_PRIZES[$cave && $k === 'long' ? 'cave' : ($place === 'mountain' && $k !== 'long' ? 'mountain_' . $k : $k)];
         $rule = GAME_ROUTES[$k];
-        if ($place === 'mountain') $rule['gold'] = array_map(static fn (int $n): int => $n + GAME_ROUTE_MOUNTAIN, $rule['gold']);
+        if ($place === 'mountain') {
+            $own = GAME_MOUNTAIN_ROUTES[$k];
+            $rule = array_diff_key($own, ['pay' => 1, 'pack' => 1, 'guards' => 1, 'count' => 1]) + ['xp' => $rule['xp'] * $own['pay'], 'lead' => $rule['lead'] * 2] + $rule;
+        }
         $list[$k] = ['kind' => $k, 'q' => $q, 'r' => $r, 'place' => $place, 'name' => $name, 'animal' => $animal, 'text' => $text, 'item' => $item = $prizes[$dice($k . 'prize') % count($prizes)], 'item_qty' => GAME_ROUTE_PRIZE_QTY[$item] ?? 1] + $rule;
     }
     return $list;
@@ -98,22 +112,24 @@ const GAME_ROUTE_SEASONS = [
 /** Az ösvény számai az adott évszakban. Induláskor rögzülnek, így út közben nem változnak. */
 function game_route_in_season(array $x, string $season): array
 {
+    // A hegy belsejében nincs évszak.
+    if ($x['place'] === 'mountain') return $x;
     $s = GAME_ROUTE_SEASONS[$season];
     foreach (['meet', 'prize', 'supplies'] as $k) $x[$k] = max(5, min(90, $x[$k] + $s[$k]));
     $x['gold'] = array_map(static fn (int $n): int => (int) round($n * $s['gold']), $x['gold']);
     return ['beast' => $s['beast']] + $x;
 }
 
-/** Az ismert erdők és hegyi bejáratok ösvényei a felületnek. @return array<string,list<array<string,mixed>>> */
+/** Az ismert erdők és hegyek ösvényei a felületnek. @return array<string,list<array<string,mixed>>> */
 function game_routes_view(PDO $pdo): array
 {
     $home = $pdo->query('SELECT q,r FROM map_hexes WHERE is_home=1')->fetch(PDO::FETCH_ASSOC);
     $day = game_state_int($pdo, 'day_counter');
     $rest = game_routes_resting($pdo);
     $all = [];
-    foreach ($pdo->query("SELECT q,r,terrain,site FROM map_hexes WHERE discovered=1 AND (terrain='forest' OR site='cave')")->fetchAll(PDO::FETCH_ASSOC) as $h) {
+    foreach ($pdo->query("SELECT q,r,terrain,site FROM map_hexes WHERE discovered=1 AND terrain IN ('forest','mountain')")->fetchAll(PDO::FETCH_ASSOC) as $h) {
         $q = (int) $h['q']; $r = (int) $h['r'];
-        $routes = game_hex_routes($q, $r, game_route_place($h), game_hex_distance((int) $home['q'], (int) $home['r'], $q, $r));
+        $routes = game_hex_routes($q, $r, game_route_place($h), game_hex_distance((int) $home['q'], (int) $home['r'], $q, $r), $h['site'] === 'cave');
         foreach ($routes as $k => $x) $routes[$k] = ['wait' => max(0, ($rest["$q:$r:$k"] ?? 0) - $day)] + game_route_in_season($x, game_season($day));
         $all["$q:$r"] = array_values($routes);
     }
@@ -143,7 +159,7 @@ function game_pick_route(PDO $pdo, int $q, int $r, string $kind): array
         game_save_route($pdo, $x);
         return $x;
     }
-    throw new RuntimeException('Ezt az ösvényt még nem ismeritek. Válassz egy felfedezett erdőt vagy hegyi bejáratot.');
+    throw new RuntimeException('Ezt az ösvényt még nem ismeritek. Válassz egy felfedezett erdőt vagy hegyet.');
 }
 
 /** Mi lehetne a következő új darab? Csoportonként a legjobb tárgyatok után következő; ha semmi sincs, a legegyszerűbb. @return list<string> */

@@ -7,14 +7,16 @@ declare(strict_types=1);
 // CSP-be nem kerül. A csatában az a harcmodor választható, amelyet a szakasz vezetője ismer.
 // ================================================================
 
-/** Fokozatonként: lead = szükséges vezetői erő (game_leader_score), days = ennyi napig gyakorol, közben nem vethető be. */
+/**
+ * Fokozatonként: lead = szükséges vezetői erő (game_leader_score), days = ennyi napig gyakorol, közben nem vethető be,
+ * wins = ennyi csatát kell előbb megnyernie az előző fokozattal az ösvényeken, ground = a Gyakorlótér szintje.
+ */
 const GAME_STYLE_STEPS = [
-    'testudo' => [1 => ['lead' => 4, 'days' => 2], 2 => ['lead' => 7, 'days' => 3], 3 => ['lead' => 10, 'days' => 5]],
-    'imber' => [1 => ['lead' => 4, 'days' => 2], 2 => ['lead' => 7, 'days' => 3], 3 => ['lead' => 10, 'days' => 5]],
-    'cuneus' => [1 => ['lead' => 4, 'days' => 2], 2 => ['lead' => 7, 'days' => 3], 3 => ['lead' => 11, 'days' => 5]],
-    'impetus' => [1 => ['lead' => 5, 'days' => 3], 2 => ['lead' => 8, 'days' => 4], 3 => ['lead' => 12, 'days' => 6]],
+    'testudo' => [1 => ['lead' => 5, 'days' => 3, 'wins' => 0, 'ground' => 1], 2 => ['lead' => 9, 'days' => 5, 'wins' => 6, 'ground' => 5], 3 => ['lead' => 14, 'days' => 8, 'wins' => 18, 'ground' => 8]],
+    'imber' => [1 => ['lead' => 5, 'days' => 3, 'wins' => 0, 'ground' => 1], 2 => ['lead' => 9, 'days' => 5, 'wins' => 6, 'ground' => 5], 3 => ['lead' => 14, 'days' => 8, 'wins' => 18, 'ground' => 8]],
+    'cuneus' => [1 => ['lead' => 6, 'days' => 4, 'wins' => 0, 'ground' => 2], 2 => ['lead' => 10, 'days' => 6, 'wins' => 8, 'ground' => 6], 3 => ['lead' => 15, 'days' => 9, 'wins' => 20, 'ground' => 9]],
+    'impetus' => [1 => ['lead' => 7, 'days' => 4, 'wins' => 0, 'ground' => 3], 2 => ['lead' => 11, 'days' => 6, 'wins' => 8, 'ground' => 6], 3 => ['lead' => 16, 'days' => 9, 'wins' => 20, 'ground' => 10]],
 ];
-
 /** Amit a vezetők már tudnak. @return array<int,array<string,int>> katona => harcmodor => fokozat */
 function game_leader_styles(PDO $pdo): array
 {
@@ -31,6 +33,14 @@ function game_style_tiers(PDO $pdo, ?int $leader): array
     return ['acies' => 1] + ($leader === null ? [] : game_leader_styles($pdo)[$leader] ?? []) + array_fill_keys(array_keys(GAME_STYLE_STEPS), 0);
 }
 
+/** Hány csatát nyert egy vezető az egyes harcmodorokkal? @return array<int,array<string,int>> */
+function game_style_wins(PDO $pdo): array
+{
+    $list = [];
+    foreach ($pdo->query('SELECT soldier_id,style,wins FROM leader_styles WHERE wins>0')->fetchAll(PDO::FETCH_ASSOC) as $r) $list[(int) $r['soldier_id']][$r['style']] = (int) $r['wins'];
+    return $list;
+}
+
 function game_set_leader_style(PDO $pdo, int $id, string $key, int $tier): void
 {
     $pdo->prepare('INSERT INTO leader_styles(soldier_id,style,tier) VALUES(?,?,?) ON CONFLICT(soldier_id,style) DO UPDATE SET tier=MAX(tier,excluded.tier)')->execute([$id, $key, $tier]);
@@ -44,10 +54,11 @@ function game_start_style(PDO $pdo, array $soldier, string $key): string
     if ((int) $soldier['leader'] !== 1) throw new RuntimeException('Harcmodort csak kiképzett alakulatvezető tanulhat.');
     $tier = game_style_tiers($pdo, $id)[$key] + 1;
     $rule = $steps[$tier] ?? throw new RuntimeException($soldier['name'] . ' ezt a harcmodort már a legmagasabb fokozaton ismeri.');
-    $need = GAME_STYLES[$key]['need'];
-    if ($need && game_building_level($pdo, $need[0]) < $need[1]) throw new RuntimeException('Ehhez a Gyakorlótér ' . $need[1] . '. szintje kell.');
+    if (game_building_level($pdo, 'training') < $rule['ground']) throw new RuntimeException('Ehhez a Gyakorlótér ' . $rule['ground'] . '. szintje kell.');
     $lead = game_leader_score($soldier);
     if ($lead < $rule['lead']) throw new RuntimeException('Ehhez ' . $rule['lead'] . ' vezetői erő kell, ' . $soldier['name'] . ' ereje most ' . $lead . '.');
+    $wins = game_style_wins($pdo)[$id][$key] ?? 0;
+    if ($wins < $rule['wins'] && !game_free_work()) throw new RuntimeException('Ehhez ' . $rule['wins'] . ' győzelem kell ezzel a harcmodorral az ösvényeken, ' . $soldier['name'] . ' eddig ennyit nyert: ' . $wins . '.');
     if (game_free_work()) {
         game_set_leader_style($pdo, $id, $key, $tier);
         return $soldier['name'] . ' megtanulta: ' . GAME_STYLES[$key]['title'] . ', ' . $tier . '. fokozat.';
@@ -109,4 +120,20 @@ function player_game_migrate_v24_to_v25(PDO $pdo): void
     if ($paid) game_set_state($pdo, 'csp', (string) (game_state_int($pdo, 'csp') + $paid));
     $pdo->exec("UPDATE letters SET body=REPLACE(body,'a Parancsnoki sátor Karrier fülén','a parancsnok karakterlapján') WHERE page='career'");
     $pdo->prepare('INSERT INTO game_schema_migrations(version) VALUES (?)')->execute([25]);
+}
+
+// ---------------------------------------------------------------- v27 -> v28
+
+/** A harcmodorral megnyert csaták; új játéknál és frissítésnél is ez fut le. */
+function player_game_v28_schema(PDO $pdo): void
+{
+    $pdo->exec('ALTER TABLE leader_styles ADD COLUMN wins INTEGER NOT NULL DEFAULT 0');
+}
+
+function player_game_migrate_v27_to_v28(PDO $pdo): void
+{
+    player_game_v28_schema($pdo);
+    // Amit a vezetők már tudnak, az megmarad, és a győzelmeik is úgy számítanak, mintha megdolgoztak volna érte.
+    foreach (GAME_STYLE_STEPS as $key => $steps) foreach ($steps as $tier => $rule) $pdo->prepare('UPDATE leader_styles SET wins=? WHERE style=? AND tier=?')->execute([$rule['wins'], $key, $tier]);
+    $pdo->prepare('INSERT INTO game_schema_migrations(version) VALUES (?)')->execute([28]);
 }

@@ -44,17 +44,12 @@ const GAME_LAIR_FOES = [
     'dragon_dark' => ['name' => 'Fekete sárkány', 'image' => 'foe_dragon_dark.webp', 'hp' => 150, 'attack' => 21, 'defense' => 11, 'guard' => 6, 'agility' => 6, 'ranged' => true, 'xp' => 90],
     'clock_moth' => ['name' => 'Fogaskerekű lepke', 'image' => 'foe_clock_moth.webp', 'hp' => 42, 'attack' => 11, 'defense' => 6, 'guard' => 1, 'agility' => 8, 'ranged' => true, 'xp' => 18],
     'dragon_fire' => ['name' => 'Tűzköpő sárkány', 'image' => 'foe_dragon_fire.webp', 'hp' => 110, 'attack' => 18, 'defense' => 8, 'guard' => 6, 'agility' => 6, 'ranged' => true, 'xp' => 60],
-    'goblin_king' => ['name' => 'Goblinkirály', 'image' => 'foe_goblin_king.webp', 'hp' => 70, 'attack' => 14, 'defense' => 6, 'guard' => 6, 'agility' => 4, 'ranged' => false, 'xp' => 30],
     'clock_wasp' => ['name' => 'Acéldarázs', 'image' => 'foe_clock_wasp.webp', 'hp' => 36, 'attack' => 14, 'defense' => 5, 'guard' => 2, 'agility' => 9, 'ranged' => false, 'xp' => 18],
     'clock_bug' => ['name' => 'Acélbogár', 'image' => 'foe_clock_bug.webp', 'hp' => 50, 'attack' => 9, 'defense' => 9, 'guard' => 3, 'agility' => 4, 'ranged' => false, 'xp' => 16],
     'clock_bee' => ['name' => 'Rézméh', 'image' => 'foe_clock_bee.webp', 'hp' => 30, 'attack' => 10, 'defense' => 4, 'guard' => 1, 'agility' => 9, 'ranged' => false, 'xp' => 12],
-    'orc' => ['name' => 'Bárdos ork', 'image' => 'foe_orc.webp', 'hp' => 64, 'attack' => 14, 'defense' => 4, 'guard' => 7, 'agility' => 3, 'ranged' => false, 'xp' => 22],
     'dragon_king' => ['name' => 'Sárkánykirály', 'image' => 'foe_dragon_king.webp', 'hp' => 180, 'attack' => 24, 'defense' => 12, 'guard' => 8, 'agility' => 7, 'ranged' => true, 'xp' => 120],
     'lizard' => ['name' => 'Kígyófarkú gyík', 'image' => 'foe_lizard.webp', 'hp' => 18, 'attack' => 5, 'defense' => 1, 'guard' => 4, 'agility' => 8, 'ranged' => false, 'xp' => 4],
-    'goblin_thief' => ['name' => 'Goblin tolvaj', 'image' => 'foe_goblin_thief.webp', 'hp' => 22, 'attack' => 8, 'defense' => 1, 'guard' => 5, 'agility' => 10, 'ranged' => false, 'xp' => 7],
-    'goblin_guard' => ['name' => 'Goblin pajzsos', 'image' => 'foe_goblin_guard.webp', 'hp' => 34, 'attack' => 9, 'defense' => 3, 'guard' => 9, 'agility' => 5, 'ranged' => false, 'xp' => 10],
     'clock_fly' => ['name' => 'Rozsdás bogár', 'image' => 'foe_clock_fly.webp', 'hp' => 20, 'attack' => 7, 'defense' => 3, 'guard' => 2, 'agility' => 8, 'ranged' => false, 'xp' => 6],
-    'goblin' => ['name' => 'Goblin', 'image' => 'foe_goblin.webp', 'hp' => 20, 'attack' => 6, 'defense' => 1, 'guard' => 3, 'agility' => 7, 'ranged' => false, 'xp' => 5],
     'dragon_young' => ['name' => 'Fiatal sárkány', 'image' => 'foe_dragon_young.webp', 'hp' => 70, 'attack' => 13, 'defense' => 6, 'guard' => 4, 'agility' => 5, 'ranged' => true, 'xp' => 32],
 ];
 /**

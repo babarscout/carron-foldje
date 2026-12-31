@@ -2,25 +2,15 @@
 declare(strict_types=1);
 
 // ================================================================
-// CSATARENDSZER
-// Körökre osztott csata, amelyben minden katona és minden állat külön harcol.
-//  1. A lövészek a közelharc előtt ingyen lőnek: az íjász egyszer, a parittyás kétszer (GAME_UNITS).
-//     A választott harcmodor (GAME_STYLES) a szakasz támadását, védelmét és nyitását módosítja.
-//  2. Körönként mindenki egyszer támad, a gyorsabbak előbb (gyorsaság + 1–6 szerencse).
-//  3. Találat: 70% + 2% minden gyorsaságpont-különbségért (35–95%).
-//  4. Sebzés: támadás ±20%, mínusz a célpont védelmének fele. Közelharcos ellen a defense, lövés ellen a guard véd.
-//     A támadás ötöde mindig átüt (GAME_MIN_DAMAGE). A kritikus találat másfélszeres.
-//     Akinek van blokkolása (pajzs vagy a Fejlesztői fülön beállított tárgy), az ekkora eséllyel teljesen kivédi a csapást.
-//  5. Az állatok négyből háromszor az elöl álló közelharcosokra támadnak.
-//  6. Vereség, ha a szakasz fele elesett. Kinevezett vezetővel csak kétharmadnál bomlik fel a sor.
-//  7. Tapasztalat: a szakasz közös XP-jéből mindenki annyit kap, amennyit harcolt (bevitt sebzés,
-//     elviselt sebzés fele, legyőzött állatok).
-//  8. Az elesettek egy része kórházba kerül (GAME_WOUND_CHANCE); a harcmodor és a vezető utasítása ezt módosítja.
-//  9. Egy roham legfeljebb GAME_CLASH_ROUNDS kör. Ha az állatok kitartanak, sebzetten maradnak az ösvényen:
-//     megmaradt életerejükkel újra megtámadhatók. A talpon maradt katonák közben kifújják magukat.
-// Az esély, amit a játékos lát, ugyanennek a csatának sok próbalejátszásából jön.
+// CSATÁK ELŐKÉSZÍTÉSE ÉS LEZÁRÁSA
+// Itt áll össze a két sereg, a harcmodor hatása, a kiírt esély, és itt kerül a mentésbe az eredmény.
+// Magát a harcot (körök, szándékok, találat, vértek, állapothatások) a game-combat.php játssza le.
+//  - Vereség, ha a szakasz fele elesett. Kinevezett vezetővel csak kétharmadnál bomlik fel a sor.
+//  - Tapasztalat: a közös XP-ből mindenki annyit kap, amennyit harcolt (bevitt sebzés, elviselt sebzés fele, legyőzött ellenfelek).
+//  - Az elesettek egy része kórházba kerül (GAME_WOUND_CHANCE); a harcmodor és a vezető utasítása ezt módosítja.
+//  - Egy összecsapás legfeljebb GAME_CLASH_ROUNDS kör. Ha az ellenség kitart, sebzetten marad az ösvényen, és újra megtámadható.
 // ================================================================
-const GAME_BATTLE_TRIALS = 160;
+const GAME_BATTLE_TRIALS = 110;
 /**
  * Harcmodorok az ösvényeken. Az Arcvonalat mindenki ismeri, a többit az alakulatvezetők tanulják meg
  * a Gyakorlótéren (GAME_STYLE_STEPS, game-styles.php). A tiers sorai fokozatonként
@@ -29,31 +19,37 @@ const GAME_BATTLE_TRIALS = 160;
  * front: az állatok csak az első sort érik el; charge: a lovasok ekkora erejű nyitó rohama; need: [épület, szint]; men: [milyen katona, hány] kell hozzá.
  */
 const GAME_STYLES = [
-    'acies' => ['name' => 'Acies', 'title' => 'Arcvonal', 'text' => 'Zárt sor, elöl a gyalogosok, mögöttük a lövészek. Se előnye, se hátránya.', 'melee' => 1.0, 'ranged' => 1.0, 'defense' => 0, 'guard' => 0, 'volleys' => 0, 'front' => false, 'charge' => 0, 'wound' => 0, 'hurt' => 0, 'need' => null, 'men' => null, 'tiers' => []],
-    'testudo' => ['name' => 'Testudo', 'title' => 'Pajzsfal', 'text' => 'Összezárt pajzsok: az első sort nehezebb megsebezni, és a lövészeket semmi sem éri el. A közelharcosok viszont gyengébben ütnek, ezért lassabb a győzelem.', 'melee' => 0.9, 'ranged' => 1.0, 'defense' => 4, 'guard' => 6, 'volleys' => 0, 'front' => true, 'charge' => 0, 'wound' => -8, 'hurt' => 0, 'need' => null, 'men' => ['melee', 2], 'tiers' => [
-        1 => ['gain' => '+4 védelem, nyilak ellen +6; 8%-kal ritkább kórház; −10% támadás'],
-        2 => ['defense' => 6, 'guard' => 9, 'wound' => -15, 'gain' => '+6 védelem, nyilak ellen +9; 15%-kal ritkább kórház; −10% támadás'],
-        3 => ['defense' => 8, 'guard' => 12, 'wound' => -20, 'melee' => 0.95, 'gain' => '+8 védelem, nyilak ellen +12; 20%-kal ritkább kórház; csak −5% támadás']]],
-    'imber' => ['name' => 'Imber sagittarum', 'title' => 'Nyílzápor', 'text' => 'A lövészek eggyel többször lőnek, mielőtt az ellenség odaér. Az első sor ritkább, ezért sebezhetőbb. Sok lövésszel a legjobb.', 'melee' => 0.94, 'ranged' => 1.05, 'defense' => -2, 'guard' => 0, 'volleys' => 1, 'front' => false, 'charge' => 0, 'wound' => 0, 'hurt' => 0, 'need' => null, 'men' => ['ranged', 2], 'tiers' => [
+    'acies' => ['name' => 'Acies', 'title' => 'Arcvonal', 'text' => 'Zárt sor, elöl a gyalogosok, mögöttük a lövészek. Eggyel több erőnléttel indul, így előbb jön a különleges képesség.', 'best' => 'Ha nem tudod, mire számíts, vagy hosszú harcra készülsz.', 'melee' => 1.0, 'ranged' => 1.0, 'defense' => 0, 'guard' => 0, 'volleys' => 0, 'front' => false, 'charge' => 0, 'big' => 1.0, 'wound' => 0, 'hurt' => 0, 'need' => null, 'men' => null, 'tiers' => []],
+    'testudo' => ['name' => 'Testudo', 'title' => 'Pajzsfal', 'text' => 'Összezárt pajzsok: az első sort nehezebb megsebezni, és a lövészeket csak bekerítéssel érik el. Gyengébben üt, ezért lassabb a győzelem.', 'best' => 'Sok kicsi, gyors ellenfél és lövészek ellen. A zúzó fegyver megbontja: vaddisznó, buzogány.', 'melee' => 0.88, 'ranged' => 1.0, 'defense' => 4, 'guard' => 6, 'volleys' => 0, 'front' => true, 'charge' => 0, 'big' => 1.0, 'wound' => -8, 'hurt' => 0, 'need' => null, 'men' => ['melee', 2], 'tiers' => [
+        1 => ['gain' => '+4 védelem, nyilak ellen +6; 8%-kal ritkább kórház; −12% támadás'],
+        2 => ['defense' => 6, 'guard' => 9, 'wound' => -15, 'melee' => 0.91, 'gain' => '+6 védelem, nyilak ellen +9; 15%-kal ritkább kórház; −9% támadás'],
+        3 => ['defense' => 8, 'guard' => 13, 'wound' => -22, 'melee' => 0.95, 'gain' => '+8 védelem, nyilak ellen +13; 22%-kal ritkább kórház; csak −5% támadás']]],
+    'imber' => ['name' => 'Imber sagittarum', 'title' => 'Nyílzápor', 'text' => 'A lövészek eggyel többször lőnek, mielőtt az ellenség odaér. Az első sor ritkább, ezért sebezhetőbb.', 'best' => 'Lassú vagy lövések ellen gyenge ellenfélre, sok lövésszel. A gyors ellenség előbb odaér, mint a második lövés.', 'melee' => 0.94, 'ranged' => 1.05, 'defense' => -2, 'guard' => 0, 'volleys' => 1, 'front' => false, 'charge' => 0, 'big' => 1.0, 'wound' => 0, 'hurt' => 0, 'need' => null, 'men' => ['ranged', 2], 'tiers' => [
         1 => ['gain' => '+1 nyitó lövés, +5% lövés; az első sornak −2 védelem és −6% támadás'],
-        2 => ['ranged' => 1.12, 'gain' => '+1 nyitó lövés, +12% lövés; az első sornak −2 védelem és −6% támadás'],
-        3 => ['ranged' => 1.2, 'defense' => -1, 'gain' => '+1 nyitó lövés, +20% lövés; az első sornak csak −1 védelem és −6% támadás']]],
-    'cuneus' => ['name' => 'Cuneus', 'title' => 'Roham', 'text' => 'Ék alakban, a vezető mögött törtök előre: erősebb a közelharc, de az is megsebesülhet, aki ütést kap, és talpon marad.', 'melee' => 1.14, 'ranged' => 1.0, 'defense' => -2, 'guard' => -2, 'volleys' => 0, 'front' => false, 'charge' => 0, 'wound' => 0, 'hurt' => 15, 'need' => null, 'men' => ['melee', 2], 'tiers' => [
-        1 => ['gain' => '+14% közelharci támadás; −2 védelem; 15% könnyű seb'],
-        2 => ['melee' => 1.22, 'hurt' => 12, 'gain' => '+22% közelharci támadás; −2 védelem; 12% könnyű seb'],
-        3 => ['melee' => 1.3, 'hurt' => 8, 'defense' => -1, 'guard' => -1, 'gain' => '+30% közelharci támadás; csak −1 védelem; 8% könnyű seb']]],
-    'impetus' => ['name' => 'Impetus equitum', 'title' => 'Lovasroham', 'text' => 'Az equesek a közelharc előtt berontanak. Utána −2 védelemmel harcolnak, és az is megsebesülhet, aki ütést kap, de talpon marad.', 'melee' => 1.0, 'ranged' => 1.0, 'defense' => 0, 'guard' => 0, 'volleys' => 0, 'front' => false, 'charge' => 1.15, 'wound' => 0, 'hurt' => 12, 'need' => ['training', 3], 'men' => ['mounted', 2], 'tiers' => [
-        1 => ['gain' => 'minden eques egy 15%-kal erősebb nyitó csapása; 12% könnyű seb'],
-        2 => ['charge' => 1.35, 'hurt' => 10, 'gain' => 'minden eques egy 35%-kal erősebb nyitó csapása; 10% könnyű seb'],
-        3 => ['charge' => 1.6, 'hurt' => 6, 'gain' => 'minden eques egy 60%-kal erősebb nyitó csapása; 6% könnyű seb']]],
+        2 => ['ranged' => 1.14, 'gain' => '+1 nyitó lövés, +14% lövés; az első sornak −2 védelem és −6% támadás'],
+        3 => ['ranged' => 1.24, 'defense' => -1, 'gain' => '+1 nyitó lövés, +24% lövés; az első sornak csak −1 védelem és −6% támadás']]],
+    'cuneus' => ['name' => 'Cuneus', 'title' => 'Roham', 'text' => 'Ék alakban, a vezető mögött törtök a legerősebb ellenfélre. Az is megsebesülhet, aki ütést kap, és talpon marad.', 'best' => 'Kevés, de nagy ellenfél ellen: ork, goblinkirály, vadkan. Ha feleannyian vannak, mint ti, vagy többen, bekerítik az éket.', 'melee' => 1.06, 'ranged' => 0.95, 'defense' => -2, 'guard' => -2, 'volleys' => 0, 'front' => false, 'charge' => 0, 'big' => 1.15, 'wound' => 0, 'hurt' => 16, 'need' => null, 'men' => ['melee', 3], 'tiers' => [
+        1 => ['gain' => '+6% közelharci támadás, nagy ellenfél ellen további +15%; −2 védelem; 16% könnyű seb'],
+        2 => ['melee' => 1.12, 'big' => 1.25, 'hurt' => 12, 'gain' => '+12% közelharci támadás, nagy ellenfél ellen további +25%; −2 védelem; 12% könnyű seb'],
+        3 => ['melee' => 1.2, 'big' => 1.35, 'hurt' => 8, 'defense' => -1, 'guard' => -1, 'gain' => '+20% közelharci támadás, nagy ellenfél ellen további +35%; csak −1 védelem; 8% könnyű seb']]],
+    'impetus' => ['name' => 'Impetus equitum', 'title' => 'Lovasroham', 'text' => 'Az equesek a közelharc előtt berontanak. Utána −2 védelemmel harcolnak, és az is megsebesülhet, aki ütést kap, de talpon marad.', 'best' => 'Nyílt terepen, lassú ellenfélre. A hegy járataiban nincs hely a lovaknak.', 'melee' => 1.0, 'ranged' => 1.0, 'defense' => 0, 'guard' => 0, 'volleys' => 0, 'front' => false, 'charge' => 1.4, 'big' => 1.0, 'wound' => 0, 'hurt' => 12, 'need' => ['training', 3], 'men' => ['mounted', 2], 'tiers' => [
+        1 => ['gain' => 'minden eques egy 40%-kal erősebb nyitó csapása; 12% könnyű seb'],
+        2 => ['charge' => 1.8, 'hurt' => 10, 'gain' => 'minden eques egy 80%-kal erősebb nyitó csapása; 10% könnyű seb'],
+        3 => ['charge' => 2.3, 'hurt' => 6, 'gain' => 'minden eques egy 130%-kal erősebb nyitó csapása; 6% könnyű seb']]],
 ];
+/** Ennél gyorsabb, illetve lassabb ellenség számít gyorsnak és lassúnak (átlagos gyorsaság). */
+const GAME_FOE_PACE = ['fast' => 7.0, 'slow' => 4.5];
+/** Nagy ellenfelek: ellenük az ék többet üt. */
+const GAME_FOE_BIG = ['boar', 'orc', 'goblin_king'];
+/** Ennyi ellenfél jut egy katonára, ha már bekerítik az éket. */
+const GAME_FOE_CROWD = 0.5;
 /** A támadás ekkora része mindig átüt a védelmen. */
 const GAME_MIN_DAMAGE = 0.2;
 /** Ennyivel több a pajzsos katona védelme a lövések ellen. */
 const GAME_SHIELD_GUARD = 3;
 
 /** Egy roham ennyi körig tart; utána a két fél szétválik. */
-const GAME_CLASH_ROUNDS = 5;
+const GAME_CLASH_ROUNDS = 6;
 /** A már megsebzett állatok elleni újabb roham ára. */
 const GAME_CLASH_AGAIN_CSP = 1;
 /** Az állatok szorzói a Fejlesztői fül alapértékeihez képest. */
@@ -67,9 +63,11 @@ const GAME_BEAST_SCALE = ['level' => 0.03, 'base' => 21, 'power' => 0.55];
 /** Ekkora szakaszhoz van szabva egy falka; nagyobb szakaszra arányosan több állat jön [legkisebb, legnagyobb arány]. */
 const GAME_PACK_FOR = ['men' => 8, 'range' => [0.7, 2.0]];
 /** Egy találkozás összereje egy nyolcfős szakasznak [legkevesebb, legtöbb]: a falka teljes életereje × támadása / 100 (lásd a might függvényt a game_spawn_beasts-ben). */
-const GAME_DANGER = ['forest' => [10.8, 12.4], 'mountain' => [12.5, 14.5]];
+const GAME_DANGER = ['forest' => [10.8, 12.4], 'mountain' => [27.0, 31.0]];
 /** Egy állat életereje és támadása a fajtája átlagának ennyiszerese lehet [legkisebb, legnagyobb]. */
 const GAME_BEAST_BUILD = [0.6, 1.5];
+/** A hegyi szörnyek ennél nem lehetnek satnyábbak: így fajtánként is legalább 2,5-szer olyan erősek, mint az állatok. */
+const GAME_MONSTER_BUILD = [0.9, 1.5];
 /** Egyszerre legfeljebb ennyi állat állhat egy nyolcfős szakasz útjában. */
 const GAME_PACK_LIMIT = 5;
 /** Ha a sor kitart, egy elesett ekkora eséllyel kerül kórházba (%); a többit a társai ellátják. */
@@ -126,6 +124,7 @@ function game_battle_team(PDO $pdo, array $ids, bool $raid = false): array
     $stand = $bonus['defense'];
     $here = array_flip(array_map('intval', array_column($rows, 'id')));
     $named = game_named_wielders($pdo);
+    $arts = game_soldier_arts($pdo);
     $units = [];
     foreach ($rows as $s) {
         $g = $gear[(int) $s['id']] ?? GAME_NO_GEAR;
@@ -145,16 +144,19 @@ function game_battle_team(PDO $pdo, array $ids, bool $raid = false): array
             'defense' => $stand + $g['defense'] + 0.3 * $con + $unit['defense'], 'guard' => $stand + $g['defense'] + $g['guard'] + 0.3 * $con + $unit['defense'],
             'speed' => $dex + ($s['trait'] === 'swift' ? 3 : 0) + $unit['speed'] + ($riding ? $saddle : 0) + $bonus['speed'],
             'crit' => game_soldier_crit($s, $g['crit'] + $bonus['crit']),
+            // A lövészek a közelharcban is a saját lőfegyverükkel harcolnak: az íj szúr, a parittya zúz.
+            'dmg' => $ranged ? ($s['class'] === 'Funditor' ? 'blunt' : 'pierce') : ($arts[(int) $s['id']]['dmg'] ?? 'pierce'), 'armor' => $arts[(int) $s['id']]['armor'] ?? 'cloth', 'init' => $ranged ? 0 : ($arts[(int) $s['id']]['init'] ?? 0),
         ];
     }
-    return ['tiers' => game_style_tiers($pdo, $leader ? (int) $leader['id'] : null),'units' => $units, 'power' => array_sum($powers) / max(1, count($powers)), 'wound' => GAME_WOUND_CHANCE + ($order['wound'] ?? 0) - $bonus['wound'], 'breaks' => min(0.95, ($leader ? GAME_LED_SQUAD_BREAKS_AT : GAME_SQUAD_BREAKS_AT) + $bonus['breaks'] / 100), 'level' => array_sum(array_column($rows, 'level')) / max(1, count($rows)), 'leader' => $leader['name'] ?? null];
+    return ['leader_id' => (int) ($leader['id'] ?? 0), 'read' => $leader ? min(GAME_READ['max'], GAME_READ['base'] + GAME_READ['mind'] * (int) $leader['intelligence']) : GAME_READ['alone'], 'tiers' => game_style_tiers($pdo, $leader ? (int) $leader['id'] : null),'units' => $units, 'power' => array_sum($powers) / max(1, count($powers)), 'wound' => GAME_WOUND_CHANCE + ($order['wound'] ?? 0) - $bonus['wound'], 'breaks' => min(0.95, ($leader ? GAME_LED_SQUAD_BREAKS_AT : GAME_SQUAD_BREAKS_AT) + $bonus['breaks'] / 100), 'level' => array_sum(array_column($rows, 'level')) / max(1, count($rows)), 'leader' => $leader['name'] ?? null];
 }
 
 /** Miért nem választható most ez a harcmodor? Üres szöveg: választható. */
-function game_style_blocked(PDO $pdo, string $key, array $team): string
+function game_style_blocked(PDO $pdo, string $key, array $team, bool $mountain = false): string
 {
     $style = GAME_STYLES[$key] ?? null;
     if (!$style) return 'Ismeretlen harcmodor.';
+    if ($mountain && $key === 'impetus') return 'A hegy járataiban nincs hely a lovaknak.';
     if (($team['tiers'][$key] ?? 0) < 1) {
         return $team['leader'] === null ? 'Kinevezett alakulatvezető kell hozzá.' : $team['leader'] . ' még nem tanulta meg. A Gyakorlótéren begyakorolhatja.';
     }
@@ -165,24 +167,46 @@ function game_style_blocked(PDO $pdo, string $key, array $team): string
     return $have >= $n ? '' : 'Legalább ' . $n . ' ' . ['melee' => 'közelharcos', 'ranged' => 'lövész', 'mounted' => 'eques'][$who] . ' kell hozzá.';
 }
 
-/** A szakasz a választott harcmodorral. */
-function game_battle_style(array $team, string $key): array
+/** Mennyire illik a harcmodor ehhez az ellenséghez? score: 1 jó, −1 rossz, 0 semleges. @return array{score:int,text:string} */
+function game_style_fit(string $key, array $team, array $foes): array
+{
+    if (!$foes || !$team['units']) return ['score' => 0, 'text' => ''];
+    $pace = array_sum(array_column($foes, 'speed')) / count($foes);
+    $all = max(1, array_sum(array_column($foes, 'max')));
+    $share = static fn (callable $is): float => array_sum(array_map(static fn (array $u): int => $is($u) ? $u['max'] : 0, $foes)) / $all;
+    $many = count($foes) >= count($team['units']) * GAME_FOE_CROWD;
+    if ($key === 'testudo') return $share(static fn (array $u): bool => ($u['dmg'] ?? '') === 'blunt') >= 0.5 ? ['score' => -1, 'text' => 'Zúzó csapásokkal támadnak: a pajzsfal előnye felére csökken.'] : ($pace >= GAME_FOE_PACE['fast'] || $many ? ['score' => 1, 'text' => 'Gyorsak vagy sokan vannak: a fal még +3 védelmet ad, és nem üt gyengébben.'] : ['score' => 0, 'text' => '']);
+    if ($key === 'imber' && $share(static fn (array $u): bool => $u['guard'] - $u['defense'] >= 4) >= 0.4) return ['score' => -1, 'text' => 'Pajzs mögé bújnak: a plusz nyitó lövés kárba vész.'];
+    if ($key === 'imber') return $pace >= GAME_FOE_PACE['fast'] ? ['score' => -1, 'text' => 'Túl gyorsak: a plusz nyitó lövésre nem marad idő, és nehéz célozni.'] : ($pace <= GAME_FOE_PACE['slow'] || $share(static fn (array $u): bool => $u['defense'] - $u['guard'] >= 2) >= 0.5 ? ['score' => 1, 'text' => 'Jó célpontok: a lövészek még 10%-kal többet sebeznek.'] : ['score' => 0, 'text' => '']);
+    if ($key === 'cuneus') return $many ? ['score' => -1, 'text' => 'Túl sokan vannak: az éket bekerítik, további −3 védelem, és elveszik a lendülete.'] : ($share(static fn (array $u): bool => !empty($u['big'])) >= 0.35 ? ['score' => 1, 'text' => 'Van köztük nagy ellenfél, az ék rá zúdul.'] : ['score' => 0, 'text' => '']);
+    if ($key === 'impetus') return $pace >= GAME_FOE_PACE['fast'] ? ['score' => -1, 'text' => 'Kitérnek a lovak elől: a roham 25%-kal gyengébb.'] : ($pace <= GAME_FOE_PACE['slow'] ? ['score' => 1, 'text' => 'Lassúak, a roham telibe kapja őket: +20%.'] : ['score' => 0, 'text' => '']);
+    return ['score' => 0, 'text' => ''];
+}
+
+/** A szakasz a választott harcmodorral, az ellenséghez mérve. */
+function game_battle_style(array $team, string $key, array $foes = []): array
 {
     $style = GAME_STYLES[$key] ?? GAME_STYLES['acies'];
     $style = ($style['tiers'][$team['tiers'][$key] ?? 1] ?? []) + $style;
+    $fit = game_style_fit($key, $team, $foes)['score'];
+    if ($key === 'testudo' && $fit > 0) { $style['defense'] += 3; $style['guard'] += 3; $style['melee'] = max(1.0, $style['melee']); }
+    if ($key === 'imber') { if ($fit < 0) { $style['volleys'] = 0; $style['ranged'] = 1 + ($style['ranged'] - 1) / 2; } elseif ($fit > 0) $style['ranged'] *= 1.1; }
+    if ($key === 'cuneus' && $fit < 0) { $style['defense'] -= 3; $style['guard'] -= 3; $style['melee'] = min(1.0, $style['melee']); }
+    if ($key === 'impetus') $style['charge'] *= [-1 => 0.75, 0 => 1.0, 1 => 1.2][$fit];
     foreach ($team['units'] as &$u) {
         $u['attack'] *= $style[$u['ranged'] ? 'ranged' : 'melee'];
-        if (!$u['ranged']) { $u['defense'] = max(0, $u['defense'] + $style['defense']); $u['guard'] = max(0, $u['guard'] + $style['guard']); }
+        if (!$u['ranged']) { $u['defense'] = max(0, $u['defense'] + $style['defense']); $u['guard'] = max(0, $u['guard'] + $style['guard']); if ($key === 'testudo') $u['wall'] = $style['defense']; }
         else $u['volleys'] += $style['volleys'];
         if ($style['charge'] && $u['mounted']) { $u['charge'] = $style['charge']; $u['defense'] = max(0, $u['defense'] - 2); $u['guard'] = max(0, $u['guard'] - 2); }
     }
     unset($u);
     $team['front'] = $style['front'];
+    $team['big'] = $style['big'];
     $team['hurt'] = $style['hurt'];
+    $team['style'] = $key;
     $team['wound'] = max(0, min(100, $team['wound'] + $style['wound']));
     return $team;
 }
-
 /** Állatok az ösvényre: egy falka, amelyhez néha más állatok is csapódnak. A $force a falka erejét szorozza, a $lead a vezérállat. @return list<string> a nevük */
 function game_spawn_beasts(PDO $pdo, int $step, bool $mountain, float $force = 1.0, ?string $lead = null): array
 {
@@ -218,6 +242,35 @@ function game_spawn_beasts(PDO $pdo, int $step, bool $mountain, float $force = 1
     return $names;
 }
 
+/** Szörnyek a hegyi ösvényre: az út hosszához tartozó csapat. end: az út végét őrzők. @return list<string> a nevük */
+function game_spawn_monsters(PDO $pdo, int $step, string $kind, float $force, bool $end, ?int $men = null): array
+{
+    $list = GAME_MOUNTAIN_ROUTES[$kind][$end ? 'guards' : 'pack'];
+    if ($end && $kind === 'mid' && random_int(0, 1)) $list = ['goblin_guard', 'goblin_guard', 'goblin', 'goblin_thief'];
+    $might = static function (array $pack): float {
+        $life = array_sum(array_map(static fn (array $t): float => $t['hp'] * 10 / (10 - min(8, ($t['defense'] * 2 + $t['guard']) / 6)), $pack));
+        // Ugyanaz a mérték, mint az állatoknál: azok csatabeli értéke az alapjuk GAME_BEAST_HP-szorosa és GAME_BEAST_ATTACK-szorosa.
+        return $life / GAME_BEAST_HP * array_sum(array_column($pack, 'attack')) / GAME_BEAST_ATTACK / 100 * (1 + 1 / count($pack)) / 2;
+    };
+    $size = max(GAME_PACK_FOR['range'][0], min(GAME_PACK_FOR['range'][1], ($men ?? count(game_mission_soldiers($pdo, 'forest_journey', '1'))) / GAME_PACK_FOR['men']));
+    [$low, $high] = GAME_DANGER['mountain'];
+    $target = random_int((int) ($low * 10), (int) ($high * 10)) / 10 * sqrt($force) * $size ** 2;
+    $pack = [];
+    for ($i = 0; $i < max(2, (int) round(GAME_MOUNTAIN_ROUTES[$kind]['count'][$end ? 1 : 0] * $size)); $i++) {
+        // A király és az ork egyedül is sokat ér: belőlük csak egy jön, a helyüket goblinok veszik át.
+        $key = $list[$i % count($list)];
+        if ($i >= count($list) && in_array($key, ['goblin_king', 'orc'], true)) $key = 'goblin';
+        $next = [...$pack, game_barbarian($key)];
+        $pack = $next;
+    }
+    $build = max(GAME_MONSTER_BUILD[0], min(GAME_MONSTER_BUILD[1], sqrt($target / max(0.1, $might($pack)))));
+    $add = $pdo->prepare('INSERT INTO forest_encounters(journey_step,animal_slug,animal_name,hp,attack,defense,ranged_defense,agility) VALUES(?,?,?,?,?,?,?,?)');
+    foreach ($pack as $t) $add->execute([$step, $t['key'], $t['name'], max(1, (int) round($t['hp'] * $build)), max(1, (int) round($t['attack'] * $build)), (int) round($t['defense']), (int) round($t['guard']), (int) round($t['speed'])]);
+    $names = [];
+    foreach (array_count_values(array_column($pack, 'name')) as $name => $n) $names[] = ($n > 1 ? $n . ' ' : '') . mb_strtolower($name);
+    return $names;
+}
+
 /** Az ösvényen álló állatok a szakasz szintjéhez és harcértékéhez igazítva. */
 function game_battle_beasts(PDO $pdo, array $team): array
 {
@@ -226,83 +279,17 @@ function game_battle_beasts(PDO $pdo, array $team): array
     $packs = array_count_values(array_column($rows, 'animal_name'));
     $seen = [];
     foreach ($rows as &$a) {
-        $a['max'] = (int) round((int) $a['hp'] * GAME_BEAST_HP * $scale);
+        // A hegyi szörnyek értékei már a csatához vannak szabva, az állatoké a Fejlesztői fül alapértékei.
+        $a['max'] = (int) round((int) $a['hp'] * (isset(GAME_BARBARIANS[$a['animal_slug']]) ? 1 : GAME_BEAST_HP) * $scale);
         $n = $seen[$a['animal_name']] = ($seen[$a['animal_name']] ?? 0) + 1;
         if ($packs[$a['animal_name']] > 1) $a['label'] = $a['animal_name'] . ' ' . $n;
     }
     unset($a);
     return array_map(static fn (array $a): array => [
-        'id' => (int) $a['id'], 'name' => $a['label'] ?? $a['animal_name'], 'ranged' => false, 'hp' => max(1, (int) round($a['max'] * (float) $a['life'])), 'max' => $a['max'], 'slug' => $a['animal_slug'],
-        'attack' => (int) $a['attack'] * GAME_BEAST_ATTACK * $scale, 'defense' => (float) $a['defense'], 'guard' => (float) $a['ranged_defense'], 'speed' => (int) $a['agility'], 'crit' => 8,
-    ], $rows);
+        'id' => (int) $a['id'], 'name' => $a['label'] ?? $a['animal_name'], 'ranged' => false, 'hp' => max(1, (int) round($a['max'] * (float) $a['life'])), 'max' => $a['max'], 'slug' => $a['animal_slug'], 'big' => in_array($a['animal_slug'], GAME_FOE_BIG, true),
+        'attack' => (int) $a['attack'] * (isset(GAME_BARBARIANS[$a['animal_slug']]) ? 1 : GAME_BEAST_ATTACK) * $scale, 'defense' => (float) $a['defense'], 'guard' => (float) $a['ranged_defense'], 'speed' => (int) $a['agility'], 'crit' => isset(GAME_BARBARIANS[$a['animal_slug']]) ? game_barbarian($a['animal_slug'])['crit'] : 8,
+    ] + game_foe_arts($a['animal_slug']), $rows);
 }
-
-/**
- * Egy roham lejátszása. A left az állatok megmaradt életereje, a broke igaz, ha a szakasz sora felbomlott.
- * @return array{win:bool,broke:bool,left:int[],fallen:int[],deeds:list<array{damage:int,taken:int,kills:int,crits:int}>,rounds:list<array{title:string,lines:string[],team:int,beasts:int}>}
- */
-function game_battle_play(array $team, array $beasts, Random\Randomizer $dice, bool $report = false, int $rounds_max = GAME_CLASH_ROUNDS): array
-{
-    $sides = [$team['units'], $beasts];
-    $hp = [array_column($team['units'], 'hp'), array_column($beasts, 'hp')];
-    $total = [max(1, array_sum($hp[0])), max(1, array_sum($hp[1]))];
-    $limit = max(1, (int) ceil(count($team['units']) * $team['breaks']));
-    $fallen = []; $beastsLeft = count($beasts); $rounds = []; $lines = [];
-    $deeds = array_fill(0, count($team['units']), ['damage' => 0, 'taken' => 0, 'kills' => 0, 'crits' => 0, 'blocks' => 0]);
-    $wall = $team['front'] ?? false;
-    $strike = static function (int $side, int $i, float $force = 1.0) use (&$hp, &$deeds, &$fallen, &$beastsLeft, &$lines, $sides, $dice, $report, $wall): void {
-        $unit = $sides[$side][$i];
-        $foe = 1 - $side;
-        $targets = [];
-        foreach ($hp[$foe] as $k => $left) if ($left > 0) $targets[] = $k;
-        if (!$targets) return;
-        // Az elöl álló közelharcosok védik a lövészeket; pajzsfal mögé semmi sem jut be.
-        if ($side === 1 && ($wall || $dice->getInt(1, 4) <= 3)) {
-            $front = array_values(array_filter($targets, static fn (int $k): bool => !$sides[0][$k]['ranged']));
-            if ($front) $targets = $front;
-        }
-        $k = $targets[$dice->getInt(0, count($targets) - 1)];
-        $target = $sides[$foe][$k];
-        if ($dice->getInt(1, 100) > max(35, min(95, 70 + 2 * ($unit['speed'] - $target['speed'])))) {
-            if ($report) $lines[] = $unit['name'] . ' támadása nem talált (' . $target['name'] . ').';
-            return;
-        }
-        if (($target['block'] ?? 0) > 0 && $dice->getInt(1, 10000) <= $target['block'] * 100) {
-            if ($side === 1) $deeds[$k]['blocks']++;
-            if ($report) $lines[] = $target['name'] . ' kivédte ' . $unit['name'] . ' csapását.';
-            return;
-        }
-        $crit = $dice->getInt(1, 10000) <= $unit['crit'] * 100;
-        $hit = $unit['attack'] * $force * $dice->getInt(80, 120) / 100 * ($crit ? 1.5 : 1);
-        $damage = max(1, (int) round(max($hit * GAME_MIN_DAMAGE, $hit - (($unit['pierce'] ?? false) ? 0 : $target[$unit['ranged'] ? 'guard' : 'defense'] / 2))));
-        $real = min($damage, $hp[$foe][$k]);
-        $hp[$foe][$k] -= $real;
-        $down = $hp[$foe][$k] === 0;
-        if ($side === 0) { $deeds[$i]['damage'] += $real; $deeds[$i]['kills'] += (int) $down; $deeds[$i]['crits'] += (int) $crit; } else $deeds[$k]['taken'] += $real;
-        if ($down) { if ($foe === 0) $fallen[] = $target['id']; else $beastsLeft--; }
-        if ($report) $lines[] = $unit['name'] . ' → ' . $target['name'] . ': −' . $damage . ($crit ? ' (kritikus!)' : '') . ($down ? ($foe === 0 ? '. ' . $target['name'] . ' elesett!' : '. Legyőzve!') : '');
-    };
-    $close = static function (string $title) use (&$rounds, &$lines, &$hp, $total, $report): void {
-        if ($report && $lines) $rounds[] = ['title' => $title, 'lines' => $lines, 'team' => (int) round(100 * array_sum($hp[0]) / $total[0]), 'beasts' => (int) round(100 * array_sum($hp[1]) / $total[1])];
-        $lines = [];
-    };
-    for ($v = 1; $v <= 3; $v++) foreach ($team['units'] as $i => $u) if ($u['volleys'] >= $v && $beastsLeft) $strike(0, $i);
-    $close('Nyitó lövések');
-    foreach ($team['units'] as $i => $u) if ($u['charge'] && $beastsLeft) $strike(0, $i, (float) $u['charge']);
-    $close('Lovasroham');
-    for ($n = 1; $n <= $rounds_max && $beastsLeft && count($fallen) < $limit; $n++) {
-        $order = [];
-        foreach ($sides as $side => $units) foreach ($units as $i => $u) if ($hp[$side][$i] > 0) $order[] = [$u['speed'] + $dice->getInt(1, 6), $side, $i];
-        usort($order, static fn (array $a, array $b): int => $b[0] <=> $a[0] ?: $a[1] <=> $b[1]);
-        foreach ($order as [, $side, $i]) {
-            if (!$beastsLeft || count($fallen) >= $limit) break;
-            if ($hp[$side][$i] > 0) $strike($side, $i);
-        }
-        $close($n . '. kör');
-    }
-    return ['win' => $beastsLeft === 0, 'broke' => $beastsLeft > 0 && count($fallen) >= $limit, 'left' => $hp[1], 'fallen' => $fallen, 'deeds' => $deeds, 'rounds' => $rounds];
-}
-
 /** Hányan kaptak ütést úgy, hogy talpon maradtak? */
 function game_bruised(array $team, array $result): int
 {
@@ -310,7 +297,7 @@ function game_bruised(array $team, array $result): int
 }
 
 /** Győzelmi esély és várható veszteség minden harcmodorral. A dobások a helyzetből következnek, így az esély nem ugrál frissítéskor. */
-function game_battle_odds(PDO $pdo, array $ids): array
+function game_battle_odds(PDO $pdo, array $ids, bool $mountain = false): array
 {
     $team = game_battle_team($pdo, $ids);
     $beasts = game_battle_beasts($pdo, $team);
@@ -320,9 +307,10 @@ function game_battle_odds(PDO $pdo, array $ids): array
     $all = max(1, array_sum(array_column($beasts, 'hp')));
     $styles = [];
     foreach (array_keys(GAME_STYLES) as $key) {
-        $blocked = game_style_blocked($pdo, $key, $own);
-        if ($blocked !== '') { $styles[$key] = ['blocked' => $blocked, 'tier' => $team['tiers'][$key] ?? 0]; continue; }
-        $ready = game_battle_style($team, $key);
+        $blocked = game_style_blocked($pdo, $key, $own, $mountain);
+        $fit = game_style_fit($key, $team, $beasts);
+        if ($blocked !== '') { $styles[$key] = ['blocked' => $blocked, 'fit' => $fit, 'tier' => $team['tiers'][$key] ?? 0]; continue; }
+        $ready = game_battle_style($team, $key, $beasts);
         $dice = new Random\Randomizer(new Random\Engine\Mt19937(crc32(serialize([$ready, $beasts]))));
         $wins = $down = $left = $hurt = 0;
         for ($i = 0; $i < GAME_BATTLE_TRIALS; $i++) {
@@ -332,7 +320,7 @@ function game_battle_odds(PDO $pdo, array $ids): array
             $hurt += count($result['fallen']) * ($result['broke'] ? 1 : $ready['wound'] / 100) + game_bruised($ready, $result) * $ready['hurt'] / 100;
             $left += array_sum($result['left']) / $all;
         }
-        $styles[$key] = ['blocked' => '', 'tier' => $team['tiers'][$key], 'chance' => (int) max(1, min(99, round(100 * $wins / GAME_BATTLE_TRIALS))), 'expected_down' => round($down / GAME_BATTLE_TRIALS, 1), 'hurt' => (int) round(100 * $hurt / GAME_BATTLE_TRIALS / max(1, count($ready['units']))), 'expected_left' => (int) round(100 * $left / GAME_BATTLE_TRIALS)];
+        $styles[$key] = ['blocked' => '', 'fit' => $fit, 'tier' => $team['tiers'][$key], 'chance' => (int) max(1, min(99, round(100 * $wins / GAME_BATTLE_TRIALS))), 'expected_down' => round($down / GAME_BATTLE_TRIALS, 1), 'hurt' => (int) round(100 * $hurt / GAME_BATTLE_TRIALS / max(1, count($ready['units']))), 'expected_left' => (int) round(100 * $left / GAME_BATTLE_TRIALS)];
     }
     $line = static fn (array $u): array => ['id' => $u['id'], 'name' => $u['name'], 'hp' => $u['hp'], 'attack' => (int) round($u['attack']), 'defense' => (int) round($u['defense']), 'guard' => (int) round($u['guard']), 'crit' => round($u['crit'], 1), 'block' => round($u['block'] ?? 0, 1), 'ranged' => $u['ranged'], 'speed' => round($u['speed'], 1), 'max' => $u['max'] ?? $u['hp'], 'slug' => $u['slug'] ?? '', 'unit' => $u['unit'] ?? ''];
     return $styles['acies'] + [
@@ -357,16 +345,45 @@ function game_share_xp(array $deeds, int $pool): array
     return $share;
 }
 
-/** A valódi csata: eredmény, tapasztalat, sebesültek, csatajelentés. */
-function game_forest_battle(PDO $pdo, array $ids, string $now, string $where = 'az erdőben', string $style = 'acies'): array
+/** Megkezdi az összecsapást az ösvényen: a két sereg felállt, a nyitó lövések lezajlottak. */
+function game_fight_open(PDO $pdo, array $ids, string $style, bool $mountain): array
 {
     $team = game_battle_team($pdo, $ids);
-    if (($blocked = game_style_blocked($pdo, $style, $team)) !== '') throw new RuntimeException($blocked);
+    if (($blocked = game_style_blocked($pdo, $style, $team, $mountain)) !== '') throw new RuntimeException($blocked);
     $beasts = game_battle_beasts($pdo, $team);
-    $team = game_battle_style(game_joint_team($pdo, $team), $style);
-    $result = game_battle_play($team, $beasts, new Random\Randomizer(new Random\Engine\Secure()), true);
+    $team = game_battle_style(game_joint_team($pdo, $team), $style, $beasts);
+    return game_battle_open($team, $beasts, new Random\Randomizer(new Random\Engine\Secure()), true) + ['ids' => $ids, 'wound' => $team['wound'], 'hurt' => $team['hurt'], 'leader' => $team['leader'], 'leader_id' => $team['leader_id'], 'mountain' => $mountain];
+}
+
+/** A vezető fejezi be a csatát. */
+function game_fight_finish(array &$f): void
+{
+    $dice = new Random\Randomizer(new Random\Engine\Secure());
+    while (!game_battle_over($f)) game_battle_round($f, game_battle_auto($f, $dice), $dice, true);
+}
+
+/** Visszavonulás: az ellenség még egyszer odacsap a hátrálóknak, aztán szétválnak. */
+function game_fight_retreat(array &$f): void
+{
+    $dice = new Random\Randomizer(new Random\Engine\Secure());
+    $f['mods'] = [game_intent_mods('defend', 'quick', []), game_intent_mods('quick', 'defend', [])];
+    foreach (array_keys($f['sides'][1]) as $k) if ($f['hp'][1][$k] > 0 && count($f['fallen']) < $f['limit']) game_battle_strike($f, 1, $k, 0.7, $dice, true);
+    game_battle_close($f, 'Visszavonulás', true);
+}
+
+/** A csata lezárása: tapasztalat, sebesültek, csatajelentés. */
+function game_fight_settle(PDO $pdo, array $f, string $now): array
+{
+    $result = game_battle_result($f);
+    $beasts = $f['sides'][1];
+    $ids = $f['ids'];
+    $style = $f['style'];
+    $where = $f['mountain'] ? 'a hegyen' : 'az erdőben';
+    $team = ['units' => $f['sides'][0], 'wound' => $f['wound'], 'hurt' => $f['hurt']];
+    if ($result['win'] && $style !== 'acies' && $f['leader_id']) $pdo->prepare('UPDATE leader_styles SET wins=wins+1 WHERE soldier_id=? AND style=?')->execute([$f['leader_id'], $style]);
     // Az állatok XP-je az elvett életerővel arányosan jár, így több rohamban is ugyanannyi jön össze.
-    $worth = $pdo->query("SELECT e.id,t.experience FROM forest_encounters e JOIN animal_types t ON t.slug=e.animal_slug WHERE e.status='active'")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $worth = $pdo->query("SELECT e.id,COALESCE(t.experience,0) xp,e.animal_slug FROM forest_encounters e LEFT JOIN animal_types t ON t.slug=e.animal_slug WHERE e.status='active'")->fetchAll(PDO::FETCH_ASSOC);
+    $worth = array_map(static fn (array $r): int => (int) (GAME_BARBARIANS[$r['animal_slug']]['xp'] ?? $r['xp']), array_column($worth, null, 'id'));
     $xp = 0.0;
     foreach ($beasts as $k => $beast) $xp += (int) ($worth[$beast['id']] ?? 0) * ($beast['hp'] - $result['left'][$k]) / max(1, $beast['max']);
     $pool = max(1, (int) round($xp * GAME_BATTLE_XP));
@@ -412,7 +429,7 @@ function game_forest_battle(PDO $pdo, array $ids, string $now, string $where = '
         else $pdo->prepare('UPDATE forest_encounters SET life=? WHERE id=?')->execute([$left / $beast['max'], $beast['id']]);
         $state[] = ['name' => $beast['name'], 'before' => $beast['hp'], 'left' => $left, 'max' => $beast['max']];
     }
-    $report = ['style' => $style, 'win' => $result['win'], 'broke' => $result['broke'], 'beasts' => $state, 'enemies' => array_column($beasts, 'name'), 'rounds' => $result['rounds'], 'wounded' => $wounded, 'bruised' => $bruised, 'xp' => $pool, 'fighters' => $fighters, 'morale' => $morale, 'leveled' => $leveled, 'journey_over' => count($wounded) >= count($ids)];
+    $report = ['style' => $style, 'win' => $result['win'], 'broke' => $result['broke'], 'mountain' => $f['mountain'], 'beasts' => $state, 'enemies' => array_column($beasts, 'name'), 'rounds' => $result['rounds'], 'wounded' => $wounded, 'bruised' => $bruised, 'xp' => $pool, 'fighters' => $fighters, 'morale' => $morale, 'leveled' => $leveled, 'journey_over' => count($wounded) >= count($ids)];
     if ($wounded) game_log_event($pdo, $now, 'warning', ($result['win'] ? 'Győzelem ' . $where . ', de' : 'Harc ' . $where . ':') . ' kórházba került: ' . implode(', ', array_column($wounded, 'name')) . '.');
     return $report;
 }

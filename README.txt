@@ -351,3 +351,16 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - A Védelem oldalon, a betörők táboránál és a csatajelentésben képpel látszik, kik jöttek, hányan, és kik estek el. A Hadjáratok oldalon a provinciáknál látszik, melyik nép él a környéken.
 - 36 törzs 16 hadrenddel: 20 germán, 8 kelta, 8 afrikai. A betörések nehézsége átlagosan nem változott.
 - Fejlesztői fül, Barbárok lap: minden harcos neve, életereje, támadása, kétféle védelme, gyorsasága, kritikusa és leírása átírható (csak a tulajdonosnak, minden játékosnál azonnal él). Egy nép nevére kattintva látszik, mekkora eséllyel győznétek a törzsei ellen, és próbabetörés is indítható.
+
+0.34 – MÉLYEBB HARC, HEGYI SZÖRNYEK
+-----------------------------------
+- Az ösvényeken a csatát körönként ti irányítjátok. Öt lehetőség van: gyors támadás, erős támadás, védekező állás, ellentámadás és a harcmodor különleges képessége. Erős → védekező → gyors → ellentámadás → erős: a nyíl arra mutat, akit legyőz.
+- A szakasz vezetője megmondja, mire készül az ellenség. Az okosabb vezető ritkábban téved. A csata rá is bízható, és az első kör után vissza lehet vonulni.
+- Az ellenség ugyanígy választ, és saját képessége van. Ez a betörésekre és a táborokra is igaz, ott a ti oldalatokon mindig a vezető dönt.
+- Erőnlét: az erősebb lépések fogyasztják, körönként visszajön belőle.
+- Vágó, szúró és zúzó fegyverek, ötféle vért: nem mindegy, mivel mit ütötök. A fegyver és a vért súlya a kezdeményezésbe is beleszámít.
+- Vérzés, méreg, kábulat, gyengeség és félelem mindkét oldalon.
+- Harcmodorok: mindegyiknek van jó és rossz ellenfele, ezt a kártyája jelzi. A II. és III. fokozathoz több vezetői erő, jobb Gyakorlótér és azzal a harcmodorral nyert csaták kellenek. Amit a vezetők már tudnak, megmaradt.
+- A hegyekben öt új ellenfél él: goblin, goblin tolvaj, goblin pajzsos, goblinkirály és bárdos ork. Minden felfedezett hegyen három út van. A lovasroham ott nem használható.
+- Az erdő két hosszabb ösvényének az őrei erősebbek lettek, és egy összecsapás 6 körig tart.
+- Fejlesztői fül, Barbárok és szörnyek: a hegyi szörnyek is átírhatók és kipróbálhatók.

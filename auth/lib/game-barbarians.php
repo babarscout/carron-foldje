@@ -12,6 +12,7 @@ declare(strict_types=1);
 const GAME_PEOPLES = [
     'german' => ['name' => 'Germánok', 'near' => ['Gallia', 'Germania', 'Raetia', 'Noricum'], 'text' => 'A Rajna túlpartjáról jönnek. Erősek közelharcban, sok bennük a düh, és kevés a vért.'],
     'celt' => ['name' => 'Kelták', 'near' => ['Britannia'], 'text' => 'Britannia törzsei. Gyorsak, jól kritizálnak, és a parittyásaik messziről is veszélyesek.'],
+    'mountain' => ['name' => 'Hegyi szörnyek', 'near' => [], 'text' => 'A hegyek járataiban laknak, és sosem törnek be. Fajtánként legalább két és félszer olyan erősek, mint egy átlagos erdei állat.'],
     'african' => ['name' => 'Afrikaiak', 'near' => ['Africa', 'Mauretania', 'Aegyptus', 'Creta et Cyrenaica'], 'text' => 'A sivatag és a hegyek törzsei. Fürgék, és több köztük az íjász meg a dárdavető.'],
 ];
 
@@ -33,6 +34,13 @@ const GAME_BARBARIANS = [
     'celt_spear' => ['people' => 'celt', 'name' => 'Briton lándzsás', 'stats' => [34, 11, 2, 6, 4, 8, false], 'text' => 'Festett bőrű harcos szögletes pajzzsal. A lövések ellen jól véd.'],
     'celt_slinger' => ['people' => 'celt', 'name' => 'Kelta parittyás', 'stats' => [28, 10.5, 0, 3, 6, 8, true], 'text' => 'Könnyű lábú felderítő. Messziről hajítja a követ, és nehéz eltalálni.'],
     'celt_druid' => ['people' => 'celt', 'name' => 'Druida', 'stats' => [38, 9.5, 4, 3, 3, 7, false], 'text' => 'Tölgylomb-koszorú, sarló és fagyöngy. Nem gyors, de nehezen esik el.'],
+
+    // Hegyi szörnyek: a hegyi ösvények ellenfelei. xp: a legyőzésükért járó közös tapasztalat.
+    'goblin' => ['people' => 'mountain', 'name' => 'Goblin', 'image' => 'foe_goblin.webp', 'xp' => 24, 'stats' => [84, 21, 3, 3, 7, 8, false], 'text' => 'Kicsi, gonosz és sosem jár egyedül. Homokot szór a szemedbe, aztán a térdedre üt.'],
+    'goblin_thief' => ['people' => 'mountain', 'name' => 'Goblin tolvaj', 'image' => 'foe_goblin_thief.webp', 'xp' => 28, 'stats' => [78, 22, 1, 5, 10, 14, false], 'text' => 'Mérgezett tőrrel dolgozik, és mindig ő lép előbb.'],
+    'goblin_guard' => ['people' => 'mountain', 'name' => 'Goblin pajzsos', 'image' => 'foe_goblin_guard.webp', 'xp' => 34, 'stats' => [110, 19, 4, 11, 5, 6, false], 'text' => 'Lopott római pajzs mögé bújik. Lőni szinte hiába, közelről kell megtörni.'],
+    'goblin_king' => ['people' => 'mountain', 'name' => 'Goblinkirály', 'image' => 'foe_goblin_king.webp', 'xp' => 90, 'chief' => true, 'stats' => [168, 25, 5, 6, 4, 10, false], 'text' => 'A csarnok ura. Ha elordítja magát, a goblinok felbátorodnak, az emberekbe pedig belebújik a félelem.'],
+    'orc' => ['people' => 'mountain', 'name' => 'Bárdos ork', 'image' => 'foe_orc.webp', 'xp' => 70, 'stats' => [142, 26, 4, 7, 3, 9, false], 'text' => 'Két ember magas, és a bárdja két embert ér egy csapással. Lassú: ellene megéri kivárni.'],
 
     'afr_chief' => ['people' => 'african', 'name' => 'Berber törzsfő', 'chief' => true, 'stats' => [48, 16.5, 3, 6, 4, 9, false], 'text' => 'Görbe karddal és díszes pajzzsal vezeti a hegyi törzseket.'],
     'afr_garamas' => ['people' => 'african', 'name' => 'Garamas harcos', 'stats' => [36, 11.5, 3, 6, 3, 8, false], 'text' => 'Kendőbe burkolt sivatagi lándzsás, nagy bőrpajzzsal. A csapat fala.'],
@@ -83,7 +91,7 @@ function game_barbarian(string $key): array
     $b = GAME_BARBARIANS[$key];
     $own = game_items_custom()['barb_' . $key] ?? [];
     $stats = ($own['stats'] ?? []) + array_combine([...array_keys(GAME_BARB_STATS), 'ranged'], $b['stats']);
-    return ['key' => $key, 'people' => $b['people'], 'name' => $own['name'] ?? $b['name'], 'image' => 'raider_' . $key . '.webp', 'chief' => $b['chief'] ?? false, 'text' => $own['text'] ?? $b['text']] + $stats;
+    return ['key' => $key, 'people' => $b['people'], 'name' => $own['name'] ?? $b['name'], 'image' => $b['image'] ?? 'raider_' . $key . '.webp', 'chief' => $b['chief'] ?? false, 'text' => $own['text'] ?? $b['text']] + $stats;
 }
 
 /** Egy törzs hadrendje; a régi mentések ismeretlen nevű csapata vegyes. */
@@ -117,7 +125,7 @@ function game_barbarian_unit(string $key, int $id, string $name, float $scale, f
 {
     $b = game_barbarian($key);
     $hp = (int) max(1, round($b['hp'] * $scale * $hp));
-    return ['id' => $id, 'name' => $name, 'ranged' => (bool) $b['ranged'], 'hp' => $hp, 'max' => $hp, 'slug' => $key, 'attack' => $b['attack'] * $scale * $attack * (1 - $weak), 'defense' => (float) $b['defense'], 'guard' => (float) $b['guard'], 'speed' => (int) round($b['speed']), 'crit' => (float) $b['crit']];
+    return ['id' => $id, 'name' => $name, 'ranged' => (bool) $b['ranged'], 'hp' => $hp, 'max' => $hp, 'slug' => $key, 'attack' => $b['attack'] * $scale * $attack * (1 - $weak), 'defense' => (float) $b['defense'], 'guard' => (float) $b['guard'], 'speed' => (int) round($b['speed']), 'crit' => (float) $b['crit']] + game_foe_arts($key);
 }
 
 /** Egy barbár csapat, élén a vezérrel. */
@@ -149,7 +157,7 @@ function game_raid_band(array $foes, ?array $left = null): array
 function game_peoples_view(): array
 {
     $list = [];
-    foreach (GAME_PEOPLES as $key => $p) $list[$key] = ['name' => $p['name'], 'text' => $p['text'], 'near' => $p['near'], 'faces' => array_values(array_map(static fn (string $k): string => 'raider_' . $k . '.webp', array_keys(array_filter(GAME_BARBARIANS, static fn (array $b): bool => $b['people'] === $key))))];
+    foreach (GAME_PEOPLES as $key => $p) $list[$key] = ['name' => $p['name'], 'text' => $p['text'], 'near' => $p['near'], 'faces' => array_values(array_map(static fn (string $k): string => GAME_BARBARIANS[$k]['image'] ?? 'raider_' . $k . '.webp', array_keys(array_filter(GAME_BARBARIANS, static fn (array $b): bool => $b['people'] === $key))))];
     return $list;
 }
 
@@ -159,7 +167,7 @@ function game_barbarians_view(): array
     $list = [];
     foreach (array_keys(GAME_BARBARIANS) as $key) {
         $tribes = array_keys(array_filter(GAME_RAID_TRIBES, static fn (string $l): bool => in_array($key, [GAME_RAID_LINES[$l]['chief'], ...GAME_RAID_LINES[$l]['kinds']], true)));
-        $list[$key] = game_barbarian($key) + ['base' => array_combine([...array_keys(GAME_BARB_STATS), 'ranged'], GAME_BARBARIANS[$key]['stats']), 'tribes' => $tribes];
+        $list[$key] = game_barbarian($key) + game_foe_arts($key) + ['trail' => GAME_BARBARIANS[$key]['people'] === 'mountain'] + ['base' => array_combine([...array_keys(GAME_BARB_STATS), 'ranged'], GAME_BARBARIANS[$key]['stats']), 'tribes' => $tribes];
     }
     return $list;
 }
@@ -196,6 +204,7 @@ function game_barbarian_trial(PDO $pdo, string $people): array
     if (!isset(GAME_PEOPLES[$people])) throw new RuntimeException('Ilyen nép nincs.');
     $ids = array_slice(game_defenders($pdo), 0, 24);
     if (count($ids) < 2) throw new RuntimeException('A próbához legalább két szabad katona kell itthon.');
+    if ($people === 'mountain') return game_monster_trial($pdo, $ids);
     $team = game_battle_team($pdo, $ids, true);
     $scale = game_raid_scale($pdo);
     $list = [];
@@ -211,6 +220,38 @@ function game_barbarian_trial(PDO $pdo, string $people): array
             $down += count($x['fallen']);
         }
         $list[] = ['tribes' => $tribes, 'chance' => (int) round($won / 0.8), 'down' => round($down / 80, 1)];
+    }
+    return ['men' => count($ids), 'lines' => $list];
+}
+
+/** Próba a hegyi utak őreivel: a nyolc legerősebb itthon lévő katona ellen, arcvonalban, a vezető döntéseivel. A próba végén minden visszaáll. */
+function game_monster_trial(PDO $pdo, array $ids): array
+{
+    $power = game_all_powers($pdo);
+    usort($ids, static fn (int $a, int $b): int => $power[$b] <=> $power[$a]);
+    $ids = array_slice($ids, 0, 8);
+    $list = [];
+    $pdo->exec('SAVEPOINT monster_trial');
+    try {
+        $team = game_battle_team($pdo, $ids);
+        foreach (GAME_MOUNTAIN_ROUTES as $kind => $rule) {
+            $won = $down = 0;
+            for ($i = 0; $i < 6; $i++) {
+                $pdo->exec("UPDATE forest_encounters SET status='resolved' WHERE status='active'");
+                game_spawn_monsters($pdo, 1, $kind, (float) ($rule['guard'] ?? GAME_ROUTES[$kind]['guard']), true, count($ids));
+                $foes = game_battle_beasts($pdo, $team);
+                $dice = new Random\Randomizer(new Random\Engine\Secure());
+                for ($n = 0; $n < 20; $n++) {
+                    $x = game_battle_play(game_battle_style($team, 'acies', $foes), $foes, $dice);
+                    $won += (int) $x['win'];
+                    $down += count($x['fallen']);
+                }
+            }
+            $list[] = ['tribes' => [['short' => 'A rövid út', 'mid' => 'A közepes út', 'long' => 'A hosszú út'][$kind] . ' őrei'], 'chance' => (int) round($won / 1.2), 'down' => round($down / 120, 1)];
+        }
+    } finally {
+        $pdo->exec('ROLLBACK TO monster_trial');
+        $pdo->exec('RELEASE monster_trial');
     }
     return ['men' => count($ids), 'lines' => $list];
 }

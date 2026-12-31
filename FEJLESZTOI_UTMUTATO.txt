@@ -481,3 +481,14 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - A tulajdonos átírásai a data/items.json fájlban vannak, barb_<kulcs> alatt. Ott van az „A kódba” szöveg is.
 - game_near_tribes: a szülőhely provinciájából dönti el, melyik nép jön. game_raid_band: a csapat fajtánként összeszámolva a felületnek és a jelentésbe (foes).
 - Új műveletek: save_barbarian (tulajdonos), barb_trial és dev_raid (admin). index.php: warband, peopleLine, barbList, barbEdit, barbPeople.
+
+0.34 – MÉLYEBB HARC, HEGYI SZÖRNYEK
+-----------------------------------
+- Új fájl: game-combat.php, a harc motorja. GAME_INTENTS (szándékok), GAME_INTENT_EDGE, GAME_STAMINA, GAME_EFFECTS, GAME_DAMAGE, GAME_ARMOR_VS, GAME_WEAPON_ARTS, GAME_ARMOR_ARTS, GAME_STYLE_SPECIALS, GAME_FOE_SPECIALS, GAME_FOE_ARTS (fegyver, vért, képesség, hatás, szándékok súlya), GAME_READ, GAME_AUTO_ANSWER.
+- game_battle_play végig a vezetővel játszik (betörés, tábor, esélyszámítás). Körönként: game_battle_open, game_battle_round, game_battle_over, game_battle_result.
+- A megkezdett csata az ösvényen a fight állapotkulcsban van (game_fight, game_save_fight). A felületnek a game_fight_view adja; az ellenség valódi terve (plan) nem megy ki, csak a jóslat (sign).
+- game-battle.php: a sereg összeállítása, harcmodor (game_battle_style, game_style_fit), esély, game_spawn_monsters, game_fight_open, game_fight_settle. A game_forest_battle megszűnt.
+- Adatbázis-verzió: 28 (leader_styles.wins). Tanulás: GAME_STYLE_STEPS lead, days, wins, ground.
+- Hegyi utak: GAME_MOUNTAIN_ROUTES és GAME_ROUTE_NAMES (game-routes.php). Minden felfedezett hegy ösvény; ametiszt csak a bejáratos (site=cave) hegy hosszú útján jár.
+- Szörnyek: GAME_BARBARIANS, mountain nép. Új szörnyhöz: egy sor ott, egy GAME_FOE_ARTS sor, a kép az index.php ANIMAL_PICS listájába, a kulcs egy GAME_MOUNTAIN_ROUTES csapatba.
+- Műveletek: forest_fight (style, auto), fight_round (intent: quick, strong, defend, counter, special, auto, retreat). index.php: fightPanel, fightGo, battleRules.
