@@ -64,7 +64,7 @@ function game_career_day(PDO $pdo, int $day, string $now): void
     game_set_state($pdo, 'career_letter', $key);
     game_set_state($pdo, 'last_letter', $key);
     game_log_event($pdo, $now, 'quest', (isset(GAME_FAMILY_LETTERS[$key]) ? 'Levél otthonról: ' : 'Levél Rómából: ') . game_letter($pdo, $key)[0] . '. A Parancsnoki sátorban válaszolhatsz.');
-    game_mail($pdo, $now, 'rome', (isset(GAME_FAMILY_LETTERS[$key]) ? 'Levél otthonról: ' : 'Levél Rómából: ') . game_letter($pdo, $key)[0], 'A futár válaszra vár. A teljes levelet és a lehetséges válaszokat a Parancsnoki sátor Karrier fülén találod.', 'career');
+    game_mail($pdo, $now, 'rome', (isset(GAME_FAMILY_LETTERS[$key]) ? 'Levél otthonról: ' : 'Levél Rómából: ') . game_letter($pdo, $key)[0], 'A futár válaszra vár. A teljes levelet és a lehetséges válaszokat a parancsnok karakterlapján találod.', 'career');
 }
 
 /** Válasz egy levélre, vagy ha $offer igaz, a házassági ajánlatra, meghívásra. */

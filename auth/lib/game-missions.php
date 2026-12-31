@@ -278,6 +278,7 @@ function game_process_day(PDO $pdo, int $day, string $now): void
     }
 
     game_process_trainings($pdo, $day, $now);
+    game_process_styles($pdo, $day, $now);
     game_unlocks_refresh($pdo);
     game_quests_watch($pdo);
     game_urgent_day($pdo, $day, $now);

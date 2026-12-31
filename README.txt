@@ -314,3 +314,11 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - Mind a négy fa 16 helyett 24 képességből áll. Az új oldalágak zsákutcák: nem vezetnek tovább, a levél alakjukról ismerhetők fel.
 - Több képesség 5, néhány 7 fokozatú. A legtöbbjük mesterfokot is ad: ráadást, ha minden fokozata megvan.
 - Szintenként 2 helyett 3 képességpont jár, a korábbi szintek után is.
+
+0.30 – TISZTIKAR A MENÜBEN, HARCMODOROK A GYAKORLÓTÉREN
+-------------------------------------------------------
+- A Tisztikar saját gombot kapott a főmenüben, a Helyőrség alatt.
+- A Karrier Rómában a parancsnok karakterlapjára került: rang, levelek, életút és pártfogó egy helyen.
+- A harcmodorokat már nem a parancsnok tanítja CSP-ért. A Gyakorlótér Harcmodorok fülén minden alakulatvezető maga gyakorolja be őket, napok alatt. Hogy melyik fokozatig juthat, a vezetői ereje dönti el.
+- Az ösvényeken a szakasz azt a harcmodort választhatja, amelyet a saját vezetője ismer. Vezető nélkül csak az Arcvonal marad.
+- A korábban elért fokozatokat a mostani vezetők megkapták.

@@ -9,6 +9,7 @@ require_once __DIR__ . '/game-gallia.php';
 require_once __DIR__ . '/game-places.php';
 require_once __DIR__ . '/game-garrison.php';
 require_once __DIR__ . '/game-battle.php';
+require_once __DIR__ . '/game-styles.php';
 require_once __DIR__ . '/game-supply.php';
 require_once __DIR__ . '/game-rumors.php';
 require_once __DIR__ . '/game-news.php';
@@ -34,7 +35,7 @@ require_once __DIR__ . '/game-mail.php';
 require_once __DIR__ . '/game-joint.php';
 require_once __DIR__ . '/game-quests.php';
 
-const PLAYER_GAME_SCHEMA_VERSION = 24;
+const PLAYER_GAME_SCHEMA_VERSION = 25;
 
 function player_game_directory(): string
 {
@@ -104,6 +105,7 @@ function player_game_initialize_schema(PDO $pdo): void
     player_game_v22_schema($pdo);
     player_game_v23_schema($pdo);
     player_game_v24_schema($pdo);
+    player_game_v25_schema($pdo);
     $q = $pdo->prepare('INSERT INTO game_schema_migrations(version) VALUES (:version)');
     $q->execute(['version' => PLAYER_GAME_SCHEMA_VERSION]);
 }
@@ -579,6 +581,7 @@ function player_game_open(string $gameKey): PDO
         'soldier_missions', 'map_expedition_soldiers', 'simulation_requests', 'npc_garrisons', 'game_buildings',
         'soldier_specialties','specialist_training','garrison_posts','game_events','wounds','trainings','quests',
         'work_crews','squad_pack','campaign_pack','campaign_horses','garrison_rumors','work_progress','journey_horses',
+        'leader_styles','style_lessons',
     ];
     $exists = $pdo->prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=:name");
     foreach ($requiredTables as $table) {

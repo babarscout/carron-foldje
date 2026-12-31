@@ -444,3 +444,10 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 ------------------------------
 - GAME_TALENTS: új full mező (mesterfok), egyszeri hatás, ha a képesség minden fokozata megvan; a game_bonuses adja hozzá.
 - Amelyik csomópontra egyetlen másik need listája sem hivatkozik, azt a treeView magától zsákutcának (leaf) rajzolja.
+
+0.30 – TISZTIKAR A MENÜBEN, HARCMODOROK A GYAKORLÓTÉREN
+-------------------------------------------------------
+- Új fájl: game-styles.php. GAME_STYLE_STEPS (fokozatonként lead = vezetői erő, days = gyakorlás napokban), game_start_style, game_process_styles, game_inherit_styles. A GAME_STYLE_LEARN és a GAME_STYLE_LEADER megszűnt.
+- Adatbázis-verzió: 25. Táblák: leader_styles (ki mit tud), style_lessons (ki mit gyakorol, finish_day). A gyakorló vezető a soldier_missions táblában: training.
+- Új művelet: start_style (soldier_id, style). A learn_style megszűnt. Admin módban a tanulás azonnali.
+- index.php: officers oldal (PAGES, nav), stylesTab, lessonOf, TRAIN_LOCK, careerParts (top és rest) a karakterlapon. Kliensállapot: S.styles katonánként, S.lessons.

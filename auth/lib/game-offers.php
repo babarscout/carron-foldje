@@ -82,7 +82,7 @@ function game_offer_day(PDO $pdo, int $day, string $now): void
     game_set_state($pdo, 'last_offer', $key);
     game_set_state($pdo, 'offers_seen', implode(',', [...$seen, ...($wed ? $brides : [$key])]));
     game_log_event($pdo, $now, 'quest', ($wed ? 'Házassági ajánlat érkezett' : 'Meghívás: ' . GAME_FEASTS[$key][1]) . '. A Parancsnoki sátorban válaszolhatsz.');
-    game_mail($pdo, $now, 'rome', $wed ? 'Házassági ajánlat' : 'Meghívás: ' . GAME_FEASTS[$key][1], 'Római család írt neked. A részleteket és a válaszlehetőségeket a Parancsnoki sátor Karrier fülén találod.', 'career');
+    game_mail($pdo, $now, 'rome', $wed ? 'Házassági ajánlat' : 'Meghívás: ' . GAME_FEASTS[$key][1], 'Római család írt neked. A részleteket és a válaszlehetőségeket a parancsnok karakterlapján találod.', 'career');
 }
 
 /** A megkeresés levélként: cím, szöveg, válaszok, felirat. */

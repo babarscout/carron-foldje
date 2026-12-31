@@ -22,8 +22,8 @@ declare(strict_types=1);
 // ================================================================
 const GAME_BATTLE_TRIALS = 160;
 /**
- * Harcmodorok az ösvényeken. Eleinte csak az Arcvonal használható. A Pajzsfalat és a Nyílzáport a parancsnok fejleszti
- * (GAME_STYLE_LEARN), a Rohamot és a Lovasrohamot a vezető ereje nyitja meg (GAME_STYLE_LEADER). A tiers sorai fokozatonként
+ * Harcmodorok az ösvényeken. Az Arcvonalat mindenki ismeri, a többit az alakulatvezetők tanulják meg
+ * a Gyakorlótéren (GAME_STYLE_STEPS, game-styles.php). A tiers sorai fokozatonként
  * írják felül az alapértékeket; gain: amit a fokozat ad, szavakkal. guard: a közelharcosok távolsági védelme.
  * wound: ennyi százalékponttal változik, hogy egy elesett kórházba kerül-e. hurt: aki ütést kapott, de talpon maradt, ekkora eséllyel (%) könnyen megsebesül. melee, ranged: támadásszorzó; defense: a közelharcosok védelme; volleys: ennyivel több nyitó lövés;
  * front: az állatok csak az első sort érik el; charge: a lovasok ekkora erejű nyitó rohama; need: [épület, szint]; men: [milyen katona, hány] kell hozzá.
@@ -47,13 +47,6 @@ const GAME_STYLES = [
         2 => ['charge' => 1.35, 'hurt' => 10, 'gain' => 'minden eques egy 35%-kal erősebb nyitó csapása; 10% könnyű seb'],
         3 => ['charge' => 1.6, 'hurt' => 6, 'gain' => 'minden eques egy 60%-kal erősebb nyitó csapása; 6% könnyű seb']]],
 ];
-/** A parancsnok sátrában fejleszthető harcmodorok: fokozat => szükséges parancsnoki szint és CSP. */
-const GAME_STYLE_LEARN = [
-    'testudo' => [1 => ['level' => 3, 'csp' => 8], 2 => ['level' => 5, 'csp' => 12], 3 => ['level' => 8, 'csp' => 18]],
-    'imber' => [1 => ['level' => 4, 'csp' => 8], 2 => ['level' => 6, 'csp' => 12], 3 => ['level' => 9, 'csp' => 18]],
-];
-/** Az alakulatvezető erejéhez kötött harcmodorok: fokozat => szükséges vezetői erő (game_leader_score). */
-const GAME_STYLE_LEADER = ['cuneus' => [1 => 4, 2 => 7, 3 => 11], 'impetus' => [1 => 5, 2 => 8, 3 => 12]];
 /** A támadás ekkora része mindig átüt a védelmen. */
 const GAME_MIN_DAMAGE = 0.2;
 /** Ennyivel több a pajzsos katona védelme a lövések ellen. */
@@ -98,37 +91,6 @@ function game_leader_bonus(int $intelligence): float
 function game_leader_score(array $soldier): int
 {
     return (int) $soldier['level'] + intdiv((int) $soldier['intelligence'], 3);
-}
-
-/** A parancsnok sátrában elért fokozatok. @return array<string,int> */
-function game_styles_learned(PDO $pdo): array
-{
-    $have = json_decode((string) $pdo->query("SELECT v FROM game_state WHERE k='styles'")->fetchColumn(), true) ?: [];
-    $list = [];
-    foreach (GAME_STYLE_LEARN as $k => $steps) $list[$k] = min(count($steps), (int) ($have[$k] ?? 0));
-    return $list;
-}
-
-/** Minden harcmodor fokozata; a leader null, ha nincs kinevezett vezető. 0 = még zárva. @return array<string,int> */
-function game_style_tiers(PDO $pdo, ?int $score): array
-{
-    $tiers = ['acies' => 1] + game_styles_learned($pdo);
-    foreach (GAME_STYLE_LEADER as $k => $steps) $tiers[$k] = $score === null ? 0 : count(array_filter($steps, static fn (int $n): bool => $score >= $n));
-    return $tiers;
-}
-
-/** Egy CSP-nyi munka egy harcmodor következő fokozatán. */
-function game_learn_style(PDO $pdo, string $key): string
-{
-    $steps = GAME_STYLE_LEARN[$key] ?? throw new RuntimeException('Ezt a harcmodort nem a parancsnok fejleszti.');
-    $have = game_styles_learned($pdo);
-    $n = $have[$key] + 1;
-    $rule = $steps[$n] ?? throw new RuntimeException('Ez a harcmodor már a legmagasabb fokozatú.');
-    if ((int) $pdo->query('SELECT level FROM commander WHERE id=1')->fetchColumn() < $rule['level']) throw new RuntimeException('Ehhez ' . $rule['level'] . '. szintű parancsnok kell.');
-    if (!game_pay_step($pdo, 'style:' . $key, $rule['csp'])) return '';
-    $have[$key] = $n;
-    game_set_state($pdo, 'styles', json_encode($have));
-    return GAME_STYLES[$key]['title'] . ($n === 1 ? ': a csapatod megtanulta.' : ': ' . $n . '. fokozat.') . ' ' . GAME_STYLES[$key]['tiers'][$n]['gain'] . '.';
 }
 
 /** Egy katona legnagyobb életereje a csatában; a gear a felszereléséből jövő életerő. */
@@ -184,7 +146,7 @@ function game_battle_team(PDO $pdo, array $ids, bool $raid = false): array
             'crit' => game_soldier_crit($s, $g['crit'] + $bonus['crit']),
         ];
     }
-    return ['tiers' => game_style_tiers($pdo, $leader ? game_leader_score($leader) : null),'units' => $units, 'power' => array_sum($powers) / max(1, count($powers)), 'wound' => GAME_WOUND_CHANCE + ($order['wound'] ?? 0) - $bonus['wound'], 'breaks' => min(0.95, ($leader ? GAME_LED_SQUAD_BREAKS_AT : GAME_SQUAD_BREAKS_AT) + $bonus['breaks'] / 100), 'level' => array_sum(array_column($rows, 'level')) / max(1, count($rows)), 'leader' => $leader['name'] ?? null];
+    return ['tiers' => game_style_tiers($pdo, $leader ? (int) $leader['id'] : null),'units' => $units, 'power' => array_sum($powers) / max(1, count($powers)), 'wound' => GAME_WOUND_CHANCE + ($order['wound'] ?? 0) - $bonus['wound'], 'breaks' => min(0.95, ($leader ? GAME_LED_SQUAD_BREAKS_AT : GAME_SQUAD_BREAKS_AT) + $bonus['breaks'] / 100), 'level' => array_sum(array_column($rows, 'level')) / max(1, count($rows)), 'leader' => $leader['name'] ?? null];
 }
 
 /** Miért nem választható most ez a harcmodor? Üres szöveg: választható. */
@@ -193,8 +155,7 @@ function game_style_blocked(PDO $pdo, string $key, array $team): string
     $style = GAME_STYLES[$key] ?? null;
     if (!$style) return 'Ismeretlen harcmodor.';
     if (($team['tiers'][$key] ?? 0) < 1) {
-        if (isset(GAME_STYLE_LEARN[$key])) return 'A parancsnok sátrában fejleszthető ki, ' . GAME_STYLE_LEARN[$key][1]['level'] . '. parancsnoki szinttől.';
-        return $team['leader'] === null ? 'Kinevezett alakulatvezető kell hozzá.' : $team['leader'] . ' még nem elég erős vezető: legalább ' . GAME_STYLE_LEADER[$key][1] . '-' . (GAME_STYLE_LEADER[$key][1] === 4 ? 'e' : 'ö') . 's vezetői erő kell.';
+        return $team['leader'] === null ? 'Kinevezett alakulatvezető kell hozzá.' : $team['leader'] . ' még nem tanulta meg. A Gyakorlótéren begyakorolhatja.';
     }
     if ($style['need'] && game_building_level($pdo, $style['need'][0]) < $style['need'][1]) return 'A Gyakorlótér ' . $style['need'][1] . '. szintjén tanulható meg.';
     if (!$style['men']) return '';
