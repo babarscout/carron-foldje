@@ -20,6 +20,7 @@ require_once __DIR__ . '/game-news.php';
 require_once __DIR__ . '/game-steps.php';
 require_once __DIR__ . '/game-life.php';
 require_once __DIR__ . '/game-trade.php';
+require_once __DIR__ . '/game-barbarians.php';
 require_once __DIR__ . '/game-raids.php';
 require_once __DIR__ . '/game-allies.php';
 require_once __DIR__ . '/game-career.php';

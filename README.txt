@@ -343,3 +343,11 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - Évszakok az ösvényeken: télen több a farkas és kevesebb a lelet, tavasszal több a vaddisznó, nyáron nyugodtabbak az utak, ősszel gazdagabb a zsákmány.
 - A küldetéstábla 8 helye hetente megújul: a teljesített és az egy hete el nem fogadott küldetések helyére mások jönnek. Amit elfogadtál, megmarad.
 - Sokkal több tartalom: 20 törzs 8 hadrenddel és 16 harcosfajtával, 24 küldetésfajta, 12 történet, 15 sürgős hír, 9 szomszéd-kérés, 27 menyasszony, 30 lakoma, 24 római és 23 családi levél, 58 történelmi, 86 ünnepi és 95 hétköznapi hír, 90 szóbeszéd, 30 tanács. A gyakoriságok nem változtak.
+
+0.33 – BARBÁR NÉPEK KÉPPEL
+--------------------------
+- A betörőknek arcuk van: 17 megrajzolt harcos három népből, mindegyik saját erővel és leírással.
+- Mindig a közeli nép tör be. Galliában a germánok, Britanniában a kelták, Afrikában a sivatagi törzsek. A helyőrségetek Galliában áll, ezért most csak germánok jönnek.
+- A Védelem oldalon, a betörők táboránál és a csatajelentésben képpel látszik, kik jöttek, hányan, és kik estek el. A Hadjáratok oldalon a provinciáknál látszik, melyik nép él a környéken.
+- 36 törzs 16 hadrenddel: 20 germán, 8 kelta, 8 afrikai. A betörések nehézsége átlagosan nem változott.
+- Fejlesztői fül, Barbárok lap: minden harcos neve, életereje, támadása, kétféle védelme, gyorsasága, kritikusa és leírása átírható (csak a tulajdonosnak, minden játékosnál azonnal él). Egy nép nevére kattintva látszik, mekkora eséllyel győznétek a törzsei ellen, és próbabetörés is indítható.

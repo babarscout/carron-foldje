@@ -430,7 +430,7 @@ function game_rules_for_client(): array
         'envoyCsp' => GAME_ENVOY_CSP, 'cspPerDay' => GAME_CSP_PER_DAY, 'cspMax' => GAME_CSP_MAX,
         'wage' => GAME_WAGE_PER_SOLDIER, 'campfireBrushwood' => GAME_CAMPFIRE_BRUSHWOOD, 'campfireMorale' => GAME_CAMPFIRE_MORALE,
         'horseMin' => GAME_HORSE_MIN_CONDITION, 'horseBonus' => GAME_CAMPAIGN_HORSE_BONUS, 'perks' => GAME_PERKS, 'anyRoleWeapons' => GAME_ANY_ROLE_WEAPONS,
-        'paydayEvery' => GAME_PAYDAY_EVERY, 'trainings' => GAME_TRAININGS, 'leaderPoints' => GAME_LEADER_POINTS, 'leaderXp' => GAME_LEADER_XP, 'leaderOrders' => GAME_LEADER_ORDERS, 'raidDemo' => GAME_RAID_DEMO, 'guard' => GAME_GUARD, 'horseBuy' => GAME_HORSE_BUY, 'horseSell' => GAME_HORSE_SELL,
+        'paydayEvery' => GAME_PAYDAY_EVERY, 'trainings' => GAME_TRAININGS, 'leaderPoints' => GAME_LEADER_POINTS, 'leaderXp' => GAME_LEADER_XP, 'leaderOrders' => GAME_LEADER_ORDERS, 'raidDemo' => GAME_RAID_DEMO, 'peoples' => game_peoples_view(), 'barbStats' => GAME_BARB_STATS, 'guard' => GAME_GUARD, 'horseBuy' => GAME_HORSE_BUY, 'horseSell' => GAME_HORSE_SELL,
         'squadsMax' => GAME_SQUADS_MAX, 'heal' => ['light' => GAME_WOUND_HOURS[0], 'serious' => GAME_WOUND_HOURS[1], 'none' => GAME_HEAL_WITHOUT_BED, 'doctor' => GAME_DOCTOR_SAVES],
         'soldierXpStep' => GAME_SOLDIER_XP_STEP, 'exploreXp' => GAME_EXPLORE_XP, 'campfireEvery' => GAME_CAMPFIRE_EVERY, 'paydayMorale' => GAME_PAYDAY_MORALE,
         'perSupply' => GAME_SOLDIERS_PER_SUPPLY, 'field' => GAME_FIELD, 'woodcut' => GAME_WOODCUT, 'crafts' => GAME_CRAFTS, 'packItems' => GAME_PACK_ITEMS, 'gifts' => game_gift_slugs(), 'questLimit' => GAME_QUEST_LIMIT, 'digCsp' => GAME_JOURNEY_EVENTS['dig_csp'],

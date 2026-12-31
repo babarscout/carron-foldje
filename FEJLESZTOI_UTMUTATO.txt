@@ -473,3 +473,11 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - game_count($pdo, 'stat_...') növeli a számlálókat. game_officer hamis, amíg a tiszt a saját feladatán van.
 - Új műveletek: camp_odds, camp_attack, duty_start, weapon_inherit, digest_seen.
 - index.php: todoList (a teendők listája; a todos és az openDigest is ezt használja), campMenu, dutyBox, weaponPill, heirloomBox, giveGo, ROAD_TASKS.
+
+0.33 – BARBÁR NÉPEK KÉPPEL
+--------------------------
+- Új fájl: game-barbarians.php. GAME_PEOPLES (near = a provincianevek eleje), GAME_BARBARIANS (harcosok), GAME_RAID_LINES (chief, kinds), GAME_RAID_TRIBES, GAME_BARB_STATS (határok). Megszűnt: GAME_RAIDER, GAME_RAIDER_KINDS, GAME_CHIEF, GAME_CHIEF_GUARD. Adatbázis-változás nincs.
+- Új harcoshoz: egy GAME_BARBARIANS sor és egy assets/raider_<kulcs>.webp kép (átlátszó hátterű), majd a kulcs egy hadrendbe. Új törzshöz egy GAME_RAID_TRIBES sor.
+- A tulajdonos átírásai a data/items.json fájlban vannak, barb_<kulcs> alatt. Ott van az „A kódba” szöveg is.
+- game_near_tribes: a szülőhely provinciájából dönti el, melyik nép jön. game_raid_band: a csapat fajtánként összeszámolva a felületnek és a jelentésbe (foes).
+- Új műveletek: save_barbarian (tulajdonos), barb_trial és dev_raid (admin). index.php: warband, peopleLine, barbList, barbEdit, barbPeople.

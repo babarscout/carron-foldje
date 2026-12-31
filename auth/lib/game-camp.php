@@ -64,7 +64,7 @@ function game_camp_view(PDO $pdo): ?array
 {
     if (!$c = game_camp($pdo)) return null;
     $home = $pdo->query('SELECT q,r FROM map_hexes WHERE is_home=1')->fetch(PDO::FETCH_ASSOC);
-    return $c + ['left' => max(0, $c['until'] - game_state_int($pdo, 'day_counter')), 'hours' => GAME_CAMP['hours'] + GAME_CAMP['per_hex'] * game_hex_distance((int) $home['q'], (int) $home['r'], (int) $c['q'], (int) $c['r']), 'note' => game_raid_line($c['tribe'])['text']];
+    return $c + ['left' => max(0, $c['until'] - game_state_int($pdo, 'day_counter')), 'hours' => GAME_CAMP['hours'] + GAME_CAMP['per_hex'] * game_hex_distance((int) $home['q'], (int) $home['r'], (int) $c['q'], (int) $c['r']), 'note' => game_raid_line($c['tribe'])['text'], 'foes' => game_raid_band(game_raid_foes((int) $c['strength'], (float) $c['level'], $c['tribe']))];
 }
 
 /** @param int[] $ids @return array{chance:int,down:float} */
@@ -130,5 +130,5 @@ function game_camp_attack(PDO $pdo, array $ids, int $squad): array
         game_life_note($pdo, 'battle', 'Szétverted a betörők táborát: ' . $camp['tribe'] . '.');
     } else game_save_camp($pdo, ['strength' => max(1, (int) $camp['strength'] - $slain)] + $camp);
     game_log_event($pdo, $now, $x['win'] ? 'pay' : 'warning', ($x['win'] ? 'Szétvertétek a betörők táborát! ' : 'A betörők tábora kitartott. ') . $camp['tribe'] . ': ' . $slain . ' elesett' . ($lines ? ', ' . implode(', ', $lines) : '') . '.' . ($wounded ? ' Kórházba került: ' . implode(', ', array_column($wounded, 'name')) . '.' : ''));
-    return ['message' => '', 'report' => ['camp' => true, 'demo' => false, 'won' => $x['win'], 'broke' => $x['broke'], 'fled' => false, 'tribe' => $camp['tribe'], 'strength' => (int) $camp['strength'], 'slain' => $slain, 'lines' => $lines, 'fighters' => $fighters, 'wounded' => $wounded, 'bruised' => $bruised, 'allies' => [], 'rounds' => $x['rounds'], 'hours' => $hours]];
+    return ['message' => '', 'report' => ['camp' => true, 'demo' => false, 'won' => $x['win'], 'broke' => $x['broke'], 'fled' => false, 'tribe' => $camp['tribe'], 'strength' => (int) $camp['strength'], 'foes' => game_raid_band($foes, $x['left']), 'slain' => $slain, 'lines' => $lines, 'fighters' => $fighters, 'wounded' => $wounded, 'bruised' => $bruised, 'allies' => [], 'rounds' => $x['rounds'], 'hours' => $hours]];
 }
