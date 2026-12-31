@@ -12,7 +12,7 @@ declare(strict_types=1);
 // ezért nem megy útra, és a betörésnél sem harcol. Leszereléskor a beosztása magától megszűnik.
 // ================================================================
 
-const GAME_TALENT_POINTS = 2;
+const GAME_TALENT_POINTS = 3;
 /** A hatások szövege; {n} helyére az összérték kerül. */
 const GAME_BONUS_TEXT = [
     'attack' => '+{n}% támadás minden csatában', 'melee' => '+{n}% támadás a közelharcosoknak', 'ranged' => '+{n}% támadás a lövészeknek', 'mounted' => '+{n}% támadás a lovon harcoló equeseknek',
@@ -30,19 +30,20 @@ const GAME_BONUS_TEXT = [
     'warning' => 'Az őrszemek {n} órával előbb jelzik a betörést', 'points' => '+{n} képességpont',
 ];
 /**
- * name, text (hangulat), icon (az index.php GLYPHS táblájából), at: [oszlop 1–5, sor], max: hány fokozata van, need: mi előzi meg, gain: hatás fokozatonként.
+ * name, text (hangulat), icon (az index.php GLYPHS táblájából), at: [oszlop 1–5, sor], max: hány fokozata van, need: mi előzi meg, gain: hatás fokozatonként,
+ * full: mesterfok, egyszeri ráadás a legutolsó fokozattal. Amire semmi sem épül, az zsákutca (oldalág).
  * A régi mentések tizenöt képessége ugyanezen a néven él tovább.
  */
 const GAME_TALENTS = [
     'war' => ['name' => 'Hadvezér', 'text' => 'Erősebb katonák minden csatában.', 'list' => [
         'discipline' => ['name' => 'Vasfegyelem', 'text' => 'Egyszerre lépnek, egyszerre ütnek. Minden innen indul.', 'icon' => 'swords', 'at' => [3, 1], 'max' => 2, 'need' => [], 'gain' => ['attack' => 3]],
-        'iron' => ['name' => 'Vaskezek', 'text' => 'Aki reggel karót üt, délután nem fárad el a kardjától.', 'icon' => 'fist', 'at' => [2, 2], 'max' => 3, 'need' => ['discipline'], 'gain' => ['melee' => 2]],
+        'iron' => ['name' => 'Vaskezek', 'text' => 'Aki reggel karót üt, délután nem fárad el a kardjától.', 'icon' => 'fist', 'at' => [2, 2], 'max' => 5, 'need' => ['discipline'], 'gain' => ['melee' => 2], 'full' => ['attack' => 2]],
         'example' => ['name' => 'Jó példa', 'text' => 'Az első sorban állsz, és a többiek figyelnek.', 'icon' => 'star', 'at' => [3, 2], 'max' => 2, 'need' => ['discipline'], 'gain' => ['xp' => 10]],
-        'hawk' => ['name' => 'Sólyomszem', 'text' => 'A lövészeid a szél irányát is leolvassák a fűről.', 'icon' => 'bow', 'at' => [4, 2], 'max' => 3, 'need' => ['discipline'], 'gain' => ['ranged' => 2]],
+        'hawk' => ['name' => 'Sólyomszem', 'text' => 'A lövészeid a szél irányát is leolvassák a fűről.', 'icon' => 'bow', 'at' => [4, 2], 'max' => 5, 'need' => ['discipline'], 'gain' => ['ranged' => 2], 'full' => ['crit' => 1]],
         'shieldwall' => ['name' => 'Pajzsfal', 'text' => 'Pajzs a pajzs mellé, rés nélkül.', 'icon' => 'shield', 'at' => [1, 3], 'max' => 3, 'need' => ['iron'], 'gain' => ['block' => 2]],
         'stand' => ['name' => 'Kemény sor', 'text' => 'Az első csapás után is a helyükön maradnak.', 'icon' => 'wall', 'at' => [3, 3], 'max' => 2, 'need' => ['iron', 'example', 'hawk'], 'gain' => ['defense' => 1]],
         'reins' => ['name' => 'Kantár és kard', 'text' => 'Térddel is irányítják a lovat, a kezük szabad.', 'icon' => 'horse', 'at' => [5, 3], 'max' => 2, 'need' => ['hawk'], 'gain' => ['mounted' => 4]],
-        'tough' => ['name' => 'Szívós sereg', 'text' => 'Húsz mérföld teljes felszerelésben, naponta.', 'icon' => 'heart', 'at' => [2, 4], 'max' => 3, 'need' => ['shieldwall', 'stand'], 'gain' => ['hp' => 2]],
+        'tough' => ['name' => 'Szívós sereg', 'text' => 'Húsz mérföld teljes felszerelésben, naponta.', 'icon' => 'heart', 'at' => [2, 4], 'max' => 5, 'need' => ['shieldwall', 'stand'], 'gain' => ['hp' => 2], 'full' => ['hp' => 2]],
         'eye' => ['name' => 'Éles szem', 'text' => 'Megtalálják a rést a vérten.', 'icon' => 'eye', 'at' => [4, 4], 'max' => 2, 'need' => ['stand', 'reins'], 'gain' => ['crit' => 3]],
         'wallmaster' => ['name' => 'A palánk ura', 'text' => 'Minden cölöpöt ismersz, és tudod, hol jönnek majd.', 'icon' => 'tower', 'at' => [1, 5], 'max' => 2, 'need' => ['shieldwall', 'tough'], 'gain' => ['raid' => 4]],
         'hunter' => ['name' => 'Vadak réme', 'text' => 'A farkas is kitér az útjukból.', 'icon' => 'paw', 'at' => [3, 5], 'max' => 2, 'need' => ['tough', 'eye'], 'gain' => ['trail' => 4]],
@@ -50,13 +51,21 @@ const GAME_TALENTS = [
         'hold' => ['name' => 'Egy lépést se hátra', 'text' => 'A sas mögöttük áll. Nem hagyják ott.', 'icon' => 'eagle', 'at' => [2, 6], 'max' => 2, 'need' => ['wallmaster', 'hunter'], 'gain' => ['breaks' => 5]],
         'bandage' => ['name' => 'Kötés a harc hevében', 'text' => 'Minden tizedes tud vérzést elállítani.', 'icon' => 'cross', 'at' => [4, 6], 'max' => 2, 'need' => ['hunter', 'swift'], 'gain' => ['wound' => 5]],
         'glory' => ['name' => 'Győzhetetlen hírében', 'text' => 'Az ellenség már a neved hallatán meginog.', 'icon' => 'laurel', 'at' => [3, 7], 'max' => 1, 'need' => ['hold', 'bandage'], 'gain' => ['attack' => 4, 'wound' => 10]],
+        'marches' => ['name' => 'Napi menet', 'text' => 'Húsz mérföld reggel, tábor délután. Minden áldott nap.', 'icon' => 'boot', 'at' => [1, 2], 'max' => 7, 'need' => ['iron'], 'gain' => ['hp' => 1], 'full' => ['speed' => 1]],
+        'volley' => ['name' => 'Össztűz', 'text' => 'Egyszerre engedik el a húrt, és elsötétül az ég.', 'icon' => 'bow', 'at' => [5, 2], 'max' => 5, 'need' => ['hawk'], 'gain' => ['ranged' => 2], 'full' => ['crit' => 2]],
+        'centurions' => ['name' => 'Öreg centuriók', 'text' => 'Szőlővesszővel tanítanak, és sosem felejtenek el egy nevet.', 'icon' => 'book', 'at' => [3, 4], 'max' => 5, 'need' => ['stand'], 'gain' => ['xp' => 3], 'full' => ['recruit' => 1]],
+        'stakes' => ['name' => 'Hegyezett cölöpök', 'text' => 'Tűzben edzett hegyek, térdmagasságban.', 'icon' => 'wall', 'at' => [1, 6], 'max' => 5, 'need' => ['wallmaster'], 'gain' => ['raid' => 2], 'full' => ['warning' => 12]],
+        'nopass' => ['name' => 'Itt nem jutnak át', 'text' => 'A palánk előtt véget ér minden barbár dal.', 'icon' => 'gate', 'at' => [1, 7], 'max' => 1, 'need' => ['stakes'], 'gain' => ['triumph' => 3, 'breaks' => 5]],
+        'trophies' => ['name' => 'Trófeák', 'text' => 'A legyőzött vezér sisakja jó pénzt ér a piacon.', 'icon' => 'chest', 'at' => [3, 6], 'max' => 3, 'need' => ['hunter'], 'gain' => ['loot' => 5]],
+        'charge' => ['name' => 'Lovasroham', 'text' => 'A föld előbb remeg meg, mint ahogy meglátják őket.', 'icon' => 'horse', 'at' => [5, 6], 'max' => 5, 'need' => ['swift'], 'gain' => ['mounted' => 3], 'full' => ['speed' => 1]],
+        'thunder' => ['name' => 'Mennydörgő paták', 'text' => 'Az első csapás dönt. Másodikra ritkán kerül sor.', 'icon' => 'bolt', 'at' => [5, 7], 'max' => 2, 'need' => ['charge'], 'gain' => ['crit' => 2]],
         'triumph' => ['name' => 'Triumphus', 'text' => 'Diadalmenet a saját táborodban. A hadvezér ágának csúcsa.', 'icon' => 'crown', 'at' => [3, 8], 'max' => 1, 'need' => ['hold', 'bandage', 'glory'], 'all' => true, 'gain' => ['attack' => 5, 'hp' => 4, 'triumph' => 5]],
     ]],
     'house' => ['name' => 'Gazda', 'text' => 'Telibb raktár és kassza.', 'list' => [
         'kitchen' => ['name' => 'Takarékos konyha', 'text' => 'A tegnapi kenyérből ma leves lesz.', 'icon' => 'pot', 'at' => [3, 1], 'max' => 1, 'need' => [], 'gain' => ['food' => 1]],
-        'axemen' => ['name' => 'Erdőjárók', 'text' => 'Tudják, melyik fa merre dől.', 'icon' => 'axe', 'at' => [2, 2], 'max' => 3, 'need' => ['kitchen'], 'gain' => ['wood' => 10]],
+        'axemen' => ['name' => 'Erdőjárók', 'text' => 'Tudják, melyik fa merre dől.', 'icon' => 'axe', 'at' => [2, 2], 'max' => 5, 'need' => ['kitchen'], 'gain' => ['wood' => 10], 'full' => ['wood' => 10]],
         'bargain' => ['name' => 'Jó alkudozó', 'text' => 'Az első ár sosem az igazi.', 'icon' => 'scales', 'at' => [3, 2], 'max' => 2, 'need' => ['kitchen'], 'gain' => ['buy' => 8]],
-        'miners' => ['name' => 'Hegyi emberek', 'text' => 'A kő hangjából hallják, merre fut az ér.', 'icon' => 'pick', 'at' => [4, 2], 'max' => 3, 'need' => ['kitchen'], 'gain' => ['ore' => 10]],
+        'miners' => ['name' => 'Hegyi emberek', 'text' => 'A kő hangjából hallják, merre fut az ér.', 'icon' => 'pick', 'at' => [4, 2], 'max' => 5, 'need' => ['kitchen'], 'gain' => ['ore' => 10], 'full' => ['ore' => 10]],
         'furrow' => ['name' => 'Mély barázda', 'text' => 'Kétszer szántanak, egyszer aratnak.', 'icon' => 'wheat', 'at' => [1, 3], 'max' => 2, 'need' => ['axemen'], 'gain' => ['field' => 1]],
         'barn' => ['name' => 'Tele csűr', 'text' => 'Egymásra rakva minden elfér.', 'icon' => 'crate', 'at' => [3, 3], 'max' => 2, 'need' => ['axemen', 'bargain', 'miners'], 'gain' => ['store' => 15]],
         'embers' => ['name' => 'Takarékos kohó', 'text' => 'A parázsból reggel is lángot fújnak.', 'icon' => 'flame', 'at' => [5, 3], 'max' => 2, 'need' => ['miners'], 'gain' => ['smithgold' => 6]],
@@ -68,6 +77,14 @@ const GAME_TALENTS = [
         'ledger' => ['name' => 'Pontos könyvelés', 'text' => 'Egyetlen as sem tűnik el nyom nélkül.', 'icon' => 'scroll', 'at' => [2, 6], 'max' => 2, 'need' => ['smoke', 'caravan'], 'gain' => ['wage' => 4]],
         'garden' => ['name' => 'Füveskert', 'text' => 'Kamilla, zsálya, cickafark a sátrak mögött.', 'icon' => 'leaf', 'at' => [4, 6], 'max' => 2, 'need' => ['caravan', 'wares'], 'gain' => ['heal' => 8]],
         'reuse' => ['name' => 'Semmi sem vész kárba', 'text' => 'A selejtből szög lesz, a szögből kard.', 'icon' => 'cycle', 'at' => [3, 7], 'max' => 2, 'need' => ['ledger', 'garden'], 'gain' => ['recycle' => 10]],
+        'resin' => ['name' => 'Vén favágók', 'text' => 'Kopogtatásból tudják, melyik törzs lesz jó gerenda.', 'icon' => 'saw', 'at' => [1, 2], 'max' => 5, 'need' => ['axemen'], 'gain' => ['wood' => 4], 'full' => ['build' => 5]],
+        'shafts' => ['name' => 'Mélyebb tárnák', 'text' => 'Ahol mások megálltak, ott kezdődik a java.', 'icon' => 'flame', 'at' => [5, 2], 'max' => 7, 'need' => ['miners'], 'gain' => ['ore' => 4], 'full' => ['smithgold' => 5]],
+        'mules' => ['name' => 'Málhás öszvérek', 'text' => 'Makacsok, de kétszer annyit bírnak.', 'icon' => 'cart', 'at' => [4, 3], 'max' => 3, 'need' => ['miners'], 'gain' => ['work' => 5]],
+        'cellar' => ['name' => 'Mély pince', 'text' => 'Hűvös, száraz, és mindig van benne még egy polc.', 'icon' => 'crate', 'at' => [3, 4], 'max' => 7, 'need' => ['barn'], 'gain' => ['store' => 5], 'full' => ['food' => 1]],
+        'roast' => ['name' => 'Ünnepi sült', 'text' => 'Zsoldnapon ökör forog a nyárson.', 'icon' => 'ham', 'at' => [1, 6], 'max' => 2, 'need' => ['smoke'], 'gain' => ['payday' => 1]],
+        'spoils' => ['name' => 'Zsákmányosztás', 'text' => 'Mindenkinek jut, ezért mindenki keres.', 'icon' => 'coins', 'at' => [3, 6], 'max' => 5, 'need' => ['caravan'], 'gain' => ['loot' => 3], 'full' => ['payday' => 1]],
+        'fair' => ['name' => 'Vásárnap', 'text' => 'Messziről is eljönnek, ha tudják, hogy van mit venni.', 'icon' => 'banner', 'at' => [5, 6], 'max' => 5, 'need' => ['wares'], 'gain' => ['sell' => 3], 'full' => ['buy' => 4]],
+        'seatrade' => ['name' => 'Tengeri kereskedők', 'text' => 'Massiliából jönnek, és neked előre szólnak.', 'icon' => 'compass', 'at' => [5, 7], 'max' => 2, 'need' => ['fair'], 'gain' => ['buy' => 5]],
         'midas' => ['name' => 'Kamatozó kassza', 'text' => 'A pénz pénzt fiadzik. A gazda ágának csúcsa.', 'icon' => 'chest', 'at' => [3, 8], 'max' => 1, 'need' => ['ledger', 'garden', 'reuse'], 'all' => true, 'gain' => ['interest' => 5, 'store' => 20]],
     ]],
     'state' => ['name' => 'Államférfi', 'text' => 'Jobb szomszédok, nagyobb tekintély.', 'list' => [
@@ -79,20 +96,28 @@ const GAME_TALENTS = [
         'brothers' => ['name' => 'Fegyvertársak', 'text' => 'A szomszéd is a te palánkodon áll.', 'icon' => 'shield', 'at' => [3, 3], 'max' => 2, 'need' => ['courier', 'renown', 'letters'], 'gain' => ['brothers' => 1]],
         'patronage' => ['name' => 'Római kapcsolatok', 'text' => 'Egy jó szó a megfelelő fülbe.', 'icon' => 'column', 'at' => [5, 3], 'max' => 1, 'need' => ['letters', 'brothers'], 'gain' => ['rome' => 25]],
         'dawn' => ['name' => 'Korán kelő', 'text' => 'Mire a tábor ébred, te már végeztél a levelekkel.', 'icon' => 'sun', 'at' => [2, 4], 'max' => 2, 'need' => ['handshake', 'brothers'], 'gain' => ['csp' => 1]],
-        'foresight' => ['name' => 'Előrelátás', 'text' => 'Holnapra is marad az erődből.', 'icon' => 'hourglass', 'at' => [4, 4], 'max' => 3, 'need' => ['brothers', 'patronage'], 'gain' => ['cspmax' => 10]],
+        'foresight' => ['name' => 'Előrelátás', 'text' => 'Holnapra is marad az erődből.', 'icon' => 'hourglass', 'at' => [4, 4], 'max' => 5, 'need' => ['brothers', 'patronage'], 'gain' => ['cspmax' => 10], 'full' => ['csp' => 1]],
         'mediator' => ['name' => 'Közvetítő', 'text' => 'Két haragos között te ülsz középen.', 'icon' => 'scales', 'at' => [1, 5], 'max' => 2, 'need' => ['handshake', 'dawn'], 'gain' => ['speech' => 1]],
         'oration' => ['name' => 'Szónoklat a sor előtt', 'text' => 'Zsoldnapon név szerint szólítod őket.', 'icon' => 'banner', 'at' => [3, 5], 'max' => 2, 'need' => ['dawn', 'foresight'], 'gain' => ['payday' => 1]],
         'senate' => ['name' => 'Szenátori barátok', 'text' => 'A neved a Fórumon is elhangzik.', 'icon' => 'laurel', 'at' => [5, 5], 'max' => 1, 'need' => ['patronage', 'foresight'], 'gain' => ['fame' => 1]],
         'tithe' => ['name' => 'Adószedők', 'text' => 'Udvariasak, de nem felejtenek.', 'icon' => 'coins', 'at' => [2, 6], 'max' => 2, 'need' => ['mediator', 'oration'], 'gain' => ['income' => 15]],
         'gate' => ['name' => 'Nyitott kapu', 'text' => 'Akit egyszer megvendégelsz, visszatér, és hoz valamit.', 'icon' => 'gate', 'at' => [4, 6], 'max' => 2, 'need' => ['oration', 'senate'], 'gain' => ['gift' => 8]],
         'cicero' => ['name' => 'Cicero tanítványa', 'text' => 'A csendjeid is érvelnek.', 'icon' => 'book', 'at' => [3, 7], 'max' => 1, 'need' => ['tithe', 'gate'], 'gain' => ['speech' => 2, 'rome' => 15]],
+        'poems' => ['name' => 'Dicsőítő versek', 'text' => 'Egy jó költő olcsóbb, mint egy légió.', 'icon' => 'quill', 'at' => [5, 2], 'max' => 5, 'need' => ['letters'], 'gain' => ['income' => 4], 'full' => ['fame' => 1]],
+        'relay' => ['name' => 'Futárhálózat', 'text' => 'Minden dombon ül valaki, aki neked jelent.', 'icon' => 'horse', 'at' => [2, 3], 'max' => 5, 'need' => ['courier'], 'gain' => ['scout' => 2], 'full' => ['warning' => 12]],
+        'oath' => ['name' => 'Közös eskü', 'text' => 'Egy oltár, két helyőrség, egy szó.', 'icon' => 'flame', 'at' => [3, 4], 'max' => 3, 'need' => ['brothers'], 'gain' => ['raid' => 2]],
+        'vigil' => ['name' => 'Mécsesnél írva', 'text' => 'Éjfélkor a legcsendesebb a tábor.', 'icon' => 'scroll', 'at' => [2, 5], 'max' => 3, 'need' => ['dawn'], 'gain' => ['studytime' => 2]],
+        'guests' => ['name' => 'Vendégbarátság', 'text' => 'A kettétört cserép másik fele nála van.', 'icon' => 'pot', 'at' => [1, 6], 'max' => 5, 'need' => ['mediator'], 'gain' => ['gift' => 2], 'full' => ['speech' => 1]],
+        'longpeace' => ['name' => 'Hosszú béke', 'text' => 'A gyerekeik már együtt játszanak.', 'icon' => 'leaf', 'at' => [1, 7], 'max' => 1, 'need' => ['guests'], 'gain' => ['brothers' => 1]],
+        'parade' => ['name' => 'Díszszemle', 'text' => 'Fényes vértek, egyenes sorok, tátott szájú falusiak.', 'icon' => 'eagle', 'at' => [3, 6], 'max' => 5, 'need' => ['oration'], 'gain' => ['xp' => 2], 'full' => ['payday' => 1]],
+        'villa' => ['name' => 'Villa Rómában', 'text' => 'A kertjében dőlnek el a fontos dolgok.', 'icon' => 'column', 'at' => [5, 6], 'max' => 7, 'need' => ['senate'], 'gain' => ['rome' => 4], 'full' => ['cspmax' => 10]],
         'caesar' => ['name' => 'Caesar árnyéka', 'text' => 'Róma már benned látja a következő helytartót. Az államférfi ágának csúcsa.', 'icon' => 'crown', 'at' => [3, 8], 'max' => 1, 'need' => ['tithe', 'gate', 'cicero'], 'all' => true, 'gain' => ['csp' => 3, 'cspmax' => 20]],
     ]],
     'scout' => ['name' => 'Felfedező', 'text' => 'Gyorsabb utak, több lelet, gyorsabb kutatás.', 'list' => [
         'curious' => ['name' => 'Kíváncsi természet', 'text' => 'Mi van a dombon túl? Megnézed.', 'icon' => 'compass', 'at' => [3, 1], 'max' => 2, 'need' => [], 'gain' => ['learn' => 5]],
-        'feet' => ['name' => 'Fürge lábak', 'text' => 'Könnyű batyu, hosszú lépés.', 'icon' => 'boot', 'at' => [2, 2], 'max' => 3, 'need' => ['curious'], 'gain' => ['scout' => 5]],
-        'tracker' => ['name' => 'Nyomolvasó', 'text' => 'Egy letört ág is mesél.', 'icon' => 'paw', 'at' => [3, 2], 'max' => 3, 'need' => ['curious'], 'gain' => ['find' => 2]],
-        'scribes' => ['name' => 'Írnokok', 'text' => 'Ami le van írva, azt nem kell kétszer kitalálni.', 'icon' => 'quill', 'at' => [4, 2], 'max' => 3, 'need' => ['curious'], 'gain' => ['studytime' => 6]],
+        'feet' => ['name' => 'Fürge lábak', 'text' => 'Könnyű batyu, hosszú lépés.', 'icon' => 'boot', 'at' => [2, 2], 'max' => 5, 'need' => ['curious'], 'gain' => ['scout' => 5], 'full' => ['find' => 2]],
+        'tracker' => ['name' => 'Nyomolvasó', 'text' => 'Egy letört ág is mesél.', 'icon' => 'paw', 'at' => [3, 2], 'max' => 5, 'need' => ['curious'], 'gain' => ['find' => 2], 'full' => ['find' => 2]],
+        'scribes' => ['name' => 'Írnokok', 'text' => 'Ami le van írva, azt nem kell kétszer kitalálni.', 'icon' => 'quill', 'at' => [4, 2], 'max' => 5, 'need' => ['curious'], 'gain' => ['studytime' => 6], 'full' => ['learn' => 5]],
         'grooming' => ['name' => 'Jó abrak', 'text' => 'A fáradt ló kétszer olyan messze visz haza.', 'icon' => 'horse', 'at' => [1, 3], 'max' => 2, 'need' => ['feet'], 'gain' => ['horse' => 4]],
         'instinct' => ['name' => 'Vadászösztön', 'text' => 'Előbb érzed meg őket, mint ők téged.', 'icon' => 'bow', 'at' => [3, 3], 'max' => 2, 'need' => ['feet', 'tracker', 'scribes'], 'gain' => ['trail' => 3]],
         'papyrus' => ['name' => 'Papirusz és tinta', 'text' => 'Alexandriából hozatod, nagy tételben.', 'icon' => 'scroll', 'at' => [5, 3], 'max' => 2, 'need' => ['scribes'], 'gain' => ['studygold' => 10]],
@@ -104,6 +129,14 @@ const GAME_TALENTS = [
         'survivor' => ['name' => 'Túlélő', 'text' => 'Eső, hó, éhség: láttátok már mindet.', 'icon' => 'heart', 'at' => [2, 6], 'max' => 2, 'need' => ['surprise', 'teacher'], 'gain' => ['hp' => 2]],
         'inventor' => ['name' => 'Feltaláló', 'text' => 'Minden rossz ötlet közelebb visz egy jóhoz.', 'icon' => 'gear', 'at' => [4, 6], 'max' => 2, 'need' => ['teacher', 'craftsmen'], 'gain' => ['studytime' => 6]],
         'spark' => ['name' => 'Isteni szikra', 'text' => 'Felriadsz éjjel, és tudod a megoldást.', 'icon' => 'bulb', 'at' => [3, 7], 'max' => 2, 'need' => ['survivor', 'inventor'], 'gain' => ['insight' => 6]],
+        'stars' => ['name' => 'A csillagok állása', 'text' => 'Felhős éjszakán is tudod, merre van észak.', 'icon' => 'star', 'at' => [1, 2], 'max' => 5, 'need' => ['feet'], 'gain' => ['scout' => 2], 'full' => ['horse' => 3]],
+        'library' => ['name' => 'Tekercstár', 'text' => 'Aki olvas, az más hibáiból tanul.', 'icon' => 'column', 'at' => [5, 2], 'max' => 7, 'need' => ['scribes'], 'gain' => ['studygold' => 2], 'full' => ['insight' => 4]],
+        'healer' => ['name' => 'Erdei patikus', 'text' => 'Moha a sebre, kéreg a lázra.', 'icon' => 'leaf', 'at' => [2, 3], 'max' => 3, 'need' => ['feet'], 'gain' => ['heal' => 4]],
+        'sketches' => ['name' => 'Vázlatfüzet', 'text' => 'Tele van áthúzott ötletekkel. Az utolsó jó.', 'icon' => 'map', 'at' => [4, 3], 'max' => 5, 'need' => ['scribes'], 'gain' => ['draft' => 4], 'full' => ['plan' => 10]],
+        'snares' => ['name' => 'Csapdák', 'text' => 'Hurok, verem, és egy kis türelem.', 'icon' => 'paw', 'at' => [1, 6], 'max' => 5, 'need' => ['surprise'], 'gain' => ['trail' => 2], 'full' => ['crit' => 2]],
+        'campschool' => ['name' => 'Tábori iskola', 'text' => 'Este a tűznél betűket rónak a porba.', 'icon' => 'sun', 'at' => [3, 6], 'max' => 5, 'need' => ['teacher'], 'gain' => ['xp' => 2], 'full' => ['learn' => 5]],
+        'secrets' => ['name' => 'Titkos eljárások', 'text' => 'Csak suttogva, és csak annak, aki megérdemli.', 'icon' => 'flame', 'at' => [5, 6], 'max' => 3, 'need' => ['craftsmen'], 'gain' => ['smithgold' => 3]],
+        'eureka' => ['name' => 'Heuréka!', 'text' => 'A fürdőkádból kiugorva, törölköző nélkül.', 'icon' => 'bulb', 'at' => [5, 7], 'max' => 1, 'need' => ['secrets'], 'gain' => ['recycle' => 8, 'insight' => 4]],
         'archimedes' => ['name' => 'Archimédész öröksége' , 'text' => '„Ne zavard a köreimet!” A felfedező ágának csúcsa.', 'icon' => 'crown', 'at' => [3, 8], 'max' => 1, 'need' => ['survivor', 'inventor', 'spark'], 'all' => true, 'gain' => ['studytime' => 12, 'learn' => 10, 'csp' => 1]],
     ]],
 ];
@@ -133,7 +166,11 @@ function game_bonuses(PDO $pdo): array
     if (isset($cache[$key])) return $cache[$key];
     $sum = [];
     $add = static function (array $gain) use (&$sum): void { foreach ($gain as $k => $n) $sum[$k] = ($sum[$k] ?? 0) + $n; };
-    foreach (json_decode($raw['talents'] ?? '[]', true) ?: [] as $k) $add(game_talent_list()[$k]['gain'] ?? []);
+    foreach (array_count_values(json_decode($raw['talents'] ?? '[]', true) ?: []) as $k => $rank) {
+        $t = game_talent_list()[$k] ?? null;
+        for ($i = 0; $t && $i < $rank; $i++) $add($t['gain']);
+        if ($t && $rank >= $t['max']) $add($t['full'] ?? []);
+    }
     foreach (json_decode($raw['research'] ?? '[]', true)['done'] ?? [] as $k) $add(game_research_list()[$k]['gain'] ?? []);
     foreach ($levels as $b => $level) for ($i = 1; $i <= $level; $i++) $add(GAME_BUILDING_GAINS[$b][$i] ?? []);
     if (count($cache) > 50) $cache = [];
@@ -184,6 +221,7 @@ function game_learn_talent(PDO $pdo, string $key): string
     game_set_state($pdo, 'talents', json_encode([...$have, $key]));
     $gain = [];
     foreach ($t['gain'] as $k => $n) $gain[] = str_replace('{n}', (string) ($n * ($rank + 1)), GAME_BONUS_TEXT[$k]);
+    if ($rank + 1 === $t['max']) foreach ($t['full'] ?? [] as $k => $n) $gain[] = 'mesterfok: ' . str_replace('{n}', (string) $n, GAME_BONUS_TEXT[$k]);
     return $t['name'] . ($t['max'] > 1 ? ', ' . ($rank + 1) . '. fokozat' : '') . ': ' . implode(', ', $gain) . '.';
 }
 

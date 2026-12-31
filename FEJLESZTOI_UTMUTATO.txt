@@ -439,3 +439,8 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - Új műveletek: study, draft, scholar_appoint, scholar_dismiss, letter_open, letters_later, letters_read. A wood_cut soldiers listát vár.
 - index.php: treeView (közös farajzoló), GLYPHS (ikonok), talentsTab, research, researchGate, letters, openLetter, raidSheet, fitBox, crewMenu.
 - Ideiglenes képek, később cserélhetők új fájlnévvel: camp_research.webp, camp_bath.webp, camp_sawmill.webp.
+
+0.29.1 – NAGYOBB FEJLŐDÉSI FÁK
+------------------------------
+- GAME_TALENTS: új full mező (mesterfok), egyszeri hatás, ha a képesség minden fokozata megvan; a game_bonuses adja hozzá.
+- Amelyik csomópontra egyetlen másik need listája sem hivatkozik, azt a treeView magától zsákutcának (leaf) rajzolja.

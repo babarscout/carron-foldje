@@ -308,3 +308,9 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - Levelek a bal felső borítéknál: betörés és eredménye, kész kutatás, hazatérő hadjárat, római levél, elmaradt zsold. Az új levél egyszer magától megnyílik középen, a fejlesztői fülről léptetett napok után is.
 - Favágás és bányászat: a hozam a kiküldött emberek számával arányos, a munka lassabb lett, és egyszerre 30 katona mehet. Indulás előtt látszik a várható hozam.
 - A szolgálatban lévő orvos, lovász és tudós, valamint a sebesültek kis képe a kártyájuk jobb oldalán látszik.
+
+0.29.1 – NAGYOBB FEJLŐDÉSI FÁK
+------------------------------
+- Mind a négy fa 16 helyett 24 képességből áll. Az új oldalágak zsákutcák: nem vezetnek tovább, a levél alakjukról ismerhetők fel.
+- Több képesség 5, néhány 7 fokozatú. A legtöbbjük mesterfokot is ad: ráadást, ha minden fokozata megvan.
+- Szintenként 2 helyett 3 képességpont jár, a korábbi szintek után is.
