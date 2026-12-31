@@ -405,3 +405,7 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 0.27.1 – PÉNZJEL
 ----------------
 - Kép: assets/icon_money.webp. index.php: COIN (szövegben) és az i-gold ikon (fejléc).
+
+0.27.2 – ÚJ ÉRMÉK
+-----------------
+- Képek: assets/coin_gold.webp és assets/coin_silver.webp. index.php: a .money i és a .money i.arg CSS-szabály használja őket.

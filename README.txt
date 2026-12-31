@@ -274,3 +274,7 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 0.27.1 – PÉNZJEL (2026-12-31)
 -----------------------------
 - A pénz általános jele mindenhol az erszény. Az arany- és az ezüstérme csak az összeg mellett áll. A heti zsold jele a fejlécben sisak.
+
+0.27.2 – ÚJ ÉRMÉK (2026-12-31)
+------------------------------
+- Az összegek mellett az új, babérkoszorús arany- és ezüstérme látszik.
