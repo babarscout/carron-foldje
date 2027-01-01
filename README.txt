@@ -387,3 +387,9 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - A Helyőrség oldalon a „Következő újdonság” kártya mutatja a legközelebbi lakatot.
 - Alakulatvezetőhöz elég egy 2. szintű katona és a 3. szintű Gyakorlótér.
 - A korábban elkezdett játékokban minden nyitva marad, ami eddig nyitva volt.
+
+0.37 – Egyszerűbb harc, gyengébb vadak
+- Az ösvényeken a harc újra egy gombnyomás: kiválasztod a harcmodort, megnyomod a Támadás gombot, és rögtön jön a csatajelentés.
+  Kikerült a körönkénti választás és az erőnlét.
+- A harcmodorok és az ellenfelek saját képességei megmaradtak, de maguktól lépnek működésbe. A jelentésben ★ jelzi őket.
+- Az erdei állatok életereje és támadása 25%-kal kisebb. A hegyi szörnyek és a barbárok nagyjából ugyanolyan erősek, mint eddig.

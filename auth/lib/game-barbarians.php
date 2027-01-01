@@ -224,7 +224,7 @@ function game_barbarian_trial(PDO $pdo, string $people): array
     return ['men' => count($ids), 'lines' => $list];
 }
 
-/** Próba a hegyi utak őreivel: a nyolc legerősebb itthon lévő katona ellen, arcvonalban, a vezető döntéseivel. A próba végén minden visszaáll. */
+/** Próba a hegyi utak őreivel: a nyolc legerősebb itthon lévő katona ellen, arcvonalban. A próba végén minden visszaáll. */
 function game_monster_trial(PDO $pdo, array $ids): array
 {
     $power = game_all_powers($pdo);

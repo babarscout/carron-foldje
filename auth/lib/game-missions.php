@@ -187,7 +187,6 @@ function game_finish_journey(PDO $pdo): void
     game_release_mission($pdo, 'forest_journey', '1');
     game_joint_trip_end($pdo, false);
     game_save_route($pdo, null);
-    game_save_fight($pdo, null);
 }
 
 /** @return array<int,array{key:string,id:int,relation_id:int,name:string,amount:int,due_at:string}> a fennálló tartozások */

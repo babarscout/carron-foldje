@@ -4,7 +4,7 @@ declare(strict_types=1);
 // ================================================================
 // CSATÁK ELŐKÉSZÍTÉSE ÉS LEZÁRÁSA
 // Itt áll össze a két sereg, a harcmodor hatása, a kiírt esély, és itt kerül a mentésbe az eredmény.
-// Magát a harcot (körök, szándékok, találat, vértek, állapothatások) a game-combat.php játssza le.
+// Magát a harcot (körök, képességek, találat, vértek, állapothatások) a game-combat.php játssza le.
 //  - Vereség, ha a szakasz fele elesett. Kinevezett vezetővel csak kétharmadnál bomlik fel a sor.
 //  - Tapasztalat: a közös XP-ből mindenki annyit kap, amennyit harcolt (bevitt sebzés, elviselt sebzés fele, legyőzött ellenfelek).
 //  - Az elesettek egy része kórházba kerül (GAME_WOUND_CHANCE); a harcmodor és a vezető utasítása ezt módosítja.
@@ -19,7 +19,7 @@ const GAME_BATTLE_TRIALS = 110;
  * front: az állatok csak az első sort érik el; charge: a lovasok ekkora erejű nyitó rohama; need: [épület, szint]; men: [milyen katona, hány] kell hozzá.
  */
 const GAME_STYLES = [
-    'acies' => ['name' => 'Acies', 'title' => 'Arcvonal', 'text' => 'Zárt sor, elöl a gyalogosok, mögöttük a lövészek. Eggyel több erőnléttel indul, így előbb jön a különleges képesség.', 'best' => 'Ha nem tudod, mire számíts, vagy hosszú harcra készülsz.', 'melee' => 1.0, 'ranged' => 1.0, 'defense' => 0, 'guard' => 0, 'volleys' => 0, 'front' => false, 'charge' => 0, 'big' => 1.0, 'wound' => 0, 'hurt' => 0, 'need' => null, 'men' => null, 'tiers' => []],
+    'acies' => ['name' => 'Acies', 'title' => 'Arcvonal', 'text' => 'Zárt sor, elöl a gyalogosok, mögöttük a lövészek. Hosszabb harcban a friss sor előrelép, és mindenki erőre kap.', 'best' => 'Ha nem tudod, mire számíts, vagy hosszú harcra készülsz.', 'melee' => 1.0, 'ranged' => 1.0, 'defense' => 0, 'guard' => 0, 'volleys' => 0, 'front' => false, 'charge' => 0, 'big' => 1.0, 'wound' => 0, 'hurt' => 0, 'need' => null, 'men' => null, 'tiers' => []],
     'testudo' => ['name' => 'Testudo', 'title' => 'Pajzsfal', 'text' => 'Összezárt pajzsok: az első sort nehezebb megsebezni, és a lövészeket csak bekerítéssel érik el. Gyengébben üt, ezért lassabb a győzelem.', 'best' => 'Sok kicsi, gyors ellenfél és lövészek ellen. A zúzó fegyver megbontja: vaddisznó, buzogány.', 'melee' => 0.88, 'ranged' => 1.0, 'defense' => 4, 'guard' => 6, 'volleys' => 0, 'front' => true, 'charge' => 0, 'big' => 1.0, 'wound' => -8, 'hurt' => 0, 'need' => null, 'men' => ['melee', 2], 'tiers' => [
         1 => ['gain' => '+4 védelem, nyilak ellen +6; 8%-kal ritkább kórház; −12% támadás'],
         2 => ['defense' => 6, 'guard' => 9, 'wound' => -15, 'melee' => 0.91, 'gain' => '+6 védelem, nyilak ellen +9; 15%-kal ritkább kórház; −9% támadás'],
@@ -53,8 +53,10 @@ const GAME_CLASH_ROUNDS = 6;
 /** A már megsebzett állatok elleni újabb roham ára. */
 const GAME_CLASH_AGAIN_CSP = 1;
 /** Az állatok szorzói a Fejlesztői fül alapértékeihez képest. */
-const GAME_BEAST_HP = 1.6;
-const GAME_BEAST_ATTACK = 1.8;
+const GAME_BEAST_HP = 1.2;
+const GAME_BEAST_ATTACK = 1.35;
+/** A hegyi szörnyek csapatának erejét ehhez mérjük (életerő × támadás); az állatok gyengítése nem érinti őket. */
+const GAME_MONSTER_MEASURE = 2.88;
 /**
  * Az állatok a szakasszal együtt erősödnek, de lassabban, így a fejlődés mindig megéri. level: minden további átlagszintért;
  * power: az átlagos harcérték ekkora részben számít a base fölött.
@@ -148,7 +150,7 @@ function game_battle_team(PDO $pdo, array $ids, bool $raid = false): array
             'dmg' => $ranged ? ($s['class'] === 'Funditor' ? 'blunt' : 'pierce') : ($arts[(int) $s['id']]['dmg'] ?? 'pierce'), 'armor' => $arts[(int) $s['id']]['armor'] ?? 'cloth', 'init' => $ranged ? 0 : ($arts[(int) $s['id']]['init'] ?? 0),
         ];
     }
-    return ['leader_id' => (int) ($leader['id'] ?? 0), 'read' => $leader ? min(GAME_READ['max'], GAME_READ['base'] + GAME_READ['mind'] * (int) $leader['intelligence']) : GAME_READ['alone'], 'tiers' => game_style_tiers($pdo, $leader ? (int) $leader['id'] : null),'units' => $units, 'power' => array_sum($powers) / max(1, count($powers)), 'wound' => GAME_WOUND_CHANCE + ($order['wound'] ?? 0) - $bonus['wound'], 'breaks' => min(0.95, ($leader ? GAME_LED_SQUAD_BREAKS_AT : GAME_SQUAD_BREAKS_AT) + $bonus['breaks'] / 100), 'level' => array_sum(array_column($rows, 'level')) / max(1, count($rows)), 'leader' => $leader['name'] ?? null];
+    return ['leader_id' => (int) ($leader['id'] ?? 0), 'tiers' => game_style_tiers($pdo, $leader ? (int) $leader['id'] : null),'units' => $units, 'power' => array_sum($powers) / max(1, count($powers)), 'wound' => GAME_WOUND_CHANCE + ($order['wound'] ?? 0) - $bonus['wound'], 'breaks' => min(0.95, ($leader ? GAME_LED_SQUAD_BREAKS_AT : GAME_SQUAD_BREAKS_AT) + $bonus['breaks'] / 100), 'level' => array_sum(array_column($rows, 'level')) / max(1, count($rows)), 'leader' => $leader['name'] ?? null];
 }
 
 /** Miért nem választható most ez a harcmodor? Üres szöveg: választható. */
@@ -249,8 +251,7 @@ function game_spawn_monsters(PDO $pdo, int $step, string $kind, float $force, bo
     if ($end && $kind === 'mid' && random_int(0, 1)) $list = ['goblin_guard', 'goblin_guard', 'goblin', 'goblin_thief'];
     $might = static function (array $pack): float {
         $life = array_sum(array_map(static fn (array $t): float => $t['hp'] * 10 / (10 - min(8, ($t['defense'] * 2 + $t['guard']) / 6)), $pack));
-        // Ugyanaz a mérték, mint az állatoknál: azok csatabeli értéke az alapjuk GAME_BEAST_HP-szorosa és GAME_BEAST_ATTACK-szorosa.
-        return $life / GAME_BEAST_HP * array_sum(array_column($pack, 'attack')) / GAME_BEAST_ATTACK / 100 * (1 + 1 / count($pack)) / 2;
+        return $life * array_sum(array_column($pack, 'attack')) / GAME_MONSTER_MEASURE / 100 * (1 + 1 / count($pack)) / 2;
     };
     // A szűk járatban nem mindenki harcol egyszerre: a tartalék csak részben számít, ezért a szörnyek is ehhez igazodnak.
     $men ??= count(game_mission_soldiers($pdo, 'forest_journey', '1'));
@@ -361,20 +362,11 @@ function game_fight_open(PDO $pdo, array $ids, string $style, bool $mountain): a
     return game_battle_open($team, $beasts, new Random\Randomizer(new Random\Engine\Secure()), true) + ['ids' => $ids, 'wound' => $team['wound'], 'hurt' => $team['hurt'], 'leader' => $team['leader'], 'leader_id' => $team['leader_id'], 'mountain' => $mountain];
 }
 
-/** A vezető fejezi be a csatát. */
+/** Végigjátssza a megkezdett csatát. */
 function game_fight_finish(array &$f): void
 {
     $dice = new Random\Randomizer(new Random\Engine\Secure());
-    while (!game_battle_over($f)) game_battle_round($f, game_battle_auto($f, $dice), $dice, true);
-}
-
-/** Visszavonulás: az ellenség még egyszer odacsap a hátrálóknak, aztán szétválnak. */
-function game_fight_retreat(array &$f): void
-{
-    $dice = new Random\Randomizer(new Random\Engine\Secure());
-    $f['mods'] = [game_intent_mods('defend', 'quick', []), game_intent_mods('quick', 'defend', [])];
-    foreach (array_keys($f['sides'][1]) as $k) if ($f['hp'][1][$k] > 0 && game_battle_in_line($f, 1, $k) && count($f['fallen']) < $f['limit']) game_battle_strike($f, 1, $k, 0.7, $dice, true);
-    game_battle_close($f, 'Visszavonulás', true);
+    while (!game_battle_over($f)) game_battle_round($f, $dice, true);
 }
 
 /** A csata lezárása: tapasztalat, sebesültek, csatajelentés. */

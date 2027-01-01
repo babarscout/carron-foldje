@@ -512,3 +512,12 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - lock_set állapotkulcs: ha hiányzik, a mentés 0.36 előtti, és a GAME_LOCKS_NEW elemei nyitva maradnak benne. unlock_days: melyik lakat melyik napon nyílt.
 - Az értékek öt-öt háromhetes próbajátékból jönnek (napi négy belépés, minden CSP elköltve). Nyitási napok átlaga: újonc 1, istálló 2, palánk 3, orvos 3, műhely 4, hadi tanítás 6, diplomácia 7, kutatás 7, szakaszminta 9, kémek 10, vezetők 10, hadjárat 12, rendelet 13, karrier 15, célok 17, raktár 18, hegy 19.
 - Ha az XP-források változnak (GAME_COMMANDER_XP, az ösvények lead értéke, GAME_CSP_PER_DAY), a lakatok xp értékeit is igazítani kell.
+
+0.37 – A harcmotor körönkénti választás nélkül (game-combat.php)
+- Megszűnt: GAME_INTENTS, GAME_INTENT_EDGE, GAME_STAMINA, GAME_COUNTER_FORCE, GAME_READ, GAME_AUTO_ANSWER, a fight_round művelet,
+  a fight játékállapot és a fightPanel. Egy régi mentésben ottmaradt „fight” állapotot a játék figyelmen kívül hagy; az állatok a helyükön vannak.
+- GAME_SPECIAL: mikor vetik be a felek a képességüket (from: leghamarabb melyik körben, chance: esély körönként, rest: szünet utána).
+- GAME_DISCIPLINE: a katonák és az ellenség állandó sebzésszorzója. Ez pótolja a vezető régi, jó válaszaiból eredő előnyt; ezzel állítható
+  egyszerre minden csata nehézsége (erdő, hegy, betörés, tábor).
+- GAME_BEAST_HP 1,6 → 1,2 és GAME_BEAST_ATTACK 1,8 → 1,35: csak az erdei állatokra hat.
+- GAME_MONSTER_MEASURE: a hegyi szörnyek csapatának saját mércéje, ezért az állatok állítása nem érinti őket.

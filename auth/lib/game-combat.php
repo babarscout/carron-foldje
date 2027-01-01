@@ -5,33 +5,21 @@ declare(strict_types=1);
 // HARC KÖRRŐL KÖRRE
 // Minden csata ezzel a motorral zajlik: az ösvényeken, a betöréseknél és a betörők táboránál is.
 //  1. Nyitó lövések és lovasroham, a harcmodor szerint.
-//  2. Minden körben mindkét fél választ egy szándékot (GAME_INTENTS). Négy szándék körbeveri egymást:
-//     erős → védekező → gyors → ellentámadás → erős. A jobb választás többet üt (GAME_INTENT_EDGE).
-//  3. Kezdeményezés: gyorsaság, a fegyver és a vért súlya, a szándék és 1–6 szerencse. A nagyobb lép előbb.
-//  4. Találat: 70% + 2% minden gyorsaságpont-különbségért (30–95%), a szándék és a félelem módosítja. Utána blokkolás, kritikus találat.
-//  5. Sebzés: támadás ±20%, mínusz a célpont védelmének fele. A védelem annyit ér, amennyit a vért az adott fegyver ellen (GAME_ARMOR_VS).
-//  6. Állapothatások (GAME_EFFECTS): vérzés, méreg, kábulat, gyengeség, félelem.
-//  7. A kör végén hatnak a sebek, és visszatér az erőnlét egy része. A különleges képesség sok erőnlétbe kerül.
-// Az ösvényeken a játékos körönként maga dönt, vagy a vezetőre bízza. Betörésnél mindig a vezető dönt.
+//  2. Kezdeményezés: gyorsaság, a fegyver és a vért súlya és 1–6 szerencse. A nagyobb lép előbb.
+//  3. Találat: 70% + 2% minden gyorsaságpont-különbségért (30–95%), a félelem rontja. Utána blokkolás, kritikus találat.
+//  4. Sebzés: támadás ±20%, mínusz a célpont védelmének fele. A védelem annyit ér, amennyit a vért az adott fegyver ellen (GAME_ARMOR_VS).
+//  5. Állapothatások (GAME_EFFECTS): vérzés, méreg, kábulat, gyengeség, félelem.
+//  6. A 2. körtől mindkét fél magától beveti a képességét (GAME_SPECIAL), és a kör végén hatnak a sebek.
+// A játékos a harcmodort választja ki; a csata magától, egyben zajlik le.
 // ================================================================
 
-/** Erőnlét: ennyivel indul egy csapat, ennyi jön vissza körönként, és ennyi lehet legfeljebb. */
-const GAME_STAMINA = ['start' => 3, 'back' => 1, 'max' => 6];
-/**
- * Szándékok. cost: erőnlét; gain: ennyivel több jön vissza; hit: találati esély (%); dmg: sebzésszorzó; def: saját védelem;
- * init: kezdeményezés; block: blokkolás (%); beats: melyik ellen jobb.
- */
-const GAME_INTENTS = [
-    'quick' => ['name' => 'Gyors támadás', 'icon' => '»', 'cost' => 0, 'gain' => 0, 'hit' => 8, 'dmg' => 0.9, 'def' => 0, 'init' => 5, 'block' => 0, 'beats' => 'counter', 'text' => 'Előbb üttök és pontosabban, de kisebbet.'],
-    'strong' => ['name' => 'Erős támadás', 'icon' => '⚒', 'cost' => 2, 'gain' => 0, 'hit' => -6, 'dmg' => 1.35, 'def' => -2, 'init' => -4, 'block' => 0, 'beats' => 'defend', 'text' => 'Lassú, de nagy csapások. Közben ti is nyitottabbak vagytok.'],
-    'defend' => ['name' => 'Védekező állás', 'icon' => '▣', 'cost' => 0, 'gain' => 1, 'hit' => 0, 'dmg' => 0.8, 'def' => 6, 'init' => 0, 'block' => 12, 'beats' => 'quick', 'text' => 'Pajzs mögül harcoltok. Kevesebb sebet kaptok, és gyűlik az erőnlét.'],
-    'counter' => ['name' => 'Ellentámadás', 'icon' => '↺', 'cost' => 1, 'gain' => 0, 'hit' => 0, 'dmg' => 0.8, 'def' => 2, 'init' => -2, 'block' => 4, 'beats' => 'strong', 'text' => 'Kivártok: aki közelről rátok támad, azonnal visszakapja.'],
-    'special' => ['name' => 'Különleges képesség', 'icon' => '★', 'cost' => 4, 'gain' => 0, 'hit' => 0, 'dmg' => 1.0, 'def' => 0, 'init' => 0, 'block' => 0, 'beats' => '', 'text' => 'A harcmodor saját fogása. Ritkán van rá elég erőnlét.'],
-];
-/** A jobban választó fél sebzése ennyiszeres, a másiké ennyiszeres. */
-const GAME_INTENT_EDGE = ['good' => 1.3, 'bad' => 0.8];
-/** Visszacsapás ellentámadáskor: a rendes ütés ekkora része, erős támadás ellen ekkora. */
-const GAME_COUNTER_FORCE = ['base' => 0.6, 'strong' => 1.1];
+/** Mikor vetik be a képességüket? from: leghamarabb ebben a körben; chance: körönként ekkora eséllyel (%); rest: utána ennyi kör szünet. */
+const GAME_SPECIAL = ['from' => 2, 'chance' => 50, 'rest' => 3];
+/** Egy fél alapértékei egy körben. hit: találati esély (%); dmg: sebzésszorzó; def: védelem; init: kezdeményezés; block: blokkolás (%). A képességek ezeket írják felül. */
+const GAME_ROUND_BASE = ['hit' => 0, 'dmg' => 1.0, 'def' => 0, 'init' => 0, 'block' => 0, 'melee' => 1.0, 'ranged' => 1.0, 'fx' => []];
+
+/** A római fegyelem: a katonáitok sebzése ennyiszeres, az ellenségé ennyiszeres. */
+const GAME_DISCIPLINE = [1.05, 0.95];
 
 /** Állapothatások. rounds: ennyi körig tart; hp: körönként a teljes életerő ekkora része vész el. */
 const GAME_EFFECTS = [
@@ -70,7 +58,7 @@ const GAME_ARMOR_ARTS = [
 ];
 
 /**
- * A harcmodorok különleges képessége. A többi mező a szándék alapértékeit írja felül.
+ * A harcmodorok különleges képessége. A többi mező a kör alapértékeit írja felül (GAME_ROUND_BASE).
  * melee, ranged: ki mennyit üt; fx: hatás esélye minden találatkor; heal: mindenki ennyi életerőt kap vissza; through: a védelem ekkora része marad; twice: a lövészek kétszer lőnek;
  * leader: a legnagyobb ellenfélre mennek; riders: csak az equesek ütnek ekkorát.
  */
@@ -94,20 +82,15 @@ const GAME_FOE_SPECIALS = [
     'rage' => ['name' => 'Medvedüh', 'text' => 'Őrjöngve támadnak, és félelmet keltenek.', 'dmg' => 1.4, 'def' => -3, 'fx' => ['fear' => 25]],
     'volley' => ['name' => 'Záporozó lövések', 'text' => 'A lövészeik kétszer lőnek.', 'twice' => true, 'melee' => 0.8],
 ];
-/** Az ellenfelek harci tudása: milyen a fegyverük, a vértjük, a képességük, milyen hatást okoznak, és milyen eséllyel melyik szándékot választják [gyors, erős, védekező, ellentámadás]. */
+/** Az ellenfelek harci tudása: milyen a fegyverük, a vértjük, a képességük és milyen hatást okoznak. */
 const GAME_FOE_ARTS = [
-    'wolf' => ['cut', 'hide', 'howl', ['bleed' => 10], [45, 25, 10, 20]], 'boar' => ['blunt', 'hide', 'gore', ['stun' => 6], [15, 55, 20, 10]], 'fox' => ['cut', 'cloth', 'dash', [], [60, 10, 10, 20]], 'rabbit' => ['blunt', 'cloth', 'dash', [], [50, 5, 40, 5]],
-    'goblin' => ['cut', 'cloth', 'dirty', ['bleed' => 6], [45, 25, 10, 20]], 'goblin_thief' => ['pierce', 'cloth', 'dirty', ['poison' => 22], [55, 15, 5, 25]], 'goblin_guard' => ['blunt', 'leather', 'wall', ['stun' => 6], [15, 15, 45, 25]],
-    'goblin_king' => ['blunt', 'mail', 'throne', ['weak' => 15], [20, 35, 20, 25]], 'orc' => ['cut', 'leather', 'sweep', ['bleed' => 12, 'weak' => 8], [10, 60, 10, 20]],
-    'ger_chief' => ['pierce', 'leather', 'horn', [], [30, 30, 20, 20]], 'ger_axe' => ['cut', 'leather', 'horn', [], [25, 40, 20, 15]], 'ger_berserker' => ['blunt', 'cloth', 'rage', [], [30, 55, 5, 10]], 'ger_hunter' => ['pierce', 'leather', 'volley', [], [50, 20, 20, 10]], 'ger_maiden' => ['cut', 'leather', 'wall', [], [30, 15, 30, 25]], 'ger_priest' => ['blunt', 'cloth', 'horn', ['fear' => 10], [20, 20, 35, 25]],
-    'celt_chief' => ['blunt', 'leather', 'horn', [], [20, 35, 25, 20]], 'celt_queen' => ['pierce', 'leather', 'horn', [], [40, 25, 10, 25]], 'celt_sword' => ['cut', 'cloth', 'rage', [], [30, 50, 5, 15]], 'celt_spear' => ['pierce', 'leather', 'wall', [], [25, 15, 35, 25]], 'celt_slinger' => ['blunt', 'cloth', 'volley', [], [55, 15, 20, 10]], 'celt_druid' => ['cut', 'cloth', 'horn', ['poison' => 10], [20, 20, 35, 25]],
-    'afr_chief' => ['cut', 'cloth', 'horn', [], [35, 25, 15, 25]], 'afr_garamas' => ['pierce', 'leather', 'wall', [], [15, 20, 40, 25]], 'afr_numidian' => ['pierce', 'cloth', 'howl', [], [55, 20, 5, 20]], 'afr_mauri' => ['pierce', 'cloth', 'volley', [], [50, 25, 15, 10]], 'afr_nubian' => ['pierce', 'cloth', 'volley', [], [40, 35, 15, 10]],
+    'wolf' => ['cut', 'hide', 'howl', ['bleed' => 10]], 'boar' => ['blunt', 'hide', 'gore', ['stun' => 6]], 'fox' => ['cut', 'cloth', 'dash', []], 'rabbit' => ['blunt', 'cloth', 'dash', []],
+    'goblin' => ['cut', 'cloth', 'dirty', ['bleed' => 6]], 'goblin_thief' => ['pierce', 'cloth', 'dirty', ['poison' => 22]], 'goblin_guard' => ['blunt', 'leather', 'wall', ['stun' => 6]],
+    'goblin_king' => ['blunt', 'mail', 'throne', ['weak' => 15]], 'orc' => ['cut', 'leather', 'sweep', ['bleed' => 12, 'weak' => 8]],
+    'ger_chief' => ['pierce', 'leather', 'horn', []], 'ger_axe' => ['cut', 'leather', 'horn', []], 'ger_berserker' => ['blunt', 'cloth', 'rage', []], 'ger_hunter' => ['pierce', 'leather', 'volley', []], 'ger_maiden' => ['cut', 'leather', 'wall', []], 'ger_priest' => ['blunt', 'cloth', 'horn', ['fear' => 10]],
+    'celt_chief' => ['blunt', 'leather', 'horn', []], 'celt_queen' => ['pierce', 'leather', 'horn', []], 'celt_sword' => ['cut', 'cloth', 'rage', []], 'celt_spear' => ['pierce', 'leather', 'wall', []], 'celt_slinger' => ['blunt', 'cloth', 'volley', []], 'celt_druid' => ['cut', 'cloth', 'horn', ['poison' => 10]],
+    'afr_chief' => ['cut', 'cloth', 'horn', []], 'afr_garamas' => ['pierce', 'leather', 'wall', []], 'afr_numidian' => ['pierce', 'cloth', 'howl', []], 'afr_mauri' => ['pierce', 'cloth', 'volley', []], 'afr_nubian' => ['pierce', 'cloth', 'volley', []],
 ];
-/** Az ellenség szándékát a vezető ekkora eséllyel olvassa ki helyesen (%): alap, vezető nélkül, intelligenciapontonként, legfeljebb. */
-const GAME_READ = ['base' => 55, 'alone' => 45, 'mind' => 2, 'max' => 90];
-/** Ha a vezetőre bízzák a csatát, ekkora eséllyel (%) lép arra, amit lát; különben a megszokott módon támad. */
-const GAME_AUTO_ANSWER = 55;
-
 /** Minden katona fegyverének és vértjének hatása a harcban. @return array<int,array{dmg:string,armor:string,init:int}> */
 function game_soldier_arts(PDO $pdo): array
 {
@@ -147,16 +130,14 @@ function game_battle_open(array $team, array $foes, Random\Randomizer $dice, boo
         'width' => $team['width'] ?? 0, 'line' => [array_keys($team['units']), array_keys($foes)],
         'deeds' => array_fill(0, count($team['units']), ['damage' => 0, 'taken' => 0, 'kills' => 0, 'crits' => 0, 'blocks' => 0]),
         'front' => $team['front'] ?? false, 'style' => $style, 'big' => $team['big'] ?? 1.0, 'fx' => [array_fill(0, count($team['units']), []), array_fill(0, count($foes), [])],
-        'stamina' => [GAME_STAMINA['start'] + ($style === 'acies' ? 1 : 0), GAME_STAMINA['start']], 'round' => 0, 'last' => $rounds_max, 'rounds' => [], 'lines' => [],
-        'mods' => [GAME_INTENTS['quick'], GAME_INTENTS['quick']], 'read' => $team['read'] ?? GAME_READ['alone'], 'plan' => 'quick', 'sign' => 'quick',
+        'next' => [GAME_SPECIAL['from'], GAME_SPECIAL['from']], 'round' => 0, 'last' => $rounds_max, 'rounds' => [], 'lines' => [],
+        'mods' => [GAME_ROUND_BASE, GAME_ROUND_BASE],
     ];
     $f['total'] = [max(1, array_sum($f['hp'][0])), max(1, array_sum($f['hp'][1]))];
-    foreach ([0, 1] as $s) $f['mods'][$s] = ['hit' => 0, 'dmg' => 1.0, 'def' => 0, 'block' => 0, 'intent' => ''] + $f['mods'][$s];
     for ($v = 1; $v <= 3; $v++) foreach ($f['sides'][0] as $i => $u) if ($u['volleys'] >= $v && $f['beasts'] && game_battle_in_line($f, 0, $i)) game_battle_strike($f, 0, $i, 1.0, $dice, $report);
     game_battle_close($f, 'Nyitó lövések', $report);
     foreach ($f['sides'][0] as $i => $u) if ($u['charge'] && $f['beasts']) game_battle_strike($f, 0, $i, (float) $u['charge'], $dice, $report);
     game_battle_close($f, 'Lovasroham', $report);
-    game_battle_plan($f, $dice);
     return $f;
 }
 
@@ -216,76 +197,39 @@ function game_battle_trick(array $f): string
     return $trick;
 }
 
-/** Az ellenség eldönti, mire készül a következő körben, és a vezető megpróbálja kiolvasni. */
-function game_battle_plan(array &$f, Random\Randomizer $dice): void
+/** Beveti-e most a csapat a képességét? */
+function game_battle_special(array $f, int $side, Random\Randomizer $dice): bool
 {
-    $weights = [0, 0, 0, 0];
-    foreach ($f['hp'][1] as $k => $left) if ($left > 0) foreach (GAME_FOE_ARTS[$f['sides'][1][$k]['slug'] ?? ''][4] ?? [30, 30, 20, 20] as $i => $w) $weights[$i] += $w * $f['sides'][1][$k]['max'];
-    $keys = ['quick', 'strong', 'defend', 'counter'];
-    if ($f['stamina'][1] < GAME_INTENTS['strong']['cost']) $weights[1] = 0;
-    if ($f['stamina'][1] < GAME_INTENTS['counter']['cost']) $weights[3] = 0;
-    $plan = 'quick';
-    if ($f['stamina'][1] >= GAME_INTENTS['special']['cost'] && game_battle_trick($f) !== '' && $dice->getInt(1, 100) <= 60) $plan = 'special';
-    else {
-        $roll = $dice->getInt(1, max(1, (int) array_sum($weights)));
-        foreach ($weights as $i => $w) { $roll -= $w; if ($roll <= 0) { $plan = $keys[$i]; break; } }
-    }
-    $f['plan'] = $f['sign'] = $plan;
-    if ($dice->getInt(1, 100) > $f['read']) {
-        $others = array_values(array_diff($keys, [$plan]));
-        $f['sign'] = $others[$dice->getInt(0, 2)];
-    }
+    if ($f['round'] < $f['next'][$side]) return false;
+    // Sorváltásnak csak akkor van értelme, ha már vannak sebesültek.
+    if ($side === 0 && $f['style'] === 'acies' && array_sum($f['hp'][0]) >= 0.8 * $f['total'][0]) return false;
+    if ($side === 1 && game_battle_trick($f) === '') return false;
+    return $dice->getInt(1, 100) <= GAME_SPECIAL['chance'];
 }
 
-/** A vezető döntése, ha rábízzák a csatát. */
-function game_battle_auto(array $f, Random\Randomizer $dice): string
-{
-    $can = static fn (string $k): bool => $f['stamina'][0] >= GAME_INTENTS[$k]['cost'];
-    if ($can('special') && $dice->getInt(1, 100) <= 60) {
-        // Sorváltásnak csak akkor van értelme, ha már vannak sebesültek.
-        if ($f['style'] !== 'acies' || array_sum($f['hp'][0]) < 0.8 * $f['total'][0]) return 'special';
-    }
-    $answer = ['quick' => 'defend', 'strong' => 'counter', 'defend' => 'strong', 'counter' => 'quick', 'special' => 'defend'][$f['sign']];
-    if ($dice->getInt(1, 100) <= GAME_AUTO_ANSWER && $can($answer)) return $answer;
-    return $can('strong') && $dice->getInt(0, 1) ? 'strong' : 'quick';
-}
-
-/** Egy fél szándéka számokban, a másik fél szándékához mérve. */
-function game_intent_mods(string $intent, string $other, array $special): array
-{
-    $m = ($intent === 'special' ? $special : []) + GAME_INTENTS[$intent] + ['melee' => 1.0, 'ranged' => 1.0, 'fx' => []];
-    if (GAME_INTENTS[$intent]['beats'] === $other) $m['dmg'] *= GAME_INTENT_EDGE['good'];
-    elseif (GAME_INTENTS[$other]['beats'] === $intent) $m['dmg'] *= GAME_INTENT_EDGE['bad'];
-    $m['intent'] = $intent;
-    return $m;
-}
-
-/** Egy csapás. back: visszacsapás, erre már nem jár újabb. aim: ezt a célpontot üti. */
-function game_battle_strike(array &$f, int $side, int $i, float $force, Random\Randomizer $dice, bool $report, bool $back = false, int $aim = -1, int $not = -1): int
+/** Egy csapás. not: ezt az ellenfelet most nem érheti. */
+function game_battle_strike(array &$f, int $side, int $i, float $force, Random\Randomizer $dice, bool $report, int $not = -1): int
 {
     $unit = $f['sides'][$side][$i];
     $foe = 1 - $side;
     $mod = $f['mods'][$side]; $their = $f['mods'][$foe];
-    if ($aim >= 0) $k = $aim;
-    else {
-        $targets = [];
-        foreach ($f['hp'][$foe] as $k => $left) if ($left > 0 && $k !== $not) $targets[] = $k;
-        if (!$targets) return -1;
-        if (!empty($f['width']) && ($near = array_values(array_intersect($targets, game_battle_line($f, $foe))))) $targets = $near;
-        // Az elöl álló közelharcosok védik a lövészeket; pajzsfal mögé semmi sem jut be, hacsak körbe nem kerítenek.
-        if ($side === 1 && empty($mod['around']) && ($f['front'] || $dice->getInt(1, 4) <= 3)) {
-            $front = [];
-            foreach ($targets as $k) if (!$f['sides'][0][$k]['ranged']) $front[] = $k;
-            if ($front) $targets = $front;
-        }
-        if (!empty($mod['leader']) && !$unit['ranged']) usort($targets, static fn (int $a, int $b): int => $f['sides'][$foe][$b]['max'] <=> $f['sides'][$foe][$a]['max']);
-        $k = !empty($mod['leader']) && !$unit['ranged'] ? $targets[0] : $targets[$dice->getInt(0, count($targets) - 1)];
+    $targets = [];
+    foreach ($f['hp'][$foe] as $k => $left) if ($left > 0 && $k !== $not) $targets[] = $k;
+    if (!$targets) return -1;
+    if (!empty($f['width']) && ($near = array_values(array_intersect($targets, game_battle_line($f, $foe))))) $targets = $near;
+    // Az elöl álló közelharcosok védik a lövészeket; pajzsfal mögé semmi sem jut be, hacsak körbe nem kerítenek.
+    if ($side === 1 && empty($mod['around']) && ($f['front'] || $dice->getInt(1, 4) <= 3)) {
+        $front = [];
+        foreach ($targets as $k) if (!$f['sides'][0][$k]['ranged']) $front[] = $k;
+        if ($front) $targets = $front;
     }
+    if (!empty($mod['leader']) && !$unit['ranged']) usort($targets, static fn (int $a, int $b): int => $f['sides'][$foe][$b]['max'] <=> $f['sides'][$foe][$a]['max']);
+    $k = !empty($mod['leader']) && !$unit['ranged'] ? $targets[0] : $targets[$dice->getInt(0, count($targets) - 1)];
     $target = $f['sides'][$foe][$k];
     $mine = $f['fx'][$side][$i];
     $hit = 70 + 2 * ($unit['speed'] - $target['speed']) + $mod['hit'] - (isset($mine['fear']) ? GAME_FEAR_HIT : 0);
     if ($dice->getInt(1, 100) > max(30, min(95, $hit))) {
-        if ($report) $f['lines'][] = $unit['name'] . ($back ? ' visszacsapása' : ' támadása') . ' nem talált (' . $target['name'] . ').';
+        if ($report) $f['lines'][] = $unit['name'] . ' támadása nem talált (' . $target['name'] . ').';
         return $k;
     }
     $block = $target['block'] + ($target['ranged'] ? 0 : $their['block']);
@@ -296,13 +240,13 @@ function game_battle_strike(array &$f, int $side, int $i, float $force, Random\R
     }
     $crit = $dice->getInt(1, 10000) <= $unit['crit'] * 100;
     foreach (GAME_WEAK_HIT as $e => $x) if (isset($mine[$e])) $force *= $x;
-    if ($mod['intent'] !== '') $force *= $mod[$unit['ranged'] ? 'ranged' : 'melee'] * ($unit['mounted'] && !empty($mod['riders']) ? $mod['riders'] : 1);
+    $force *= $mod[$unit['ranged'] ? 'ranged' : 'melee'] * ($unit['mounted'] && !empty($mod['riders']) ? $mod['riders'] : 1);
     // Az ék a nagy ellenfelek ellen ér a legtöbbet.
     if ($side === 0 && $f['big'] > 1 && !$unit['ranged'] && !empty($target['big'])) $force *= $f['big'];
     $hitting = $unit['attack'] * $force * $mod['dmg'] * $dice->getInt(80, 120) / 100 * ($crit ? 1.5 : 1);
-    // A pajzsfalat a zúzó csapás bontja meg, a védekező állást az erős támadás.
+    // A pajzsfalat a zúzó csapás bontja meg.
     $guard = $target[$unit['ranged'] ? 'guard' : 'defense'] - ($unit['dmg'] === 'blunt' ? $target['wall'] / 2 : 0);
-    $guard += $their['def'] > 0 && $mod['intent'] === 'strong' ? 0 : $their['def'];
+    $guard += $their['def'];
     $guard = $unit['pierce'] ? 0 : max(0, $guard) * GAME_ARMOR_VS[$target['armor']][$unit['dmg']] * ($unit['ranged'] ? 1 : ($mod['through'] ?? 1));
     $damage = max(1, (int) round(max($hitting * GAME_MIN_DAMAGE, $hitting - $guard / 2)));
     $down = game_battle_hurt($f, $foe, $k, $damage, $side === 0 ? $i : null);
@@ -311,12 +255,12 @@ function game_battle_strike(array &$f, int $side, int $i, float $force, Random\R
     if (!$down) {
         $fx = $unit['fx'];
         if (empty($mod['only']) || $mod['only'] === ($unit['ranged'] ? 'ranged' : 'melee')) if (empty($mod['riders']) || $unit['mounted']) foreach ($mod['fx'] ?? [] as $e => $n) $fx[$e] = ($fx[$e] ?? 0) + $n;
-        foreach ($fx as $e => $n) if ($dice->getInt(1, 100) <= ($their['intent'] === 'defend' ? $n / 2 : $n) * ($back ? 0.5 : 1)) {
+        foreach ($fx as $e => $n) if ($dice->getInt(1, 100) <= $n) {
             $f['fx'][$foe][$k][$e] = GAME_EFFECTS[$e]['rounds'];
             $got .= ', ' . GAME_EFFECTS[$e]['name'];
         }
     }
-    if ($report) $f['lines'][] = $unit['name'] . ($back ? ' visszacsap: ' : ' → ') . $target['name'] . ': −' . $damage . ($crit ? ' (kritikus!)' : '') . $got . ($down ? ($foe === 0 ? '. ' . $target['name'] . ' elesett!' : '. Legyőzve!') : '');
+    if ($report) $f['lines'][] = $unit['name'] . ' → ' . $target['name'] . ': −' . $damage . ($crit ? ' (kritikus!)' : '') . $got . ($down ? ($foe === 0 ? '. ' . $target['name'] . ' elesett!' : '. Legyőzve!') : '');
     return $k;
 }
 
@@ -332,19 +276,17 @@ function game_battle_hurt(array &$f, int $side, int $k, int $damage, ?int $by): 
     return $down;
 }
 
-/** Egy kör: a két szándék, a csapások a kezdeményezés sorrendjében, a hatások és az erőnlét. */
-function game_battle_round(array &$f, string $intent, Random\Randomizer $dice, bool $report = false): void
+/** Egy kör: a képességek, a csapások a kezdeményezés sorrendjében, végül a hatások. */
+function game_battle_round(array &$f, Random\Randomizer $dice, bool $report = false): void
 {
-    if (!isset(GAME_INTENTS[$intent]) || $f['stamina'][0] < GAME_INTENTS[$intent]['cost']) $intent = 'quick';
-    $plan = $f['plan'];
     $f['round']++;
-    $trick = $plan === 'special' ? game_battle_trick($f) : '';
-    if ($plan === 'special' && $trick === '') $plan = 'quick';
-    $specials = [GAME_STYLE_SPECIALS[$f['style']] ?? GAME_STYLE_SPECIALS['acies'], GAME_FOE_SPECIALS[$trick] ?? []];
-    $f['mods'] = [game_intent_mods($intent, $plan, $specials[0]), game_intent_mods($plan, $intent, $specials[1])];
-    foreach ([$intent, $plan] as $s => $key) {
-        $f['stamina'][$s] = min(GAME_STAMINA['max'], $f['stamina'][$s] - GAME_INTENTS[$key]['cost'] + GAME_INTENTS[$key]['gain'] + GAME_STAMINA['back']);
-        if ($key !== 'special') continue;
+    $used = [game_battle_special($f, 0, $dice), game_battle_special($f, 1, $dice)];
+    $specials = [$used[0] ? GAME_STYLE_SPECIALS[$f['style']] ?? GAME_STYLE_SPECIALS['acies'] : [], $used[1] ? GAME_FOE_SPECIALS[game_battle_trick($f)] ?? [] : []];
+    foreach ([0, 1] as $s) {
+        $f['mods'][$s] = $specials[$s] + GAME_ROUND_BASE;
+        $f['mods'][$s]['dmg'] *= GAME_DISCIPLINE[$s];
+        if (!$used[$s]) continue;
+        $f['next'][$s] = $f['round'] + 1 + GAME_SPECIAL['rest'];
         if ($report) $f['lines'][] = '★ ' . ($s ? 'Az ellenség' : 'A szakasz') . ' képessége: ' . $specials[$s]['name'] . '. ' . $specials[$s]['text'];
         foreach ($f['hp'][$s] as $k => $left) if ($left > 0 && !empty($specials[$s]['heal'])) {
             $f['hp'][$s][$k] = min(max($left, (int) $f['sides'][$s][$k]['hp']), $left + (int) round($f['sides'][$s][$k]['max'] * $specials[$s]['heal']));
@@ -356,7 +298,6 @@ function game_battle_round(array &$f, string $intent, Random\Randomizer $dice, b
     $lines = empty($f['width']) ? null : [game_battle_line($f, 0), game_battle_line($f, 1)];
     foreach ($f['sides'] as $side => $units) foreach ($units as $i => $u) if ($f['hp'][$side][$i] > 0 && (!$lines || in_array($i, $lines[$side], true))) $order[] = [$u['speed'] + $u['init'] + $f['mods'][$side]['init'] + $dice->getInt(1, 6), $side, $i];
     usort($order, static fn (array $a, array $b): int => $b[0] <=> $a[0] ?: $a[1] <=> $b[1]);
-    $answered = [];
     foreach ($order as [, $side, $i]) {
         if (!$f['beasts'] || count($f['fallen']) >= $f['limit']) break;
         if ($f['hp'][$side][$i] < 1) continue;
@@ -369,13 +310,7 @@ function game_battle_round(array &$f, string $intent, Random\Randomizer $dice, b
         $m = $f['mods'][$side];
         $k = game_battle_strike($f, $side, $i, 1.0, $dice, $report);
         if (!empty($m['twice']) && $u['ranged'] && $f['beasts']) game_battle_strike($f, $side, $i, 1.0, $dice, $report);
-        if (!empty($m['sweep']) && $k >= 0) game_battle_strike($f, $side, $i, 0.7, $dice, $report, false, -1, $k);
-        // Ellentámadás: a megtámadott közelharcos körönként egyszer azonnal visszaüt.
-        $foe = 1 - $side;
-        if ($k >= 0 && $f['mods'][$foe]['intent'] === 'counter' && !$u['ranged'] && $f['hp'][$foe][$k] > 0 && $f['hp'][$side][$i] > 0 && !$f['sides'][$foe][$k]['ranged'] && !isset($answered[$foe . ':' . $k]) && !isset($f['fx'][$foe][$k]['stun'])) {
-            $answered[$foe . ':' . $k] = true;
-            game_battle_strike($f, $foe, $k, GAME_COUNTER_FORCE[$m['intent'] === 'strong' ? 'strong' : 'base'] / GAME_INTENTS['counter']['dmg'], $dice, $report, true, $i);
-        }
+        if (!empty($m['sweep']) && $k >= 0) game_battle_strike($f, $side, $i, 0.7, $dice, $report, $k);
     }
     foreach ([0, 1] as $side) foreach ($f['fx'][$side] as $k => $list) {
         if (!$list || $f['hp'][$side][$k] < 1) continue;
@@ -391,8 +326,7 @@ function game_battle_round(array &$f, string $intent, Random\Randomizer $dice, b
         }
     }
     if (!empty($f['width'])) game_battle_relieve($f, $report);
-    game_battle_close($f, $f['round'] . '. kör', $report, ['ours' => $intent, 'theirs' => $plan, 'name' => [$intent === 'special' ? $specials[0]['name'] : GAME_INTENTS[$intent]['name'], $plan === 'special' ? $specials[1]['name'] : GAME_INTENTS[$plan]['name']], 'edge' => GAME_INTENTS[$intent]['beats'] === $plan ? 1 : (GAME_INTENTS[$plan]['beats'] === $intent ? -1 : 0)]);
-    if (!game_battle_over($f)) game_battle_plan($f, $dice);
+    game_battle_close($f, $f['round'] . '. kör', $report, ['skills' => array_column($specials, 'name')]);
 }
 
 /** A csata végeredménye. A left az ellenség megmaradt életereje, a broke igaz, ha a szakasz sora felbomlott. */
@@ -402,34 +336,12 @@ function game_battle_result(array $f): array
 }
 
 /**
- * Egy teljes csata, amelyben végig a vezető dönt.
+ * Egy teljes csata az elejétől a végéig.
  * @return array{win:bool,broke:bool,left:int[],fallen:int[],deeds:list<array{damage:int,taken:int,kills:int,crits:int}>,rounds:list<array<string,mixed>>}
  */
 function game_battle_play(array $team, array $beasts, Random\Randomizer $dice, bool $report = false, int $rounds_max = GAME_CLASH_ROUNDS): array
 {
     $f = game_battle_open($team, $beasts, $dice, $report, $rounds_max);
-    while (!game_battle_over($f)) game_battle_round($f, game_battle_auto($f, $dice), $dice, $report);
+    while (!game_battle_over($f)) game_battle_round($f, $dice, $report);
     return game_battle_result($f);
-}
-
-// ---------------------------------------------------------------- A megkezdett csata az ösvényen
-
-function game_fight(PDO $pdo): ?array
-{
-    return json_decode((string) $pdo->query("SELECT v FROM game_state WHERE k='fight'")->fetchColumn(), true) ?: null;
-}
-
-function game_save_fight(PDO $pdo, ?array $f): void
-{
-    game_set_state($pdo, 'fight', $f ? json_encode($f, JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION) : '');
-}
-
-/** A folyamatban lévő csata a felületnek. Az ellenség valódi terve nem megy ki, csak amit a vezető lát. */
-function game_fight_view(PDO $pdo): ?array
-{
-    if (!$f = game_fight($pdo)) return null;
-    $lines = empty($f['width']) ? null : [game_battle_line($f, 0), game_battle_line($f, 1)];
-    $side = static fn (int $s): array => array_map(static fn (array $u, int $i): array => ['wait' => $lines && $f['hp'][$s][$i] > 0 && !in_array($i, $lines[$s], true), 'id' => $u['id'], 'name' => $u['name'], 'slug' => $u['slug'] ?? '', 'unit' => $u['unit'] ?? '', 'ranged' => $u['ranged'], 'hp' => $f['hp'][$s][$i], 'max' => $u['max'], 'start' => $u['hp'], 'dmg' => $u['dmg'], 'armor' => $u['armor'], 'fx' => (object) $f['fx'][$s][$i]], $f['sides'][$s], array_keys($f['sides'][$s]));
-    $trick = game_battle_trick($f);
-    return ['width' => $f['width'] ?? 0, 'style' => $f['style'], 'round' => $f['round'], 'last' => $f['last'], 'stamina' => $f['stamina'], 'sign' => $f['sign'], 'sure' => $f['read'], 'leader' => $f['leader'] ?? null, 'team' => $side(0), 'enemy' => $side(1), 'limit' => $f['limit'], 'down' => count($f['fallen']), 'trick' => $trick, 'rounds' => $f['rounds']];
 }
