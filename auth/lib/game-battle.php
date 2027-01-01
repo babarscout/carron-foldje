@@ -67,7 +67,7 @@ const GAME_DANGER = ['forest' => [10.8, 12.4], 'mountain' => [27.0, 31.0]];
 /** Egy állat életereje és támadása a fajtája átlagának ennyiszerese lehet [legkisebb, legnagyobb]. */
 const GAME_BEAST_BUILD = [0.6, 1.5];
 /** A hegyi szörnyek ennél nem lehetnek satnyábbak: így fajtánként is legalább 2,5-szer olyan erősek, mint az állatok. */
-const GAME_MONSTER_BUILD = [0.9, 1.5];
+const GAME_MONSTER_BUILD = [0.77, 1.5];
 /** Egyszerre legfeljebb ennyi állat állhat egy nyolcfős szakasz útjában. */
 const GAME_PACK_LIMIT = 5;
 /** Ha a sor kitart, egy elesett ekkora eséllyel kerül kórházba (%); a többit a társai ellátják. */
@@ -252,9 +252,13 @@ function game_spawn_monsters(PDO $pdo, int $step, string $kind, float $force, bo
         // Ugyanaz a mérték, mint az állatoknál: azok csatabeli értéke az alapjuk GAME_BEAST_HP-szorosa és GAME_BEAST_ATTACK-szorosa.
         return $life / GAME_BEAST_HP * array_sum(array_column($pack, 'attack')) / GAME_BEAST_ATTACK / 100 * (1 + 1 / count($pack)) / 2;
     };
-    $size = max(GAME_PACK_FOR['range'][0], min(GAME_PACK_FOR['range'][1], ($men ?? count(game_mission_soldiers($pdo, 'forest_journey', '1'))) / GAME_PACK_FOR['men']));
+    // A szűk járatban nem mindenki harcol egyszerre: a tartalék csak részben számít, ezért a szörnyek is ehhez igazodnak.
+    $men ??= count(game_mission_soldiers($pdo, 'forest_journey', '1'));
+    $front = (int) (GAME_WIDTH['mountain'] * 1.5);
+    $fight = (min($men, $front) + GAME_WIDTH['reserve'] * max(0, $men - $front)) / max(1, $men);
+    $size = max(GAME_PACK_FOR['range'][0], min(GAME_PACK_FOR['range'][1], $men / GAME_PACK_FOR['men']));
     [$low, $high] = GAME_DANGER['mountain'];
-    $target = random_int((int) ($low * 10), (int) ($high * 10)) / 10 * sqrt($force) * $size ** 2;
+    $target = random_int((int) ($low * 10), (int) ($high * 10)) / 10 * sqrt($force) * ($size * $fight) ** 2;
     $pack = [];
     for ($i = 0; $i < max(2, (int) round(GAME_MOUNTAIN_ROUTES[$kind]['count'][$end ? 1 : 0] * $size)); $i++) {
         // A király és az ork egyedül is sokat ér: belőlük csak egy jön, a helyüket goblinok veszik át.
@@ -303,6 +307,8 @@ function game_battle_odds(PDO $pdo, array $ids, bool $mountain = false): array
     $beasts = game_battle_beasts($pdo, $team);
     // A szövetségesek az állatok ereje után állnak be: a jelenlétük könnyebbség, nem nehezítés.
     $own = $team;
+    $team = game_trail_team($pdo, $team, $mountain);
+    $field = $team['field'];
     $team = game_joint_team($pdo, $team);
     $all = max(1, array_sum(array_column($beasts, 'hp')));
     $styles = [];
@@ -324,7 +330,7 @@ function game_battle_odds(PDO $pdo, array $ids, bool $mountain = false): array
     }
     $line = static fn (array $u): array => ['id' => $u['id'], 'name' => $u['name'], 'hp' => $u['hp'], 'attack' => (int) round($u['attack']), 'defense' => (int) round($u['defense']), 'guard' => (int) round($u['guard']), 'crit' => round($u['crit'], 1), 'block' => round($u['block'] ?? 0, 1), 'ranged' => $u['ranged'], 'speed' => round($u['speed'], 1), 'max' => $u['max'] ?? $u['hp'], 'slug' => $u['slug'] ?? '', 'unit' => $u['unit'] ?? ''];
     return $styles['acies'] + [
-        'styles' => $styles,
+        'styles' => $styles, 'field' => $field,
         'team' => array_map($line, $team['units']), 'enemy' => array_map($line, $beasts), 'leader' => $team['leader'], 'breaks' => max(1, (int) ceil(count($team['units']) * $team['breaks'])),
     ];
 }
@@ -351,7 +357,7 @@ function game_fight_open(PDO $pdo, array $ids, string $style, bool $mountain): a
     $team = game_battle_team($pdo, $ids);
     if (($blocked = game_style_blocked($pdo, $style, $team, $mountain)) !== '') throw new RuntimeException($blocked);
     $beasts = game_battle_beasts($pdo, $team);
-    $team = game_battle_style(game_joint_team($pdo, $team), $style, $beasts);
+    $team = game_battle_style(game_joint_team($pdo, game_trail_team($pdo, $team, $mountain)), $style, $beasts);
     return game_battle_open($team, $beasts, new Random\Randomizer(new Random\Engine\Secure()), true) + ['ids' => $ids, 'wound' => $team['wound'], 'hurt' => $team['hurt'], 'leader' => $team['leader'], 'leader_id' => $team['leader_id'], 'mountain' => $mountain];
 }
 
@@ -367,7 +373,7 @@ function game_fight_retreat(array &$f): void
 {
     $dice = new Random\Randomizer(new Random\Engine\Secure());
     $f['mods'] = [game_intent_mods('defend', 'quick', []), game_intent_mods('quick', 'defend', [])];
-    foreach (array_keys($f['sides'][1]) as $k) if ($f['hp'][1][$k] > 0 && count($f['fallen']) < $f['limit']) game_battle_strike($f, 1, $k, 0.7, $dice, true);
+    foreach (array_keys($f['sides'][1]) as $k) if ($f['hp'][1][$k] > 0 && game_battle_in_line($f, 1, $k) && count($f['fallen']) < $f['limit']) game_battle_strike($f, 1, $k, 0.7, $dice, true);
     game_battle_close($f, 'Visszavonulás', true);
 }
 
@@ -398,6 +404,7 @@ function game_fight_settle(PDO $pdo, array $f, string $now): array
     $morale = $result['broke'] ? GAME_DEFEAT_MORALE : 0;
     if ($morale) game_change_morale($pdo, $ids, $morale);
     if ($result['win']) game_award_commander_xp($pdo, GAME_COMMANDER_XP['battle']);
+    $army = game_add_army_xp($pdo, GAME_ARMY_XP[$result['win'] ? ($f['mountain'] ? 'mountain' : 'forest') : 'loss']);
     $names = array_column($team['units'], 'name', 'id');
     $wounded = $bruised = [];
     foreach ($result['fallen'] as $id) {
@@ -429,7 +436,7 @@ function game_fight_settle(PDO $pdo, array $f, string $now): array
         else $pdo->prepare('UPDATE forest_encounters SET life=? WHERE id=?')->execute([$left / $beast['max'], $beast['id']]);
         $state[] = ['name' => $beast['name'], 'before' => $beast['hp'], 'left' => $left, 'max' => $beast['max']];
     }
-    $report = ['style' => $style, 'win' => $result['win'], 'broke' => $result['broke'], 'mountain' => $f['mountain'], 'beasts' => $state, 'enemies' => array_column($beasts, 'name'), 'rounds' => $result['rounds'], 'wounded' => $wounded, 'bruised' => $bruised, 'xp' => $pool, 'fighters' => $fighters, 'morale' => $morale, 'leveled' => $leveled, 'journey_over' => count($wounded) >= count($ids)];
+    $report = ['style' => $style, 'win' => $result['win'], 'broke' => $result['broke'], 'mountain' => $f['mountain'], 'beasts' => $state, 'enemies' => array_column($beasts, 'name'), 'rounds' => $result['rounds'], 'wounded' => $wounded, 'bruised' => $bruised, 'xp' => $pool, 'fighters' => $fighters, 'army' => $army, 'morale' => $morale, 'leveled' => $leveled, 'journey_over' => count($wounded) >= count($ids)];
     if ($wounded) game_log_event($pdo, $now, 'warning', ($result['win'] ? 'Győzelem ' . $where . ', de' : 'Harc ' . $where . ':') . ' kórházba került: ' . implode(', ', array_column($wounded, 'name')) . '.');
     return $report;
 }

@@ -364,3 +364,16 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - A hegyekben öt új ellenfél él: goblin, goblin tolvaj, goblin pajzsos, goblinkirály és bárdos ork. Minden felfedezett hegyen három út van. A lovasroham ott nem használható.
 - Az erdő két hosszabb ösvényének az őrei erősebbek lettek, és egy összecsapás 6 körig tart.
 - Fejlesztői fül, Barbárok és szörnyek: a hegyi szörnyek is átírhatók és kipróbálhatók.
+
+0.35 – HADSEREG-TAPASZTALAT, CÉLOK, RENDELETEK, KÉMEK, ELLÁTÁS
+---------------------------------------------------------------
+- Hadsereg-tapasztalat: győzelmekből, visszavert betörésekből, táborok szétveréséből és hadjáratokból gyűlik. A korábbi csaták után induló összeg járt.
+- Hadi tanítás (Gyakorlótér): négy ág az egész seregnek. A négy csúcsból egyszerre csak egy lehet.
+- A Hadvezér ág alsó négy sora és tíz hadi kutatás hadsereg-tapasztalatba is kerül. Amit már megtanultál, megmaradt.
+- Célok (Parancsnoki sátor): a helyőrség hosszú távú útja, egyszerre egy. Ingyen van, napról napra halad, az előnye végleges. Ha másikra váltasz, a haladás megmarad.
+- Rendeletek (Parancsnoki sátor): tizenkét néhány napos vagy azonnali döntés CSP-ért, hírnévért, pénzért vagy hadsereg-tapasztalatért. Egyszerre kettő lehet érvényben.
+- Beásás: aki itthon marad, öt napig egyre jobban védi a tábort. Aki elindul, elölről kezdi. A betörők egy kicsit többen jönnek, mint eddig.
+- Kémek (Védelem oldal): a hírek négy törzsre szűkítik a kört, a kém megtudja, ki, mikor és hányan jönnek. Szabotázzsal negyedével kevesebben lesznek.
+- Szakaszminta (Laktanya, a szakasz Részletek gombja): öt bevált arány külön bónuszt ad az ösvényeken és a rajtaütésnél.
+- Szűk járat: a hegyben négy közelharcos és két lövész harcol elöl, a többi tartalék.
+- Távoli ellátás: a helyőrségtől két hexánál messzebb hexánként 5%-kal gyengébb a támadás. Előretolt raktár, baráti helyőrség és málhás ló segít. A hadjáratokra nem vonatkozik.

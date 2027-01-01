@@ -492,3 +492,14 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - Hegyi utak: GAME_MOUNTAIN_ROUTES és GAME_ROUTE_NAMES (game-routes.php). Minden felfedezett hegy ösvény; ametiszt csak a bejáratos (site=cave) hegy hosszú útján jár.
 - Szörnyek: GAME_BARBARIANS, mountain nép. Új szörnyhöz: egy sor ott, egy GAME_FOE_ARTS sor, a kép az index.php ANIMAL_PICS listájába, a kulcs egy GAME_MOUNTAIN_ROUTES csapatba.
 - Műveletek: forest_fight (style, auto), fight_round (intent: quick, strong, defend, counter, special, auto, retreat). index.php: fightPanel, fightGo, battleRules.
+
+0.35 – HADSEREG-TAPASZTALAT, CÉLOK, RENDELETEK, KÉMEK, ELLÁTÁS
+---------------------------------------------------------------
+- Új fájlok: game-army.php és game-realm.php. Adatbázis-változás nincs: minden a game_state kulcsaiban van (army_xp, doctrines, army_talents, designs, depots, next_raid, spies, focus, decrees és a beásás napjai). A game_army_init egyszer tölti fel a régi mentéseket.
+- game-army.php: GAME_ARMY_XP (mi mennyit ad), GAME_TALENT_ARMY (a Hadvezér ág sorai), GAME_TECH_ARMY (kutatások), GAME_DOCTRINES, GAME_DIG, GAME_DESIGN, GAME_SHAPES, GAME_SUPPLY_LINE, GAME_WIDTH. A falakon kívül harcoló csapatot a game_field_team állítja be.
+- game-realm.php: GAME_FOCUSES (days, need, all, not = kizárja, gain = állandó, now = azonnali), GAME_DECREES, GAME_DECREE_SLOTS, GAME_SPY. A napi lépés: game_realm_day.
+- Új célhoz, tanításhoz vagy rendelethez elég egy sor a listában; a gain kulcsai a GAME_BONUS_TEXT kulcsai.
+- A következő betörőket a game_next_raid előre kisorsolja (tribe, force, rumour = a négy gyanúsított, clear = akit a kém kizárt). A felületre csak az megy ki, amit a kém már tud.
+- Csatatér szélessége: game_battle_line, game_battle_relieve (game-combat.php). A GAME_MONSTER_BUILD alsó határa .77, a betörők GAME_RAIDS share értéke .85.
+- Műveletek: doctrine_learn, design_save, design_fill, focus_start, focus_finish (admin), decree, spy_send, spy_recall, spy_plot, depot_build, depot_drop.
+- index.php: [HADSEREG ÉS JÖVŐ] rész: doctrineTab, focusTab, decreeTab, designBox, fieldNote, digCard, spyPanel, supplyInfo. A treeView négy fát rajzol: talents, research, doctrines, focuses.

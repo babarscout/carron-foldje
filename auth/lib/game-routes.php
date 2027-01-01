@@ -130,7 +130,8 @@ function game_routes_view(PDO $pdo): array
     foreach ($pdo->query("SELECT q,r,terrain,site FROM map_hexes WHERE discovered=1 AND terrain IN ('forest','mountain')")->fetchAll(PDO::FETCH_ASSOC) as $h) {
         $q = (int) $h['q']; $r = (int) $h['r'];
         $routes = game_hex_routes($q, $r, game_route_place($h), game_hex_distance((int) $home['q'], (int) $home['r'], $q, $r), $h['site'] === 'cave');
-        foreach ($routes as $k => $x) $routes[$k] = ['wait' => max(0, ($rest["$q:$r:$k"] ?? 0) - $day)] + game_route_in_season($x, game_season($day));
+        $supply = game_supply_line($pdo, $q, $r);
+        foreach ($routes as $k => $x) $routes[$k] = ['supply' => $supply['cut'], 'supply_from' => $supply['from'], 'wait' => max(0, ($rest["$q:$r:$k"] ?? 0) - $day)] + game_route_in_season($x, game_season($day));
         $all["$q:$r"] = array_values($routes);
     }
     return $all;

@@ -416,6 +416,8 @@ function game_find_chance(int $horses): int
 function game_rules_for_client(): array
 {
     return [
+        'army' => ['xp' => GAME_ARMY_XP, 'talent' => GAME_TALENT_ARMY, 'tech' => GAME_TECH_ARMY, 'dig' => GAME_DIG, 'design' => GAME_DESIGN, 'shapes' => GAME_SHAPES, 'supply' => GAME_SUPPLY_LINE, 'width' => GAME_WIDTH],
+        'doctrines' => GAME_DOCTRINES, 'focuses' => GAME_FOCUSES, 'decrees' => GAME_DECREES, 'decreeSlots' => GAME_DECREE_SLOTS, 'spy' => GAME_SPY,
         'camp' => ['fame' => GAME_FAME['camp']] + GAME_CAMP, 'duties' => GAME_DUTIES, 'dutyWays' => GAME_DUTY_WAYS, 'duty' => GAME_DUTY, 'named' => GAME_NAMED, 'routeSeasons' => GAME_ROUTE_SEASONS,
         'mine' => GAME_MINE, 'mineable' => GAME_MINE_PLACES, 'styleSteps' => GAME_STYLE_STEPS, 'fight' => ['intents' => GAME_INTENTS, 'edge' => GAME_INTENT_EDGE, 'stamina' => GAME_STAMINA, 'effects' => GAME_EFFECTS, 'damage' => GAME_DAMAGE, 'armor' => GAME_ARMOR_VS, 'specials' => GAME_STYLE_SPECIALS, 'tricks' => GAME_FOE_SPECIALS, 'arts' => array_map(static fn (array $a): array => array_slice($a, 0, 3), GAME_FOE_ARTS), 'counter' => GAME_COUNTER_FORCE], 'shieldGuard' => GAME_SHIELD_GUARD,
         'find' => GAME_FIND_CHANCE, 'clashRounds' => GAME_CLASH_ROUNDS, 'clashAgain' => GAME_CLASH_AGAIN_CSP,

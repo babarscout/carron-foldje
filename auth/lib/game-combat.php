@@ -144,6 +144,7 @@ function game_battle_open(array $team, array $foes, Random\Randomizer $dice, boo
     $f = [
         'sides' => [$team['units'], $foes], 'hp' => [array_column($team['units'], 'hp'), array_column($foes, 'hp')],
         'limit' => max(1, (int) ceil(count($team['units']) * $team['breaks'])), 'fallen' => [], 'beasts' => count($foes),
+        'width' => $team['width'] ?? 0, 'line' => [array_keys($team['units']), array_keys($foes)],
         'deeds' => array_fill(0, count($team['units']), ['damage' => 0, 'taken' => 0, 'kills' => 0, 'crits' => 0, 'blocks' => 0]),
         'front' => $team['front'] ?? false, 'style' => $style, 'big' => $team['big'] ?? 1.0, 'fx' => [array_fill(0, count($team['units']), []), array_fill(0, count($foes), [])],
         'stamina' => [GAME_STAMINA['start'] + ($style === 'acies' ? 1 : 0), GAME_STAMINA['start']], 'round' => 0, 'last' => $rounds_max, 'rounds' => [], 'lines' => [],
@@ -151,7 +152,7 @@ function game_battle_open(array $team, array $foes, Random\Randomizer $dice, boo
     ];
     $f['total'] = [max(1, array_sum($f['hp'][0])), max(1, array_sum($f['hp'][1]))];
     foreach ([0, 1] as $s) $f['mods'][$s] = ['hit' => 0, 'dmg' => 1.0, 'def' => 0, 'block' => 0, 'intent' => ''] + $f['mods'][$s];
-    for ($v = 1; $v <= 3; $v++) foreach ($f['sides'][0] as $i => $u) if ($u['volleys'] >= $v && $f['beasts']) game_battle_strike($f, 0, $i, 1.0, $dice, $report);
+    for ($v = 1; $v <= 3; $v++) foreach ($f['sides'][0] as $i => $u) if ($u['volleys'] >= $v && $f['beasts'] && game_battle_in_line($f, 0, $i)) game_battle_strike($f, 0, $i, 1.0, $dice, $report);
     game_battle_close($f, 'Nyitó lövések', $report);
     foreach ($f['sides'][0] as $i => $u) if ($u['charge'] && $f['beasts']) game_battle_strike($f, 0, $i, (float) $u['charge'], $dice, $report);
     game_battle_close($f, 'Lovasroham', $report);
@@ -163,6 +164,42 @@ function game_battle_close(array &$f, string $title, bool $report, array $extra 
 {
     if ($report && $f['lines']) $f['rounds'][] = ['title' => $title, 'lines' => $f['lines'], 'team' => (int) round(100 * array_sum($f['hp'][0]) / $f['total'][0]), 'beasts' => (int) round(100 * array_sum($f['hp'][1]) / $f['total'][1])] + $extra;
     $f['lines'] = [];
+}
+
+/**
+ * Szűk helyen nem fér el mindenki. Elöl width közelharcos áll, mögöttük fele ennyi lövész lő ki a réseken; ha kevés a közelharcos, lövész áll a helyükre.
+ * A többi tartalékban vár: nem üt, és őt sem érik el. Ha elöl valaki elesik, a következő lép a helyére. @return list<int>
+ */
+function game_battle_line(array $f, int $side): array
+{
+    $melee = $ranged = [];
+    foreach ($f['line'][$side] as $i) if ($f['hp'][$side][$i] > 0) { if ($f['sides'][$side][$i]['ranged']) $ranged[] = $i; else $melee[] = $i; }
+    $room = $f['width'] - count($melee);
+    return [...array_slice($melee, 0, $f['width']), ...array_slice($ranged, 0, intdiv($f['width'] + 1, 2) + max(0, $room))];
+}
+
+function game_battle_in_line(array $f, int $side, int $i): bool
+{
+    return empty($f['width']) || in_array($i, game_battle_line($f, $side), true);
+}
+
+/** A kör végén a súlyosan sebzett első sorbeli helyet cserél egy pihent társával. */
+function game_battle_relieve(array &$f, bool $report): void
+{
+    $line = game_battle_line($f, 0);
+    $rest = array_values(array_filter(array_diff($f['line'][0], $line), static fn (int $i): bool => $f['hp'][0][$i] > 0));
+    foreach ($line as $i) {
+        $share = static fn (int $k): float => $f['hp'][0][$k] / $f['sides'][0][$k]['max'];
+        if ($share($i) >= 0.4) continue;
+        foreach ($rest as $n => $k) {
+            if ($f['sides'][0][$k]['ranged'] !== $f['sides'][0][$i]['ranged'] || $share($k) < 0.6) continue;
+            $a = array_search($i, $f['line'][0], true); $b = array_search($k, $f['line'][0], true);
+            [$f['line'][0][$a], $f['line'][0][$b]] = [$k, $i];
+            unset($rest[$n]);
+            if ($report) $f['lines'][] = '⇄ ' . $f['sides'][0][$i]['name'] . ' hátralép, a helyére ' . $f['sides'][0][$k]['name'] . ' áll.';
+            break;
+        }
+    }
 }
 
 /** Vége van-e a csatának? */
@@ -234,6 +271,7 @@ function game_battle_strike(array &$f, int $side, int $i, float $force, Random\R
         $targets = [];
         foreach ($f['hp'][$foe] as $k => $left) if ($left > 0 && $k !== $not) $targets[] = $k;
         if (!$targets) return -1;
+        if (!empty($f['width']) && ($near = array_values(array_intersect($targets, game_battle_line($f, $foe))))) $targets = $near;
         // Az elöl álló közelharcosok védik a lövészeket; pajzsfal mögé semmi sem jut be, hacsak körbe nem kerítenek.
         if ($side === 1 && empty($mod['around']) && ($f['front'] || $dice->getInt(1, 4) <= 3)) {
             $front = [];
@@ -315,7 +353,8 @@ function game_battle_round(array &$f, string $intent, Random\Randomizer $dice, b
         foreach ($specials[$s]['shout'] ?? [] as $e => $n) foreach ($f['hp'][1 - $s] as $k => $left) if ($left > 0 && $dice->getInt(1, 100) <= $n) $f['fx'][1 - $s][$k][$e] = GAME_EFFECTS[$e]['rounds'];
     }
     $order = [];
-    foreach ($f['sides'] as $side => $units) foreach ($units as $i => $u) if ($f['hp'][$side][$i] > 0) $order[] = [$u['speed'] + $u['init'] + $f['mods'][$side]['init'] + $dice->getInt(1, 6), $side, $i];
+    $lines = empty($f['width']) ? null : [game_battle_line($f, 0), game_battle_line($f, 1)];
+    foreach ($f['sides'] as $side => $units) foreach ($units as $i => $u) if ($f['hp'][$side][$i] > 0 && (!$lines || in_array($i, $lines[$side], true))) $order[] = [$u['speed'] + $u['init'] + $f['mods'][$side]['init'] + $dice->getInt(1, 6), $side, $i];
     usort($order, static fn (array $a, array $b): int => $b[0] <=> $a[0] ?: $a[1] <=> $b[1]);
     $answered = [];
     foreach ($order as [, $side, $i]) {
@@ -351,6 +390,7 @@ function game_battle_round(array &$f, string $intent, Random\Randomizer $dice, b
             if ($n <= 1) unset($f['fx'][$side][$k][$e]); else $f['fx'][$side][$k][$e] = $n - 1;
         }
     }
+    if (!empty($f['width'])) game_battle_relieve($f, $report);
     game_battle_close($f, $f['round'] . '. kör', $report, ['ours' => $intent, 'theirs' => $plan, 'name' => [$intent === 'special' ? $specials[0]['name'] : GAME_INTENTS[$intent]['name'], $plan === 'special' ? $specials[1]['name'] : GAME_INTENTS[$plan]['name']], 'edge' => GAME_INTENTS[$intent]['beats'] === $plan ? 1 : (GAME_INTENTS[$plan]['beats'] === $intent ? -1 : 0)]);
     if (!game_battle_over($f)) game_battle_plan($f, $dice);
 }
@@ -388,7 +428,8 @@ function game_save_fight(PDO $pdo, ?array $f): void
 function game_fight_view(PDO $pdo): ?array
 {
     if (!$f = game_fight($pdo)) return null;
-    $side = static fn (int $s): array => array_map(static fn (array $u, int $i): array => ['id' => $u['id'], 'name' => $u['name'], 'slug' => $u['slug'] ?? '', 'unit' => $u['unit'] ?? '', 'ranged' => $u['ranged'], 'hp' => $f['hp'][$s][$i], 'max' => $u['max'], 'start' => $u['hp'], 'dmg' => $u['dmg'], 'armor' => $u['armor'], 'fx' => (object) $f['fx'][$s][$i]], $f['sides'][$s], array_keys($f['sides'][$s]));
+    $lines = empty($f['width']) ? null : [game_battle_line($f, 0), game_battle_line($f, 1)];
+    $side = static fn (int $s): array => array_map(static fn (array $u, int $i): array => ['wait' => $lines && $f['hp'][$s][$i] > 0 && !in_array($i, $lines[$s], true), 'id' => $u['id'], 'name' => $u['name'], 'slug' => $u['slug'] ?? '', 'unit' => $u['unit'] ?? '', 'ranged' => $u['ranged'], 'hp' => $f['hp'][$s][$i], 'max' => $u['max'], 'start' => $u['hp'], 'dmg' => $u['dmg'], 'armor' => $u['armor'], 'fx' => (object) $f['fx'][$s][$i]], $f['sides'][$s], array_keys($f['sides'][$s]));
     $trick = game_battle_trick($f);
-    return ['style' => $f['style'], 'round' => $f['round'], 'last' => $f['last'], 'stamina' => $f['stamina'], 'sign' => $f['sign'], 'sure' => $f['read'], 'leader' => $f['leader'] ?? null, 'team' => $side(0), 'enemy' => $side(1), 'limit' => $f['limit'], 'down' => count($f['fallen']), 'trick' => $trick, 'rounds' => $f['rounds']];
+    return ['width' => $f['width'] ?? 0, 'style' => $f['style'], 'round' => $f['round'], 'last' => $f['last'], 'stamina' => $f['stamina'], 'sign' => $f['sign'], 'sure' => $f['read'], 'leader' => $f['leader'] ?? null, 'team' => $side(0), 'enemy' => $side(1), 'limit' => $f['limit'], 'down' => count($f['fallen']), 'trick' => $trick, 'rounds' => $f['rounds']];
 }

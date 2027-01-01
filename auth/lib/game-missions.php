@@ -8,6 +8,8 @@ function game_lock_soldiers(PDO $pdo, array $soldierIds, string $type, string $r
 {
     $ids = array_values(array_unique(array_filter(array_map('intval', $soldierIds), static fn (int $id): bool => $id > 0)));
     if (!$ids) throw new RuntimeException('A küldetéshez nem tartozik katona.');
+    // Aki kimegy a kapun, annak a beásása elvész (game-army.php).
+    if ($type === 'work' || in_array($type, GAME_ROAD_MISSIONS, true)) game_dug_leave($pdo, $ids);
     $insert = $pdo->prepare('INSERT INTO soldier_missions(soldier_id,mission_type,mission_ref,status,origin_squad,started_at) SELECT id,?,?,?,?,? FROM soldiers WHERE id=? AND NOT EXISTS(SELECT 1 FROM soldier_missions WHERE soldier_id=?)');
     foreach ($ids as $id) {
         $squad = $pdo->prepare('SELECT squad FROM soldiers WHERE id=?');
@@ -143,6 +145,8 @@ function game_process_travel(PDO $pdo, string $now): void
             game_add_gold($pdo, $reward['gold']);
             game_award_xp($pdo, $ids, $reward['xp']);
             game_add_prestige($pdo, 'campaign');
+            // Egyetlen katona kevesebbet lát a háborúból, mint egy szakasz.
+            $army = game_add_army_xp($pdo, min(GAME_ARMY_XP['campaign'], $days * GAME_ARMY_XP['day']) * min(1, count($ids) / 4));
             if ($c['commander_id']) game_award_commander_xp($pdo, GAME_COMMANDER_XP['campaign_day'] * $days);
             game_plan_find($pdo, GAME_PLAN_SOURCES['campaign'], 'hadjárat: ' . $c['province']);
             game_relic_roll($pdo, $c['province'], GAME_RELIC_CHANCE['day'] * $days + ($c['commander_id'] ? GAME_RELIC_CHANCE['led'] : 0), 'Hadjárat: ' . $c['province'], (string) $c['return_at']);
@@ -154,7 +158,7 @@ function game_process_travel(PDO $pdo, string $now): void
             $ally->execute([$c['ally_id']]);
             game_log_event($pdo, (string) $c['return_at'], 'diplomacy', 'Véget ért a közös hadjárat: ' . $ally->fetchColumn() . '. Kapcsolat: ' . ($shift > 0 ? '+' : '−') . abs($shift) . '.');
         }
-        game_mail($pdo, (string) $c['return_at'], 'campaign', 'Hazatért a hadjárat: ' . $c['province'], $c['unit'] . ' ' . ($days > 0 ? $days . ' nap szolgálat után hazatért. Zsákmány: +' . game_money($reward['gold']) . ', és mindenki +' . $reward['xp'] . ' XP-t kapott.' : 'szolgálat nélkül fordult vissza, ezért jutalom nem járt.'), 'campaign');
+        game_mail($pdo, (string) $c['return_at'], 'campaign', 'Hazatért a hadjárat: ' . $c['province'], $c['unit'] . ' ' . ($days > 0 ? $days . ' nap szolgálat után hazatért. Zsákmány: +' . game_money($reward['gold']) . ', és mindenki +' . $reward['xp'] . ' XP-t kapott.' . ($army ? ' Hadsereg-tapasztalat: +' . $army . '.' : '') : 'szolgálat nélkül fordult vissza, ezért jutalom nem járt.'), 'campaign');
         game_log_event($pdo, (string) $c['return_at'], 'home', $c['unit'] . ' hazatért (' . $c['province'] . '): ' . ($days > 0 ? '+' . game_money($reward['gold']) . ', +' . $reward['xp'] . ' XP fejenként.' : 'szolgálat nélkül, jutalom nem járt.'));
     }
 }
@@ -236,6 +240,7 @@ function game_close_loan(PDO $pdo, array $loan): void
 /** Egy játéknap eseményei: diplomácia, kiképzés, napi CSP, lovak pihenése, hetente zsold. */
 function game_process_day(PDO $pdo, int $day, string $now): void
 {
+    game_realm_day($pdo, $day, $now);
     $debts = [];
     foreach (game_loans($pdo) as $loan) {
         $debts[$loan['relation_id']] = true;

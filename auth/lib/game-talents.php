@@ -28,6 +28,8 @@ const GAME_BONUS_TEXT = [
     'learn' => '+{n}% parancsnoki tapasztalat', 'scout' => 'A területek felderítése {n}%-kal gyorsabb', 'find' => '+{n}% esély leletre az ösvények állomásain', 'plan' => '{n}%-kal gyakrabban kerül elő tervlap', 'horse' => 'A lovak naponta {n}%-kal többet pihennek',
     'studytime' => 'A kutatások {n}%-kal hamarabb elkészülnek', 'studygold' => 'A kutatások {n}%-kal kevesebb pénzbe kerülnek', 'insight' => 'Naponta {n}% eséllyel eszedbe jut egy tervlap', 'draft' => 'A saját tervlapok {n}%-kal kevesebb pénzbe és időbe kerülnek',
     'warning' => 'Az őrszemek {n} órával előbb jelzik a betörést', 'points' => '+{n} képességpont',
+    'armyxp' => '+{n}% hadsereg-tapasztalat', 'dig' => 'A beásás {n} nappal tovább mélyül', 'width' => 'Szűk járatban {n} emberrel többen férnek előre', 'reach' => 'Az ellátás {n} hexával messzebb ér', 'shape' => 'A szakaszminták bónusza {n}%-kal nagyobb',
+    'spies' => '{n} kémmel több szolgálhat', 'spy' => 'A kémek naponta {n}%-kal többet tudnak meg',
 ];
 /**
  * name, text (hangulat), icon (az index.php GLYPHS táblájából), at: [oszlop 1–5, sor], max: hány fokozata van, need: mi előzi meg, gain: hatás fokozatonként,
@@ -160,7 +162,7 @@ function game_talent_list(): array
 function game_bonuses(PDO $pdo): array
 {
     static $cache = [];
-    $raw = $pdo->query("SELECT k,v FROM game_state WHERE k IN ('talents','research')")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $raw = $pdo->query("SELECT k,v FROM game_state WHERE k IN ('talents','research','doctrines','focus','decrees')")->fetchAll(PDO::FETCH_KEY_PAIR);
     $key = serialize($raw);
     if (isset($cache[$key])) return $cache[$key];
     $sum = [];
@@ -171,6 +173,7 @@ function game_bonuses(PDO $pdo): array
         if ($t && $rank >= $t['max']) $add($t['full'] ?? []);
     }
     foreach (json_decode($raw['research'] ?? '[]', true)['done'] ?? [] as $k) $add(game_research_list()[$k]['gain'] ?? []);
+    foreach (game_realm_gains($raw) as $gain) $add($gain);
     if (count($cache) > 50) $cache = [];
     return $cache[$key] = $sum;
 }
@@ -216,6 +219,11 @@ function game_learn_talent(PDO $pdo, string $key): string
     if ($rank >= $t['max']) throw new RuntimeException('Ezt a képességet már teljesen ismered.');
     if (game_talent_points($pdo) < 1) throw new RuntimeException('Nincs elkölthető képességpontod. A következő szintlépéskor kapsz újat.');
     if (!$rank && ($why = game_tree_blocked(game_talent_list(), $t, $have)) !== '') throw new RuntimeException($why);
+    // A Hadvezér ág felső soraihoz a csaták tanulsága is kell.
+    if ($cost = game_free_work() ? 0 : game_talent_army($key)) {
+        game_pay_army($pdo, $cost);
+        game_set_state($pdo, 'army_talents', (string) (game_state_int($pdo, 'army_talents') + $cost));
+    }
     game_set_state($pdo, 'talents', json_encode([...$have, $key]));
     $gain = [];
     foreach ($t['gain'] as $k => $n) $gain[] = str_replace('{n}', (string) ($n * ($rank + 1)), GAME_BONUS_TEXT[$k]);
@@ -228,7 +236,9 @@ function game_reset_talents(PDO $pdo): string
     if (!game_talents($pdo)) throw new RuntimeException('Még nincs mit újraosztani.');
     game_pay($pdo, GAME_TALENT_RESET);
     game_set_state($pdo, 'talents', '[]');
-    return 'Minden képességpontod visszakaptad, újra eloszthatod őket.';
+    game_set_state($pdo, 'army_xp', (string) (game_state_int($pdo, 'army_xp') + game_state_int($pdo, 'army_talents')));
+    game_set_state($pdo, 'army_talents', '0');
+    return 'Minden képességpontod és a rájuk költött hadsereg-tapasztalat visszajött, újra eloszthatod őket.';
 }
 
 // ---------------------------------------------------------------- Tisztikar

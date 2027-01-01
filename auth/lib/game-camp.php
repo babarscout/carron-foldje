@@ -55,7 +55,7 @@ function game_camp_day(PDO $pdo, int $day, string $now): void
 /** @param int[] $ids @return array{0:array,1:array} a támadó csapat és a tábor védői */
 function game_camp_sides(PDO $pdo, array $camp, array $ids): array
 {
-    $team = game_battle_team($pdo, $ids, true);
+    $team = game_field_team($pdo, game_battle_team($pdo, $ids, true), $camp, false, false);
     return [$team, game_raid_foes((int) $camp['strength'], (float) $camp['level'], $camp['tribe'])];
 }
 
@@ -80,7 +80,7 @@ function game_camp_odds(PDO $pdo, array $ids): array
         $won += (int) $x['win'];
         $down += count($x['fallen']);
     }
-    return ['chance' => (int) max(1, min(99, round(100 * $won / GAME_CAMP['trials']))), 'down' => round($down / GAME_CAMP['trials'], 1)];
+    return ['field' => $team['field'], 'chance' => (int) max(1, min(99, round(100 * $won / GAME_CAMP['trials']))), 'down' => round($down / GAME_CAMP['trials'], 1)];
 }
 
 /** Rajtaütés a táboron. A katonák legyenek itthon és szabadok; ezt a hívó ellenőrzi. @param int[] $ids @return array{report:array,message:string} */
@@ -120,6 +120,7 @@ function game_camp_attack(PDO $pdo, array $ids, int $squad): array
     game_award_commander_xp($pdo, GAME_COMMANDER_XP['battle']);
     $lines = [];
     if ($gold = $slain * GAME_CAMP['gold']) { game_add_gold($pdo, $gold); $lines[] = '+' . game_money($gold) . ' zsákmány'; }
+    if ($army = game_add_army_xp($pdo, GAME_ARMY_XP[$x['win'] ? 'camp' : 'camp_lost'])) $lines[] = '+' . $army . ' hadsereg-tapasztalat';
     if ($x['win']) {
         game_save_camp($pdo, null);
         foreach (['supplies' => [1, 3], 'iron_ore' => [1, 2], 'rope' => [0, 1]] as $slug => $range) if (($n = random_int(...$range)) && $got = game_store_item($pdo, $slug, $n)) $lines[] = '+' . $got . ' ' . mb_strtolower((string) $pdo->query("SELECT name FROM items WHERE slug='$slug'")->fetchColumn());

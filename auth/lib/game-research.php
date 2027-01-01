@@ -156,7 +156,7 @@ function game_study(PDO $pdo, string $key): string
     if (($why = game_tree_blocked(game_research_list(), $t, $s['done'])) !== '') throw new RuntimeException($why);
     game_research_room($pdo, $s);
     $job = 'study:' . $key;
-    if (game_step_paid($pdo, $job) === 0) game_pay($pdo, (int) ceil($t['gold'] * (1 - game_bonus($pdo, 'studygold') / 100)));
+    if (game_step_paid($pdo, $job) === 0) { game_pay_army($pdo, GAME_TECH_ARMY[$key] ?? 0); game_pay($pdo, (int) ceil($t['gold'] * (1 - game_bonus($pdo, 'studygold') / 100))); }
     game_take_materials($pdo, $job, $t['items']);
     if (!game_pay_step($pdo, $job, $t['csp'])) return '';
     return game_research_run($pdo, $s, ['key' => $key], (int) round($t['hours'] * game_research_factor($pdo)), $t['name']);

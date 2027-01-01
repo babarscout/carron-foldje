@@ -40,6 +40,8 @@ require_once __DIR__ . '/game-research.php';
 require_once __DIR__ . '/game-mail.php';
 require_once __DIR__ . '/game-joint.php';
 require_once __DIR__ . '/game-quests.php';
+require_once __DIR__ . '/game-army.php';
+require_once __DIR__ . '/game-realm.php';
 
 const PLAYER_GAME_SCHEMA_VERSION = 28;
 
