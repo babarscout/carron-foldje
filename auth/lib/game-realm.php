@@ -271,7 +271,7 @@ function game_spy_edge(PDO $pdo, string $tribe): float
 /** A felületnek csak az megy ki, amit a kémek már megtudtak. */
 function game_spy_view(PDO $pdo): array
 {
-    $open = (bool) $pdo->query('SELECT 1 FROM raids LIMIT 1')->fetchColumn();
+    $open = game_is_open($pdo, 'spies') && $pdo->query('SELECT 1 FROM raids LIMIT 1')->fetchColumn();
     $view = ['open' => $open, 'slots' => game_spy_slots($pdo), 'tribes' => []];
     if (!$open) return $view;
     $next = game_next_raid($pdo);

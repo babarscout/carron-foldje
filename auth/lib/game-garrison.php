@@ -15,7 +15,7 @@ const GAME_DOCTOR_SAVES = 0.15;
 
 /** Különleges kiképzések: ár CSP-ben, időtartam napokban, a katona legkisebb szintje, és a GAME_LOCKS sora, amelynek nyitva kell lennie. A feltételek többi része: game_training_check (game-training.php). */
 const GAME_TRAININGS = [
-    'leader' => ['name' => 'Alakulatvezető', 'csp' => 15, 'days' => 3, 'level' => 3, 'lock' => 'leader'],
+    'leader' => ['name' => 'Alakulatvezető', 'csp' => 15, 'days' => 3, 'level' => 2, 'lock' => 'leader'],
     'signifer' => ['name' => 'Signifer', 'csp' => 8, 'days' => 2, 'level' => 3, 'lock' => 'leader'],
     'optio' => ['name' => 'Optio', 'csp' => 10, 'days' => 3, 'level' => 3, 'lock' => 'leader'],
     'medicus' => ['name' => 'Medicus', 'csp' => 12, 'days' => 3, 'level' => 3, 'lock' => 'leader'],
@@ -55,7 +55,7 @@ const GAME_QUESTS = [
     'campaign' => ['title' => 'Hadba hív a szenátus', 'text' => 'Küldj egységet hadjáratra, szolgáljon legalább egy teljes napot, majd térjen haza.', 'unit' => 'lezárt hadjárat', 'goal' => [1, 1], 'gold' => 90, 'xp' => 3, 'fame' => 'quest', 'lock' => 'campaign'],
     'field' => ['title' => 'Kenyér a határon', 'text' => 'A senatus látni akarja, hogy a helyőrség el tudja tartani magát. Műveljétek meg a szomszédos földeket.', 'unit' => 'befejezett földmunka', 'goal' => [2, 3], 'gold' => 14, 'xp' => 1, 'fame' => 'task'],
     'mine' => ['title' => 'A hegy vasa', 'text' => 'A fegyvergyártók vasra várnak. Küldj csapatot bányászni egy ismert hegyre.', 'unit' => 'befejezett bányászat', 'goal' => [1, 2], 'gold' => 25, 'xp' => 1, 'fame' => 'task', 'need' => 'mountain'],
-    'mountain' => ['title' => 'Fáklyával a mélybe', 'text' => 'Egy földmérő a hegyi járatok rajzát kéri. Járjatok végig ösvényeket a hegyben.', 'unit' => 'végigjárt hegyi ösvény', 'goal' => [1, 2], 'gold' => 30, 'xp' => 2, 'fame' => 'task', 'need' => 'mountain'],
+    'mountain' => ['title' => 'Fáklyával a mélybe', 'text' => 'Egy földmérő a hegyi járatok rajzát kéri. Járjatok végig ösvényeket a hegyben.', 'unit' => 'végigjárt hegyi ösvény', 'goal' => [1, 2], 'gold' => 30, 'xp' => 2, 'fame' => 'task', 'need' => 'mountain', 'lock' => 'mountain'],
     'wolf' => ['title' => 'Farkasok éve', 'text' => 'A pásztorok nem mernek legeltetni. Győzzetek le farkasokat az ösvényeken.', 'unit' => 'legyőzött farkas', 'goal' => [3, 6], 'gold' => 11, 'xp' => 2, 'fame' => 'task'],
     'boar' => ['title' => 'Vaddisznók a vetésben', 'text' => 'Egész táblákat túrnak ki éjszakánként. Győzzetek le vaddisznókat az ösvényeken.', 'unit' => 'legyőzött vaddisznó', 'goal' => [2, 5], 'gold' => 13, 'xp' => 2, 'fame' => 'task'],
     'raid' => ['title' => 'A határ őrei', 'text' => 'Róma bátorságot vár a peremvidéken. Verjetek vissza egy barbár betörést.', 'unit' => 'visszavert betörés', 'goal' => [1, 1], 'gold' => 90, 'xp' => 3, 'fame' => 'quest', 'need' => 'raid'],

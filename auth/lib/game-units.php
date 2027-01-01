@@ -226,7 +226,7 @@ function player_game_migrate_v18_to_v19(PDO $pdo): void
     if (!$raids) game_set_state($pdo, 'next_raid_day', (string) max(GAME_RAID_DEMO['day'], $day + 1));
     $level = (int) $pdo->query('SELECT level FROM commander WHERE id=1')->fetchColumn();
     $close = [];
-    if ($level < GAME_LOCKS['recruit']['level'] && $pdo->query('SELECT status FROM recruit_training WHERE id=1')->fetchColumn() === 'idle') $close[] = 'recruit';
+    if ($level < 2 && $pdo->query('SELECT status FROM recruit_training WHERE id=1')->fetchColumn() === 'idle') $close[] = 'recruit';
     if (!$raids && game_state_int($pdo, 'palisade') === 0) $close[] = 'palisade';
     if (!game_leader_count($pdo)) $close[] = 'leader';
     game_set_state($pdo, 'unlocked', json_encode(array_values(array_diff(game_unlocked($pdo), $close))));

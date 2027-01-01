@@ -316,6 +316,13 @@ function game_process_day(PDO $pdo, int $day, string $now): void
  * kérés óta eltelt időt (érkezések, hazatérések, napváltások). Az admin naplépése
  * csak előrébb tolja az órát, utána az onnan jár tovább.
  */
+/** Az utolsó szinkron ennyi órával korábbra kerül, így a következő ennyivel többet számol el (időtekerő, csak adminnak). */
+function game_rewind_clock(PDO $pdo, int $hours): void
+{
+    $synced = (string) $pdo->query("SELECT v FROM game_state WHERE k='clock_synced_at'")->fetchColumn();
+    game_set_state($pdo, 'clock_synced_at', (new DateTimeImmutable($synced, new DateTimeZone('UTC')))->modify('-' . $hours . ' hours')->format('Y-m-d H:i:s'));
+}
+
 function game_sync_clock(PDO $pdo): void
 {
     $utc = new DateTimeZone('UTC');

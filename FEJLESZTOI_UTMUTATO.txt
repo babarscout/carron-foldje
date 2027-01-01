@@ -503,3 +503,12 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - Csatatér szélessége: game_battle_line, game_battle_relieve (game-combat.php). A GAME_MONSTER_BUILD alsó határa .77, a betörők GAME_RAIDS share értéke .85.
 - Műveletek: doctrine_learn, design_save, design_fill, focus_start, focus_finish (admin), decree, spy_send, spy_recall, spy_plot, depot_build, depot_drop.
 - index.php: [HADSEREG ÉS JÖVŐ] rész: doctrineTab, focusTab, decreeTab, designBox, fieldNote, digCard, spyPanel, supplyInfo. A treeView négy fát rajzol: talents, research, doctrines, focuses.
+
+0.36 – IDŐTEKERŐ ÉS FOKOZATOSAN NYÍLÓ LAKATOK
+----------------------------------------------
+- dev_time (admin; hours 1–168): a game_rewind_clock visszaállítja a clock_synced_at időt, a game_sync_clock pedig a szokásos módon elszámolja. A régi dev_advance_day művelet megmaradt, gombja már nincs.
+- GAME_LOCKS (game-unlocks.php): az xp az összes parancsnoki XP (game_commander_total), a how más feltétel (game_lock_ready). Új lakathoz egy sor itt, a műveletei a GAME_LOCKED_ACTIONS listába, a felületen shut('kulcs') és lockCard('kulcs').
+- A hegyi ösvény zárját a journey_start ellenőrzi, a bányászat szabad.
+- lock_set állapotkulcs: ha hiányzik, a mentés 0.36 előtti, és a GAME_LOCKS_NEW elemei nyitva maradnak benne. unlock_days: melyik lakat melyik napon nyílt.
+- Az értékek öt-öt háromhetes próbajátékból jönnek (napi négy belépés, minden CSP elköltve). Nyitási napok átlaga: újonc 1, istálló 2, palánk 3, orvos 3, műhely 4, hadi tanítás 6, diplomácia 7, kutatás 7, szakaszminta 9, kémek 10, vezetők 10, hadjárat 12, rendelet 13, karrier 15, célok 17, raktár 18, hegy 19.
+- Ha az XP-források változnak (GAME_COMMANDER_XP, az ösvények lead értéke, GAME_CSP_PER_DAY), a lakatok xp értékeit is igazítani kell.

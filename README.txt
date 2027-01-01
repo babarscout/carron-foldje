@@ -377,3 +377,13 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - Szakaszminta (Laktanya, a szakasz Részletek gombja): öt bevált arány külön bónuszt ad az ösvényeken és a rajtaütésnél.
 - Szűk járat: a hegyben négy közelharcos és két lövész harcol elöl, a többi tartalék.
 - Távoli ellátás: a helyőrségtől két hexánál messzebb hexánként 5%-kal gyengébb a támadás. Előretolt raktár, baráti helyőrség és málhás ló segít. A hadjáratokra nem vonatkozik.
+
+0.36 – IDŐTEKERŐ ÉS FOKOZATOSAN NYÍLÓ LAKATOK
+----------------------------------------------
+- Időtekerő (Fejlesztői fül): +1 óra, +6 óra, +1 nap, +3 nap vagy +1 hét. Az idő ugyanúgy telik, mintha várnál. Csak a saját játékodra hat, és csak admin használhatja.
+- A „Mikor nyíltak ki a lakatok?” lista megmutatja, melyik rész hányadik napon nyílt ki.
+- Tíz helyett tizenhét lakat van, és nagyjából három hétre oszlanak el. Új lakatot kapott: Hadi tanítás, Szakaszminta, Hírszerzés, Rendeletek, A helyőrség céljai, Előretolt raktár, A hegy mélye (hegyi ösvények).
+- A lakatokat az összes megszerzett parancsnoki XP nyitja, nem a szint. Mindegyiken látszik, mennyi van meg és mennyi kell még.
+- A Helyőrség oldalon a „Következő újdonság” kártya mutatja a legközelebbi lakatot.
+- Alakulatvezetőhöz elég egy 2. szintű katona és a 3. szintű Gyakorlótér.
+- A korábban elkezdett játékokban minden nyitva marad, ami eddig nyitva volt.
