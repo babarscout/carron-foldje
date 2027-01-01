@@ -393,3 +393,7 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
   Kikerült a körönkénti választás és az erőnlét.
 - A harcmodorok és az ellenfelek saját képességei megmaradtak, de maguktól lépnek működésbe. A jelentésben ★ jelzi őket.
 - Az erdei állatok életereje és támadása 25%-kal kisebb. A hegyi szörnyek és a barbárok nagyjából ugyanolyan erősek, mint eddig.
+
+0.37.1 – Több tapasztalat az erdőben
+- A katonák 15%-kal több tapasztalatot kapnak az erdei utakon: a csatákban és az út végén is. A hegyi utaké nem változott.
+- Az ösvény kártyája az átlagot mutatja (például +3,45 XP fejenként). Egész pont jár: ilyenkor hol 3, hol 4.

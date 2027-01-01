@@ -78,6 +78,8 @@ const GAME_SQUAD_BREAKS_AT = 0.5;
 const GAME_LED_SQUAD_BREAKS_AT = 0.67;
 /** A közös XP az állatok XP-jének ennyiszerese. */
 const GAME_BATTLE_XP = 1.0;
+/** Az erdei utakon ennyiszeres a katonák tapasztalata: a csatákban és az út végén is. */
+const GAME_FOREST_XP = 1.15;
 /** A harci érdem súlyai: részvétel, legyőzött állat, elviselt sebzés. */
 const GAME_MERIT = ['present' => 2.0, 'kill' => 6.0, 'taken' => 0.5];
 
@@ -384,7 +386,7 @@ function game_fight_settle(PDO $pdo, array $f, string $now): array
     $worth = array_map(static fn (array $r): int => (int) (GAME_BARBARIANS[$r['animal_slug']]['xp'] ?? $r['xp']), array_column($worth, null, 'id'));
     $xp = 0.0;
     foreach ($beasts as $k => $beast) $xp += (int) ($worth[$beast['id']] ?? 0) * ($beast['hp'] - $result['left'][$k]) / max(1, $beast['max']);
-    $pool = max(1, (int) round($xp * GAME_BATTLE_XP));
+    $pool = max(1, game_chance_round($xp * GAME_BATTLE_XP * ($f['mountain'] ? 1 : GAME_FOREST_XP)));
     $leveled = 0; $fighters = [];
     foreach (game_share_xp($result['deeds'], $pool) as $i => $gain) {
         $unit = $team['units'][$i];

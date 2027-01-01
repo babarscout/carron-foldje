@@ -521,3 +521,7 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
   egyszerre minden csata nehézsége (erdő, hegy, betörés, tábor).
 - GAME_BEAST_HP 1,6 → 1,2 és GAME_BEAST_ATTACK 1,8 → 1,35: csak az erdei állatokra hat.
 - GAME_MONSTER_MEASURE: a hegyi szörnyek csapatának saját mércéje, ezért az állatok állítása nem érinti őket.
+
+0.37.1 – GAME_FOREST_XP (game-battle.php)
+- Az erdei csaták közös XP-jének és az erdei út végén járó XP-nek a szorzója (1,15). Használja: game_fight_settle, game_route_reward, a felületen routeCard (rules.fight.forestXp).
+- A törtrészt a game_chance_round kerekíti véletlenszerűen, így az átlag pontos.
