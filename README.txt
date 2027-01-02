@@ -404,3 +404,8 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - A helyőrség céljai a Parancsnoki sátorból a Tisztikar oldalra kerültek, külön fülre. Célt akkor választhattok, amikor mind a négy
   beosztásnak van tisztje. Az elért és a már futó célok megmaradnak.
 - A tábor képén a kapura kattintva nyílik meg a Védelem. Ha betörés közeleg, a kapun piros jel figyelmeztet.
+
+0.38.1 – Próbatornyok a fejlesztői fülön
+- Az egyik gomb 50%-kal növeli a tábor tornyait (kétszer nyomható, a végén kétszeres a méretük).
+- A másik gomb új tornyokat épít: először kettőt-kettőt az északi és a déli falra, aztán kettőt a kapu mellé, végül kettőt a kapuval szemben.
+- Az „Eredeti tornyok” gomb mindent visszaállít. Csak a saját tábor képe változik, a harcra nincs hatással.

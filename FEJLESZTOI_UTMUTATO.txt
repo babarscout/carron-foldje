@@ -533,3 +533,8 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - GAME_LOCKS „focus”: nem XP, hanem a négy tiszt nyitja (game_lock_ready). A lock_set 38 egyszer visszazárja a régi mentésekben. Ha egyszer kinyílt,
   egy tiszt felmentése után is nyitva marad. Fülek: officersTab ('posts' | 'goals').
 - Kapu: assets/camp_gate.webp a camp_ground.webp-ből kivágva, helye CAMP_SPOTS.defence. Ha a háttérkép kapuja változik, ezt is újra kell vágni.
+
+0.38.1 – Próbatornyok
+- game_state: tower_size (0–2 = 1×, 1,5×, 2×), tower_set (0–3 adag új torony). Művelet: dev_towers (grow, add, reset), csak adminnak.
+- Képek: camp_tower_nw/ne/sw/se.webp, a camp_ground.webp-ből kivágva. Nagyított tornyoknál a camp_ground_bare.webp a háttér, abból hiányoznak a
+  sarki tornyok. Helyek: CAMP_TOWERS (kép, közepe x, talpa y; negatív y = a teteje). Kirajzolás: campTowers, a közelebbi torony kerül felülre.
