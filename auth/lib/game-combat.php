@@ -50,6 +50,7 @@ const GAME_ARMOR_VS = [
 const GAME_WEAPON_ARTS = [
     'short_sword' => ['pierce', 1], 'dagger' => ['pierce', 2], 'rapier' => ['pierce', 2], 'blade_staff' => ['pierce', 1],
     'hatchet' => ['cut', 0], 'machete' => ['cut', 1], 'bush_knife' => ['cut', 1], 'sickle' => ['cut', 1], 'scimitar' => ['cut', 1], 'broad_sword' => ['cut', 0], 'battle_axe' => ['cut', -1],
+    'simple_bow' => ['pierce', 0], 'hunting_bow' => ['pierce', 0], 'forest_bow' => ['pierce', 0], 'war_bow' => ['pierce', 0], 'master_bow' => ['pierce', 0], 'rune_bow' => ['pierce', 0], 'dragon_bow' => ['pierce', 0],
     'club' => ['blunt', 0], 'flanged_mace' => ['blunt', -1], 'mace' => ['blunt', -1], 'augur_staff' => ['blunt', 1], 'flail' => ['blunt', -1], 'warhammer' => ['blunt', -2], 'war_mace' => ['blunt', -2],
 ];
 const GAME_ARMOR_ARTS = [

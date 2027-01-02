@@ -547,3 +547,11 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - A dev_towers művelet, a tower_size, a tower_set és a camp_ground_bare.webp megszűnt.
 
 0.39.1 – camp_abatis_N.webp (1360×892, átlátszó, N = a szöges fák szintje) a camp_field_N.webp és a camp_ground.webp között.
+
+0.40 – Íjak, gyűrűk, nyílvetők, tárolók
+- Íjak: GAME_SMITH_BASES 'bow' csoportja (items.category = 'bow', típus: íj), a GAME_BOW_CLASS viselheti. Fő érték az ügyesség (GAME_SMITH_MAIN).
+  GAME_SMITH_KNOWN: amit a kovács minta nélkül is elkészít. Gyűrűk: GAME_RINGS, erősorrendben; ebből számol a game_next_gear.
+- game_gear_refresh (game_army_init hívja) egyszer veszi fel az új tárgyakat minden mentésbe; a gear_set állapot jelzi. Újabb tárgyaknál a számát növeld.
+- Nyílvető: GAME_WORKS['ballista'], a mostani felső határ a game_work_max (4 + őrtornyok). Hatás: game_raid_sides, csak 'wall' harcmodornál.
+  Rajz: campBallistas, a saroktornyok helye BALLISTA_CORNERS, kép camp_ballista.webp. A GAME_WORKS image mezője a kártya képe.
+- Tárolók: GAME_RACKS és GAME_RACK_MAX (game-supply.php), szintjük a game_state rack_KULCS; a game_building_places adja a raktárhoz. Művelet: build_rack.

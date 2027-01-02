@@ -54,6 +54,8 @@ const GAME_CAMPAIGN_HORSE_BONUS = 0.10;
 const GAME_PRICES = [
     'log' => [35, 5], 'brushwood' => [12, 1], 'rope' => [45, 5], 'backpack' => [70, 10], 'wheel' => [105, 15], 'cart' => [400, 60], 'iron_ore' => [70, 10], 'coal' => [35, 5],
 ];
+/** Íjat csak ez a csapatnem viselhet. */
+const GAME_BOW_CLASS = 'Sagittarius';
 /** Ezt a fegyvert lövész is viselheti; minden más fegyver csak közelharci katonáé. */
 const GAME_ANY_ROLE_WEAPONS = ['dagger'];
 
@@ -166,7 +168,7 @@ function game_building_places(PDO $pdo, string $building): int
 {
     $q = $pdo->prepare('SELECT CASE WHEN level>0 THEN base_capacity+(level-1)*capacity_per_level ELSE 0 END FROM game_buildings WHERE building_key=?');
     $q->execute([$building]);
-    return (int) $q->fetchColumn() + ($building === 'warehouse' && game_building_level($pdo, 'warehouse') >= 6 ? GAME_STORE['shelves'] : 0) + ($building === 'warehouse' ? game_bonus($pdo, 'store') : 0);
+    return (int) $q->fetchColumn() + ($building === 'warehouse' && game_building_level($pdo, 'warehouse') >= 6 ? GAME_STORE['shelves'] : 0) + ($building === 'warehouse' ? game_bonus($pdo, 'store') + game_rack_space($pdo) : 0);
 }
 
 /** Tárgy a raktárba, legfeljebb a szabad helyig. A ténylegesen berakott darabszámot adja vissza. */
@@ -253,7 +255,7 @@ function game_item_bonuses(PDO $pdo): array
 {
     $result = [];
     foreach ($pdo->query('SELECT id,slug,category FROM items')->fetchAll(PDO::FETCH_ASSOC) as $item) {
-        $result[(int) $item['id']] = game_item_stats($item['slug']) + ['type' => ['weapon' => 'fegyver', 'armor' => 'vért', 'boots' => 'cipő', 'helmet' => 'sisak', 'shield' => 'pajzs', 'ring' => 'gyűrű'][$item['category']] ?? 'tárgy'];
+        $result[(int) $item['id']] = game_item_stats($item['slug']) + ['type' => ['weapon' => 'fegyver', 'bow' => 'íj', 'armor' => 'vért', 'boots' => 'cipő', 'helmet' => 'sisak', 'shield' => 'pajzs', 'ring' => 'gyűrű'][$item['category']] ?? 'tárgy'];
     }
     return $result;
 }
@@ -262,7 +264,7 @@ function game_item_bonuses(PDO $pdo): array
 function game_item_slots(string $category, string $slug): array
 {
     $category = strtolower($category);
-    if ($slot = ['weapon' => 'main_hand', 'armor' => 'body', 'boots' => 'feet', 'helmet' => 'head', 'shield' => 'off_hand', 'ring' => 'ring'][$category] ?? null) return [$slot];
+    if ($slot = ['weapon' => 'main_hand', 'bow' => 'main_hand', 'armor' => 'body', 'boots' => 'feet', 'helmet' => 'head', 'shield' => 'off_hand', 'ring' => 'ring'][$category] ?? null) return [$slot];
     $has = static fn (string ...$words): bool => (bool) array_filter($words, static fn (string $w): bool => str_contains($category, $w) || str_contains($slug, $w));
     if (in_array($slug, ['log', 'brushwood', 'supplies', 'wheel', 'cart', 'iron_ore', 'coal'], true)) return []; // a nyersanyag nem felszerelés
     $slots = [];
@@ -275,10 +277,10 @@ function game_item_slots(string $category, string $slug): array
     return $slots ?: ['accessory'];
 }
 
-/** Adható-e katonának: fegyver, vért, cipő, sisak, pajzs vagy a málhába való holmi. */
+/** Adható-e katonának: fegyver, íj, vért, cipő, sisak, pajzs vagy a málhába való holmi. */
 function game_soldier_can_carry(array $item): bool
 {
-    return in_array($item['category'], ['weapon', 'armor', 'boots', 'helmet', 'shield'], true) || isset(GAME_PACK_ITEMS[$item['slug']]);
+    return in_array($item['category'], ['weapon', 'bow', 'armor', 'boots', 'helmet', 'shield'], true) || isset(GAME_PACK_ITEMS[$item['slug']]);
 }
 
 /** Van-e ilyen tárgy a megadott katonák valamelyikénél? */
@@ -444,10 +446,10 @@ function game_rules_for_client(): array
         'talents' => GAME_TALENTS, 'talentPoints' => GAME_TALENT_POINTS, 'bonusText' => GAME_BONUS_TEXT, 'research' => GAME_RESEARCH, 'researchRules' => GAME_RESEARCH_RULES, 'gates' => GAME_RESEARCH_GATES, 'fits' => GAME_FITS, 'talentReset' => GAME_TALENT_RESET, 'officers' => GAME_OFFICERS, 'joint' => GAME_JOINT, 'questMen' => GAME_QUEST_MEN, 'sagaLevel' => GAME_SAGA_RULES['level'],
         'envoyCsp' => GAME_ENVOY_CSP, 'cspPerDay' => GAME_CSP_PER_DAY, 'cspMax' => GAME_CSP_MAX,
         'wage' => GAME_WAGE_PER_SOLDIER, 'campfireBrushwood' => GAME_CAMPFIRE_BRUSHWOOD, 'campfireMorale' => GAME_CAMPFIRE_MORALE,
-        'horseMin' => GAME_HORSE_MIN_CONDITION, 'horseBonus' => GAME_CAMPAIGN_HORSE_BONUS, 'perks' => GAME_PERKS, 'anyRoleWeapons' => GAME_ANY_ROLE_WEAPONS,
+        'horseMin' => GAME_HORSE_MIN_CONDITION, 'horseBonus' => GAME_CAMPAIGN_HORSE_BONUS, 'perks' => GAME_PERKS, 'anyRoleWeapons' => GAME_ANY_ROLE_WEAPONS, 'bowClass' => GAME_BOW_CLASS,
         'paydayEvery' => GAME_PAYDAY_EVERY, 'trainings' => GAME_TRAININGS, 'leaderPoints' => GAME_LEADER_POINTS, 'leaderXp' => GAME_LEADER_XP, 'leaderOrders' => GAME_LEADER_ORDERS, 'raidDemo' => GAME_RAID_DEMO, 'peoples' => game_peoples_view(), 'barbStats' => GAME_BARB_STATS, 'guard' => GAME_GUARD, 'horseBuy' => GAME_HORSE_BUY, 'horseSell' => GAME_HORSE_SELL,
         'squadsMax' => GAME_SQUADS_MAX, 'heal' => ['light' => GAME_WOUND_HOURS[0], 'serious' => GAME_WOUND_HOURS[1], 'none' => GAME_HEAL_WITHOUT_BED, 'doctor' => GAME_DOCTOR_SAVES],
         'soldierXpStep' => GAME_SOLDIER_XP_STEP, 'exploreXp' => GAME_EXPLORE_XP, 'campfireEvery' => GAME_CAMPFIRE_EVERY, 'paydayMorale' => GAME_PAYDAY_MORALE,
-        'perSupply' => GAME_SOLDIERS_PER_SUPPLY, 'field' => GAME_FIELD, 'woodcut' => GAME_WOODCUT, 'crafts' => GAME_CRAFTS, 'packItems' => GAME_PACK_ITEMS, 'gifts' => game_gift_slugs(), 'questLimit' => GAME_QUEST_LIMIT, 'digCsp' => GAME_JOURNEY_EVENTS['dig_csp'],
+        'perSupply' => GAME_SOLDIERS_PER_SUPPLY, 'field' => GAME_FIELD, 'woodcut' => GAME_WOODCUT, 'crafts' => GAME_CRAFTS, 'racks' => GAME_RACKS, 'rackMax' => GAME_RACK_MAX, 'packItems' => GAME_PACK_ITEMS, 'gifts' => game_gift_slugs(), 'questLimit' => GAME_QUEST_LIMIT, 'digCsp' => GAME_JOURNEY_EVENTS['dig_csp'],
     ];
 }

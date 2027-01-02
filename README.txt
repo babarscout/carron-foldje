@@ -420,3 +420,14 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 
 0.39.1 – Szöges fák a tábor képén
 - A megépített szöges fák az árok és a palánk között látszanak, a kapu előtt szabadon hagyják az utat. Mindhárom szintjük sűrűbb az előzőnél.
+
+0.40 – Íjak, gyűrűk, nyílvetők és tárolók
+- Hét íj került a tárgyak közé, az Egyszerű íjtól a Sárkányíjig. Csak a sagittarius viselheti, a fő értékük az ügyesség, és a teherbe nem számítanak
+  bele. A Kovácsműhelyben ugyanúgy színezhetők és erősíthetők, mint a fegyverek. Egyszerű íjat a kovács minta nélkül is készít.
+- Hat új gyűrű a parancsnoknak. Az ösvények végén, ritka leletként kerülnek elő, mindig a legjobbatoknál eggyel erősebb. Kovácsolni nem lehet őket.
+- Az íjak és a gyűrűk a Fejlesztői fülön is ott vannak: írhatók az értékeik, a leírásuk és az „A kódba” mező.
+- Új védmű a Védelem oldalon: a Nyílvető. Az első négy a saroktornyokba kerül, utána minden új őrtoronyba még egy, legfeljebb tizenkettő.
+  Ára 3 farönk, 2 kötél, 2 vasérc és 6 CSP. Ha a palánkon védekeztek, mindegyik 2% életerőt vesz el a támadóktól. A tábor képén is látszanak.
+- A Raktárban négy tároló fejleszthető külön-külön, 10. szintig: Fegyverállvány (+2 hely szintenként), Íjtartó (+2), Páncélállvány (+3) és
+  Tárolópolc (+4). Együtt 110 hely, a raktár fejlesztése nélkül.
+- A szekér és a katapult új képet kapott.

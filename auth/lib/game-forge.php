@@ -34,21 +34,22 @@ const GAME_SMITH_PLUS = [
 /** Ennyit ad egy szín az alapdarabhoz: [erő, védelem, ügyesség], sárgától pirosig. */
 const GAME_SMITH_GAIN = [
     'weapon' => ['yellow' => [1, 0, 0], 'green' => [2, 0, 1], 'blue' => [4, 1, 1], 'purple' => [7, 1, 2], 'red' => [11, 2, 4]],
+    'bow' => ['yellow' => [0, 0, 1], 'green' => [0, 0, 2], 'blue' => [1, 0, 3], 'purple' => [1, 0, 5], 'red' => [2, 0, 8]],
     'armor' => ['yellow' => [0, 1, 0], 'green' => [0, 2, 0], 'blue' => [0, 3, 1], 'purple' => [0, 5, 1], 'red' => [0, 8, 2]],
     'shield' => ['yellow' => [0, 1, 0], 'green' => [0, 2, 0], 'blue' => [0, 3, 0], 'purple' => [0, 5, 1], 'red' => [0, 8, 1]],
     'helmet' => ['yellow' => [0, 1, 0], 'green' => [0, 2, 0], 'blue' => [0, 3, 0], 'purple' => [0, 5, 1], 'red' => [0, 8, 1]],
     'boots' => ['yellow' => [0, 0, 1], 'green' => [0, 1, 1], 'blue' => [0, 1, 2], 'purple' => [0, 2, 3], 'red' => [0, 3, 5]],
 ];
 /** A +1…+5 hatása a fő értékre, és ennek szorzója színenként: a piros darabon ugyanaz a szint jóval többet ér. */
-const GAME_SMITH_PLUS_GAIN = ['weapon' => [0, 1, 2, 3, 5, 7], 'armor' => [0, 1, 2, 3, 4, 5], 'shield' => [0, 1, 2, 3, 4, 5], 'helmet' => [0, 1, 2, 3, 4, 5], 'boots' => [0, 1, 2, 3, 4, 5]];
+const GAME_SMITH_PLUS_GAIN = ['weapon' => [0, 1, 2, 3, 5, 7], 'bow' => [0, 1, 2, 3, 4, 5], 'armor' => [0, 1, 2, 3, 4, 5], 'shield' => [0, 1, 2, 3, 4, 5], 'helmet' => [0, 1, 2, 3, 4, 5], 'boots' => [0, 1, 2, 3, 4, 5]];
 const GAME_SMITH_COLOR_FACTOR = ['' => 1.0, 'yellow' => 1.0, 'green' => 1.1, 'blue' => 1.2, 'purple' => 1.35, 'red' => 1.6];
 /** Melyik értéket növeli a +1…+5: 0 = erő, 1 = védelem, 2 = ügyesség. */
-const GAME_SMITH_MAIN = ['weapon' => 0, 'armor' => 1, 'shield' => 1, 'helmet' => 1, 'boots' => 2];
+const GAME_SMITH_MAIN = ['weapon' => 0, 'bow' => 2, 'armor' => 1, 'shield' => 1, 'helmet' => 1, 'boots' => 2];
 /** Felveszi a tárgyat a raktárba és a Fejlesztői fül tárgylapjára. A már meglévőhöz nem nyúl. @param array{0:int,1:int,2:int} $bonus */
 function game_add_item(PDO $pdo, string $slug, string $name, string $category, string $image, string $code, array $bonus): void
 {
     $pdo->prepare('INSERT OR IGNORE INTO items(slug,name,category,image,qty) VALUES(?,?,?,?,0)')->execute([$slug, $name, $category, $image]);
-    $group = ['weapon' => 'Fegyverek', 'armor' => 'Vértek', 'boots' => 'Cipők', 'helmet' => 'Sisakok, pajzsok', 'shield' => 'Sisakok, pajzsok'][$category] ?? 'Tárgyak';
+    $group = ['weapon' => 'Fegyverek', 'bow' => 'Íjak', 'ring' => 'Gyűrűk', 'armor' => 'Vértek', 'boots' => 'Cipők', 'helmet' => 'Sisakok, pajzsok', 'shield' => 'Sisakok, pajzsok'][$category] ?? 'Tárgyak';
     $pdo->prepare("INSERT INTO developer_items(name,group_name,primary_code,secondary_code,strength,defense,speed) SELECT ?,?,?,'',?,?,? WHERE NOT EXISTS(SELECT 1 FROM developer_items WHERE name=?)")->execute([$name, $group, $code, ...$bonus, $name]);
 }
 
@@ -74,13 +75,23 @@ function game_gear_image(string $base, string $color): string
 /** Minden tárgyfajta a raktárlistában, a mostani nevével és képével, a már elkészült változatok is. */
 function game_gear_items(PDO $pdo): void
 {
-    $code = ['weapon' => 'fegyver', 'armor' => 'vért', 'boots' => 'cipő', 'helmet' => 'sisak', 'shield' => 'pajzs'];
+    $code = ['weapon' => 'fegyver', 'bow' => 'íj', 'armor' => 'vért', 'boots' => 'cipő', 'helmet' => 'sisak', 'shield' => 'pajzs'];
     foreach (GAME_SMITH_BASES as $slug => $b) game_add_item($pdo, $slug, $b['tab'], $b['group'], $b['image'], $code[$b['group']], array_slice($b['base'], 0, 3));
     $set = $pdo->prepare('UPDATE items SET name=?,image=? WHERE id=?');
     foreach ($pdo->query('SELECT id,slug FROM items')->fetchAll(PDO::FETCH_ASSOC) as $row) {
         $g = game_gear($row['slug']);
         if (isset(GAME_SMITH_BASES[$g['base']])) $set->execute([game_gear_name(GAME_SMITH_BASES[$g['base']]['tab'], $g['color'], $g['plus'], $g['fit']), game_gear_image($g['base'], $g['color']), $row['id']]);
     }
+}
+
+/** A 0.40-ben érkezett íjak és gyűrűk, és a szekér új képe. Az új és a régi mentésekbe is egyszer kerül be. */
+function game_gear_refresh(PDO $pdo): void
+{
+    if (game_state_int($pdo, 'gear_set') >= 40) return;
+    game_gear_items($pdo);
+    foreach (GAME_RINGS as $slug => $r) game_add_item($pdo, $slug, $r['tab'], 'ring', $r['image'], 'gyűrű', array_slice($r['base'], 0, 3));
+    $pdo->exec("UPDATE items SET image='item_wagon.webp' WHERE slug='cart'");
+    game_set_state($pdo, 'gear_set', '40');
 }
 
 function game_gear_name(string $name, string $color, int $plus, string $fit = ''): string
@@ -190,7 +201,7 @@ function game_forge_new(PDO $pdo, string $base): string
 {
     $rule = GAME_SMITH_NEW[$base] ?? throw new RuntimeException('Ilyet a kovács nem készít.');
     game_smith_need($pdo, $rule['level'], '');
-    if (!game_free_work() && game_step_paid($pdo, 'forge:new:' . $base) === 0 && !in_array($base, game_gear_owned($pdo), true)) throw new RuntimeException('Ilyen tárgyatok még nincs, ezért a kovácsnak nincs mintája hozzá. Új fajta felszerelést az ösvények végén találhattok.');
+    if (!game_free_work() && game_step_paid($pdo, 'forge:new:' . $base) === 0 && !in_array($base, [...GAME_SMITH_KNOWN, ...game_gear_owned($pdo)], true)) throw new RuntimeException('Ilyen tárgyatok még nincs, ezért a kovácsnak nincs mintája hozzá. Új fajta felszerelést az ösvények végén találhattok.');
     if (!game_smith_work($pdo, 'forge:new:' . $base, $rule)) return '';
     if (!game_store_item($pdo, $base, 1)) throw new RuntimeException('A raktár megtelt. Csinálj helyet, vagy fejleszd a raktárt.');
     game_count($pdo, 'stat_forge');
@@ -202,7 +213,7 @@ function game_forge_new(PDO $pdo, string $base): string
 /** A kovácsműhely szabályai a felületnek. */
 function game_smith_rules(): array
 {
-    return ['bases' => GAME_SMITH_BASES, 'sheets' => array_map(static fn (string $s): array => array_diff_key(game_item_sheet($s), ['note' => 1]), array_combine($all = [...array_keys(GAME_SMITH_BASES), 'ring'], $all)), 'stats' => GAME_ITEM_STATS, 'blockMax' => GAME_BLOCK_MAX, 'colors' => GAME_SMITH_COLORS, 'plus' => GAME_SMITH_PLUS, 'gain' => GAME_SMITH_GAIN, 'main' => GAME_SMITH_MAIN, 'new' => GAME_SMITH_NEW, 'plusGain' => GAME_SMITH_PLUS_GAIN, 'factor' => GAME_SMITH_COLOR_FACTOR, 'plans' => game_plan_list(), 'planCsp' => GAME_PLAN_SOURCES['csp'], 'ores' => GAME_ROUTE_ORES, 'gearChance' => GAME_ROUTE_GEAR];
+    return ['bases' => GAME_SMITH_BASES, 'rings' => GAME_RINGS, 'known' => GAME_SMITH_KNOWN, 'sheets' => array_map(static fn (string $s): array => array_diff_key(game_item_sheet($s), ['note' => 1]), array_combine($all = [...array_keys(GAME_SMITH_BASES), ...array_keys(GAME_RINGS)], $all)), 'stats' => GAME_ITEM_STATS, 'blockMax' => GAME_BLOCK_MAX, 'colors' => GAME_SMITH_COLORS, 'plus' => GAME_SMITH_PLUS, 'gain' => GAME_SMITH_GAIN, 'main' => GAME_SMITH_MAIN, 'new' => GAME_SMITH_NEW, 'plusGain' => GAME_SMITH_PLUS_GAIN, 'factor' => GAME_SMITH_COLOR_FACTOR, 'plans' => game_plan_list(), 'planCsp' => GAME_PLAN_SOURCES['csp'], 'ores' => GAME_ROUTE_ORES, 'gearChance' => GAME_ROUTE_GEAR];
 }
 
 // ---------------------------------------------------------------- v20 -> v21

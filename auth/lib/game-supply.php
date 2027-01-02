@@ -47,6 +47,42 @@ const GAME_CRAFTS = [
     'cart' => ['name' => 'Szekér', 'items' => ['log' => 4, 'wheel' => 2, 'rope' => 1], 'csp' => 4],
 ];
 
+// ---------------------------------------------------------------- Tárolók a raktárban
+
+/**
+ * Négy tároló, mindegyik külön fejleszthető GAME_RACK_MAX szintig. space: ennyi hely jár minden szintért, a raktár fejlesztése nélkül.
+ * Költség: a hozzávalók és a CSP szorozva a következő szint felével, felfelé kerekítve. A szint a game_state rack_KULCS sorában van.
+ */
+const GAME_RACK_MAX = 10;
+const GAME_RACKS = [
+    'weapon' => ['name' => 'Fegyverállvány', 'image' => 'rack_weapon.webp', 'space' => 2, 'items' => ['log' => 1], 'csp' => 2, 'text' => 'Lándzsák, kardok és pajzsok állva, nem halomban.'],
+    'bow' => ['name' => 'Íjtartó', 'image' => 'rack_bow.webp', 'space' => 2, 'items' => ['log' => 1], 'csp' => 2, 'text' => 'Az íjak lógva pihennek, a tegezek mellettük.'],
+    'armor' => ['name' => 'Páncélállvány', 'image' => 'rack_armor.webp', 'space' => 3, 'items' => ['log' => 1, 'iron_ore' => 1], 'csp' => 3, 'text' => 'Egy állványon elfér a sisak, a vért, a kard és a pajzs.'],
+    'shelf' => ['name' => 'Tárolópolc', 'image' => 'rack_shelf.webp', 'space' => 4, 'items' => ['log' => 2], 'csp' => 4, 'text' => 'Vasalt polc ládákkal: minden apróságnak helye van rajta.'],
+];
+
+/** Ennyi hellyel bővítik a tárolók a raktárat. */
+function game_rack_space(PDO $pdo): int
+{
+    $sum = 0;
+    foreach (GAME_RACKS as $k => $r) $sum += $r['space'] * game_state_int($pdo, 'rack_' . $k);
+    return $sum;
+}
+
+/** Egy CSP-nyi munka egy tárolón. Üres szöveg: még nincs kész. */
+function game_build_rack(PDO $pdo, string $key): string
+{
+    $r = GAME_RACKS[$key] ?? throw new RuntimeException('Ismeretlen tároló.');
+    $n = game_state_int($pdo, 'rack_' . $key) + 1;
+    if ($n > GAME_RACK_MAX) throw new RuntimeException($r['name'] . ': ez már a legmagasabb szint.');
+    if (game_building_level($pdo, 'warehouse') < 1) throw new RuntimeException('Előbb fel kell építeni a raktárat.');
+    $times = (int) ceil($n / 2);
+    game_take_materials($pdo, 'build:rack_' . $key, array_map(static fn (int $x): int => $x * $times, $r['items']));
+    if (!game_pay_step($pdo, 'build:rack_' . $key, $r['csp'] * $times)) return '';
+    game_set_state($pdo, 'rack_' . $key, (string) $n);
+    return $r['name'] . ': ' . $n . '. szint. A raktárban +' . $r['space'] . ' hely lett.';
+}
+
 // ---------------------------------------------------------------- Ellátmány
 
 // Az évszakhoz igazodó igény: game_supply_need() a game-life.php fájlban.

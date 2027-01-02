@@ -78,6 +78,7 @@ function game_doctrines(PDO $pdo): array
 function game_army_init(PDO $pdo): void
 {
     game_tower_units($pdo);
+    game_gear_refresh($pdo);
     if ($pdo->query("SELECT 1 FROM game_state WHERE k='army_xp'")->fetchColumn()) return;
     $won = (int) $pdo->query("SELECT COUNT(*) FROM raids WHERE status='won' AND strength>1")->fetchColumn();
     game_set_state($pdo, 'army_xp', (string) (GAME_ARMY_XP['start'] + GAME_ARMY_XP['trip'] * game_state_int($pdo, 'stat_trips') + GAME_ARMY_XP['raid'] * $won));

@@ -238,8 +238,8 @@ function player_game_migrate_v18_to_v19(PDO $pdo): void
 /** @return array<int,int> katonánként a nála lévő holmik száma */
 function game_loads(PDO $pdo): array
 {
-    // A sisak és a pajzs viselet, nem teher.
-    return array_map('intval', $pdo->query("SELECT s.id,COALESCE(SUM(CASE WHEN i.category IN ('helmet','shield') THEN 0 ELSE g.qty END),0) FROM soldiers s LEFT JOIN soldier_gear g ON g.soldier_id=s.id LEFT JOIN items i ON i.id=g.item_id GROUP BY s.id")->fetchAll(PDO::FETCH_KEY_PAIR));
+    // A sisak, a pajzs és az íj viselet, nem teher.
+    return array_map('intval', $pdo->query("SELECT s.id,COALESCE(SUM(CASE WHEN i.category IN ('helmet','shield','bow') THEN 0 ELSE g.qty END),0) FROM soldiers s LEFT JOIN soldier_gear g ON g.soldier_id=s.id LEFT JOIN items i ON i.id=g.item_id GROUP BY s.id")->fetchAll(PDO::FETCH_KEY_PAIR));
 }
 
 /** Ennyi fér még a katonához ebből a tárgyból. */

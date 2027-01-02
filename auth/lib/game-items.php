@@ -37,6 +37,14 @@ const GAME_SMITH_BASES = [
     'flail' => ['group' => 'weapon', 'image' => 'weapon_flail.png', 'tab' => 'Láncos buzogány', 'base' => [7, 0, 1, 0, 2, 0], 'slots' => 3, 'text' => 'A lánc végén a tüskés gömb a pajzs mögé is átcsap.'],
     'warhammer' => ['group' => 'weapon', 'image' => 'weapon_warhammer.png', 'tab' => 'Harci kalapács', 'base' => [7.5, 0.5, 0, 0, 0, 0], 'slots' => 3, 'text' => 'Az egyik oldala zúz, a másik átszúr.'],
     'war_mace' => ['group' => 'weapon', 'image' => 'item_war_mace.webp', 'tab' => 'Vezéri buzogány', 'base' => [8, 0.5, 0, 1, 0, 0], 'slots' => 4, 'text' => 'Aranyozott foglalatú, súlyos buzogány. Aki ezt hordja, annak a szavára figyelnek.'],
+    // Íjak: csak a sagittarius viselheti, a fő értékük az ügyesség
+    'simple_bow' => ['group' => 'bow', 'image' => 'item_simple_bow.webp', 'tab' => 'Egyszerű íj', 'base' => [0, 0, 2, 0, 0, 0], 'slots' => 1, 'text' => 'Egy hajlított ág és egy zsineg. Nyúlra elég, a tábor őrzésére épphogy.'],
+    'hunting_bow' => ['group' => 'bow', 'image' => 'item_hunting_bow.webp', 'tab' => 'Vadászíj', 'base' => [0, 0, 2.8, 0, 1, 0], 'slots' => 2, 'text' => 'Simára csiszolt, visszahajló íj bőrrel tekert markolattal. Csendes és megbízható.'],
+    'forest_bow' => ['group' => 'bow', 'image' => 'item_forest_bow.webp', 'tab' => 'Erdei íj', 'base' => [0, 0, 3.4, 2, 1, 0], 'slots' => 3, 'text' => 'Élő ágból nőtt íj, tavasszal kihajt. A régi gallok szerint nem faragni kell, hanem megkérni.'],
+    'war_bow' => ['group' => 'bow', 'image' => 'item_war_bow.webp', 'tab' => 'Acélos harci íj', 'base' => [1, 0, 4.2, 0, 2, 0], 'slots' => 3, 'text' => 'Acéllal erősített keleti íj. Erős kar kell hozzá, de a pajzsot is átüti.'],
+    'master_bow' => ['group' => 'bow', 'image' => 'item_master_bow.webp', 'tab' => 'Mesteríj', 'base' => [0, 0, 5.2, 0, 4, 0], 'slots' => 4, 'text' => 'Aranyveretes, hosszú íj kék kővel a markolat fölött. Egy mester egész telének munkája.'],
+    'rune_bow' => ['group' => 'bow', 'image' => 'item_rune_bow.webp', 'tab' => 'Rúnás íj', 'base' => [0, 0, 6.2, 2, 5, 0], 'slots' => 5, 'text' => 'Sötét fém, vésett jelek. Az íjászok esküsznek rá, hogy a húr magától feszül.'],
+    'dragon_bow' => ['group' => 'bow', 'image' => 'item_dragon_bow.webp', 'tab' => 'Sárkányíj', 'base' => [1, 0, 7.4, 3, 7, 0], 'slots' => 6, 'text' => 'Két aranyszárny, köztük egy izzó szem. Aki ezzel lő, azt az ellenség megjegyzi.'],
     // Vértek
     'tunic' => ['group' => 'armor', 'image' => 'item_tunic.webp', 'tab' => 'Vászontunika', 'base' => [0, 1, 1, 0, 0, 0], 'slots' => 1, 'text' => 'Festetlen vászon, kötéllel átkötve. Több a semminél.'],
     'jerkin' => ['group' => 'armor', 'image' => 'item_jerkin.webp', 'tab' => 'Bőrmellény', 'base' => [0, 1.5, 1, 0, 0, 0], 'slots' => 1, 'text' => 'Könnyű, fűzött bőrmellény, amelyben futni is lehet.'],
@@ -75,6 +83,18 @@ const GAME_SMITH_BASES = [
     'ornate_boots' => ['group' => 'boots', 'image' => 'item_ornate_boots.webp', 'tab' => 'Díszes csizma', 'base' => [0, 1.6, 2.7, 1, 0, 0], 'slots' => 5, 'text' => 'Fényes lemezek, rubin a sarkánál.'],
     'winged_boots' => ['group' => 'boots', 'image' => 'item_winged_boots.webp', 'tab' => 'Szárnyas csizma', 'base' => [0, 2, 3.5, 2, 0, 0], 'slots' => 6, 'text' => 'Mercurius jutna eszedbe róla. Aki viseli, úgy érzi, könnyebb a lépte.'],
 ];
+/** A parancsnok gyűrűi, a leggyengébbtől a legerősebbig. A kovács nem nyúl hozzájuk. A mezők ugyanazok, mint a GAME_SMITH_BASES soraiban. */
+const GAME_RINGS = [
+    'iron_ring' => ['image' => 'item_iron_ring.webp', 'tab' => 'Vasgyűrű', 'base' => [1, 0, 0, 0, 0, 0], 'slots' => 1, 'text' => 'Nyers, repedt vaskarika. Rómában is ilyennel kezdték.'],
+    'signet_ring' => ['image' => 'item_signet_ring.webp', 'tab' => 'Sasos bronzgyűrű', 'base' => [1, 0, 1, 1, 0, 0], 'slots' => 2, 'text' => 'A lapján kiterjesztett szárnyú sas. Viaszba nyomva parancsot ér.'],
+    'silver_ring' => ['image' => 'item_silver_ring.webp', 'tab' => 'Smaragdos ezüstgyűrű', 'base' => [1, 0, 2, 1, 1, 0], 'slots' => 2, 'text' => 'Vékony ezüst, közepén apró zöld kővel.'],
+    'ring' => ['image' => 'item_ring.png', 'tab' => 'Pecsétgyűrű', 'base' => [2, 0, 2, 0, 0, 0], 'slots' => 2, 'text' => 'Kopott családi gyűrű, a jelét már alig látni.'],
+    'gold_ring' => ['image' => 'item_gold_ring.webp', 'tab' => 'Karneolos aranygyűrű', 'base' => [3, 0.5, 2, 2, 0, 0], 'slots' => 3, 'text' => 'Babérmintás széles arany, mélyvörös kővel. Lovagrendűek hordanak ilyet.'],
+    'sapphire_ring' => ['image' => 'item_sapphire_ring.webp', 'tab' => 'Zafíros gyűrű', 'base' => [2, 1, 4, 2, 3, 0], 'slots' => 5, 'text' => 'A kő alatt kék jelek derengenek. Senki sem tudja elolvasni őket.'],
+    'royal_ring' => ['image' => 'item_royal_ring.webp', 'tab' => 'Sárkányos királygyűrű', 'base' => [4, 1, 3, 4, 4, 0], 'slots' => 6, 'text' => 'Koronás sárkány őrzi a rubint. Valaha egy király ujján volt.'],
+];
+/** Ezt minta nélkül is elkészíti a kovács. */
+const GAME_SMITH_KNOWN = ['simple_bow'];
 /** Még egy darab egy olyan tárgyfajtából, amelyből már van: szükséges műhelyszint, hozzávalók, ár ezüstben, CSP. */
 const GAME_SMITH_NEW = [
     'short_sword' => ['level' => 1, 'items' => ['iron_ore' => 2, 'coal' => 1], 'gold' => 45, 'csp' => 4],
@@ -95,6 +115,13 @@ const GAME_SMITH_NEW = [
     'flail' => ['level' => 8, 'items' => ['log' => 1, 'iron_ore' => 8, 'coal' => 6], 'gold' => 320, 'csp' => 16],
     'warhammer' => ['level' => 9, 'items' => ['log' => 2, 'iron_ore' => 9, 'coal' => 7], 'gold' => 370, 'csp' => 18],
     'war_mace' => ['level' => 10, 'items' => ['log' => 2, 'iron_ore' => 11, 'coal' => 8], 'gold' => 480, 'csp' => 20],
+    'simple_bow' => ['level' => 1, 'items' => ['log' => 1, 'rope' => 1], 'gold' => 40, 'csp' => 4],
+    'hunting_bow' => ['level' => 2, 'items' => ['log' => 2, 'rope' => 1], 'gold' => 70, 'csp' => 6],
+    'forest_bow' => ['level' => 4, 'items' => ['log' => 3, 'rope' => 1, 'coal' => 1], 'gold' => 120, 'csp' => 9],
+    'war_bow' => ['level' => 6, 'items' => ['log' => 2, 'rope' => 2, 'iron_ore' => 5, 'coal' => 3], 'gold' => 210, 'csp' => 13],
+    'master_bow' => ['level' => 7, 'items' => ['log' => 3, 'rope' => 2, 'iron_ore' => 5, 'coal' => 4], 'gold' => 290, 'csp' => 15],
+    'rune_bow' => ['level' => 9, 'items' => ['log' => 2, 'rope' => 2, 'iron_ore' => 9, 'coal' => 7], 'gold' => 390, 'csp' => 18],
+    'dragon_bow' => ['level' => 10, 'items' => ['log' => 3, 'rope' => 3, 'iron_ore' => 11, 'coal' => 8], 'gold' => 600, 'csp' => 20],
     'tunic' => ['level' => 1, 'items' => ['rope' => 1], 'gold' => 35, 'csp' => 3],
     'jerkin' => ['level' => 1, 'items' => ['rope' => 1], 'gold' => 60, 'csp' => 4],
     'leather' => ['level' => 1, 'items' => ['rope' => 1, 'coal' => 1], 'gold' => 80, 'csp' => 5],
@@ -138,7 +165,7 @@ const GAME_PLAN_ITEMS = [
     'leather_boots' => 1, 'studded_boots' => 2, 'steel_boots' => 2, 'mail_boots' => 3, 'ornate_boots' => 4, 'winged_boots' => 5,
 ];
 /** Ezeknek a daraboknak a színeihez a legfelső fokozatokban eggyel több tervlap kell. */
-const GAME_PLAN_HEAVY = ['battle_axe', 'augur_staff', 'flail', 'warhammer', 'war_mace', 'mace', 'chainmail', 'breastplate', 'knight_armor', 'plate', 'ornate_plate', 'royal_plate', 'great_helmet', 'carron_helmet', 'plumed_helmet', 'crown_helmet', 'iron_shield', 'carron_shield', 'lion_shield', 'steel_boots', 'mail_boots', 'ornate_boots', 'winged_boots'];
+const GAME_PLAN_HEAVY = ['war_bow', 'master_bow', 'rune_bow', 'dragon_bow', 'battle_axe', 'augur_staff', 'flail', 'warhammer', 'war_mace', 'mace', 'chainmail', 'breastplate', 'knight_armor', 'plate', 'ornate_plate', 'royal_plate', 'great_helmet', 'carron_helmet', 'plumed_helmet', 'crown_helmet', 'iron_shield', 'carron_shield', 'lion_shield', 'steel_boots', 'mail_boots', 'ornate_boots', 'winged_boots'];
 
 // ---------------------------------------------------------------- A közös tárgyadatok (data/items.json)
 
@@ -177,9 +204,9 @@ function game_item_sheet(string $slug): array
 {
     $keys = array_keys(GAME_ITEM_STATS);
     $own = game_items_custom()[$slug] ?? [];
-    $base = array_combine($keys, GAME_SMITH_BASES[$slug]['base'] ?? ($slug === 'ring' ? [2, 0, 2, 0, 0, 0] : [0, 0, 0, 0, 0, 0]));
+    $base = array_combine($keys, (GAME_SMITH_BASES[$slug] ?? GAME_RINGS[$slug] ?? [])['base'] ?? [0, 0, 0, 0, 0, 0]);
     $zero = array_fill_keys($keys, 0);
-    return ['base' => ($own['base'] ?? []) + $base, 'plus' => ($own['plus'] ?? []) + $zero, 'color' => ($own['color'] ?? []) + $zero, 'text' => $own['text'] ?? GAME_SMITH_BASES[$slug]['text'] ?? '', 'note' => $own['note'] ?? ''];
+    return ['base' => ($own['base'] ?? []) + $base, 'plus' => ($own['plus'] ?? []) + $zero, 'color' => ($own['color'] ?? []) + $zero, 'text' => $own['text'] ?? (GAME_SMITH_BASES[$slug] ?? GAME_RINGS[$slug] ?? [])['text'] ?? '', 'note' => $own['note'] ?? ''];
 }
 
 /** Egy tárgy vagy változata minden értéke: alap + szabályos fejlődés + a lap ráadása. @return array<string,float> */

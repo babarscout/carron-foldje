@@ -142,7 +142,7 @@ function game_route(PDO $pdo): array
 {
     $v = json_decode((string) $pdo->query("SELECT v FROM game_state WHERE k='journey_route'")->fetchColumn(), true);
     // A korábban elindult úton még felszerelés lehetne a lelet; helyette hátizsák jár.
-    if ($v) return (isset(GAME_SMITH_BASES[$v['item']]) || $v['item'] === 'ring' ? ['item' => 'backpack', 'item_qty' => 1] : []) + $v;
+    if ($v) return (isset(GAME_SMITH_BASES[$v['item']]) || isset(GAME_RINGS[$v['item']]) ? ['item' => 'backpack', 'item_qty' => 1] : []) + $v;
     $place = (string) $pdo->query('SELECT place FROM journey WHERE id=1')->fetchColumn();
     return ['kind' => 'mid', 'q' => null, 'r' => null, 'place' => $place, 'name' => $place === 'mountain' ? 'Hegyi járat' : 'Erdei ösvény', 'animal' => 'wolf', 'text' => '', 'item' => 'rope', 'guard' => 0] + GAME_ROUTES['mid'];
 }
@@ -174,8 +174,10 @@ function game_next_gear(PDO $pdo): array
         $best = array_keys(array_intersect($list, $owned));
         if ($slug = $list[$best ? max($best) + 1 : 0] ?? null) $next[] = $slug;
     }
-    // Gyűrűből egy elég: csak a parancsnok viselheti.
-    if (!$pdo->query("SELECT 1 FROM items WHERE slug='ring' AND (qty>0 OR id IN (SELECT item_id FROM commander_equipment))")->fetchColumn()) $next[] = 'ring';
+    // Gyűrűt csak a parancsnok visel, ezért mindig a legjobbnál eggyel erősebb kerülhet elő.
+    $rings = array_keys(GAME_RINGS);
+    $best = array_keys(array_intersect($rings, $pdo->query("SELECT slug FROM items WHERE category='ring' AND (qty>0 OR id IN (SELECT item_id FROM commander_equipment))")->fetchAll(PDO::FETCH_COLUMN)));
+    if ($slug = $rings[$best ? max($best) + 1 : 0] ?? null) $next[] = $slug;
     return $next;
 }
 

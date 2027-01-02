@@ -16,7 +16,7 @@ const GAME_WEAPON_NAMES = ['Farkasfog', 'Hollókarom', 'Villámcsapás', 'Hajnal
 function game_main_weapons(PDO $pdo): array
 {
     $list = [];
-    foreach ($pdo->query("SELECT g.soldier_id,i.slug FROM soldier_gear g JOIN items i ON i.id=g.item_id WHERE i.category='weapon' ORDER BY g.id")->fetchAll(PDO::FETCH_NUM) as [$id, $slug]) {
+    foreach ($pdo->query("SELECT g.soldier_id,i.slug FROM soldier_gear g JOIN items i ON i.id=g.item_id WHERE i.category IN ('weapon','bow') ORDER BY g.id")->fetchAll(PDO::FETCH_NUM) as [$id, $slug]) {
         $base = game_gear($slug)['base'];
         if (!isset($list[(int) $id]) || $list[(int) $id] === 'dagger') $list[(int) $id] = $base;
     }
