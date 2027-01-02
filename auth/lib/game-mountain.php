@@ -5,8 +5,8 @@ declare(strict_types=1);
 // HEGYEK: BÁNYÁSZAT ÉS A KÉSŐBBI BANDITAHELYEK
 // ================================================================
 
-/** Bányászat egy felfedezett hegyen: legfeljebb crew katona, lassú munka. per_hex: hexánként ennyi órával több. ore, coal, gem: ennyi emberenként. A drágakő (ametiszt) a haladó kutatásokhoz kell. */
-const GAME_MINE = ['crew' => 30, 'hours' => 48, 'per_hex' => 2, 'csp' => 2, 'ore' => 0.5, 'coal' => 0.25, 'gem' => 0.06];
+/** Bányászat egy felfedezett hegyen: legfeljebb crew katona, lassú munka. per_hex: hexánként ennyi órával több. ore, coal, gem, ruby: ennyi emberenként. A drágakő (ametiszt és rubin) a haladó kutatásokhoz kell. */
+const GAME_MINE = ['crew' => 30, 'hours' => 48, 'per_hex' => 2, 'csp' => 2, 'ore' => 0.5, 'coal' => 0.25, 'gem' => 0.06, 'ruby' => 0.03];
 /** Ezeken a terepeken lehet bányászni. */
 const GAME_MINE_PLACES = ['mountain'];
 
@@ -27,8 +27,10 @@ function game_mine_haul(PDO $pdo, array $ids): array
     $gotCoal = game_store_item($pdo, 'coal', $coal);
     $gem = game_chance_round($n * GAME_MINE['gem'] * $factor);
     $gotGem = game_store_item($pdo, 'gem', $gem);
-    if ($ore + $coal + $gem === 0) return [0, 0, $n . ' bányász hazatért, de ezúttal nem találtak jó eret. Többen nagyobb eséllyel járnak sikerrel'];
-    return [$ore + $coal + $gem, $gotOre + $gotCoal + $gotGem, $n . ' bányász hazatért: +' . $gotOre . ' vasérc, +' . $gotCoal . ' faszén' . ($gotGem ? ', +' . $gotGem . ' ametiszt' : '')];
+    $ruby = game_chance_round($n * GAME_MINE['ruby'] * $factor);
+    $gotRuby = game_store_item($pdo, 'ruby', $ruby);
+    if ($ore + $coal + $gem + $ruby === 0) return [0, 0, $n . ' bányász hazatért, de ezúttal nem találtak jó eret. Többen nagyobb eséllyel járnak sikerrel'];
+    return [$ore + $coal + $gem + $ruby, $gotOre + $gotCoal + $gotGem + $gotRuby, $n . ' bányász hazatért: +' . $gotOre . ' vasérc, +' . $gotCoal . ' faszén' . ($gotGem ? ', +' . $gotGem . ' ametiszt' : '') . ($gotRuby ? ', +' . $gotRuby . ' rubin' : '')];
 }
 
 /**

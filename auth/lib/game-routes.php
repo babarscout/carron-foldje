@@ -47,7 +47,7 @@ const GAME_ROUTE_PRIZES = [
     'short' => ['rope', 'log', 'brushwood'],
     'mid' => ['backpack', 'rope', 'log'],
     'long' => ['backpack', 'rope', 'iron_ore', 'log'],
-    'cave' => ['gem'],
+    'cave' => ['gem', 'ruby'],
     // A hegyi utaké.
     'mountain_short' => ['iron_ore', 'coal'],
     'mountain_mid' => ['iron_ore', 'coal', 'rope'],

@@ -4,7 +4,7 @@ declare(strict_types=1);
 // ================================================================
 // KUTATÓSÁTOR
 // A technológiákat előbb ki kell kutatni: épületszinteket, új épületeket, fegyverkiegészítőket és saját tervlapokat nyitnak meg.
-// Egy kutatás ára: pénz (a 3. szinttől bányászott ametiszt is) az első CSP-nél, a CSP egyesével, utána a sátor magától dolgozik rajta a megadott óráig.
+// Egy kutatás ára: pénz (a 3. szinttől ametiszt, a 4. szinttől rubin is) az első CSP-nél, a CSP egyesével, utána a sátor magától dolgozik rajta a megadott óráig.
 // Állapot a game_state 'research' sorában: done = kész technológiák, run = futó munkák [key, until, started, plan?].
 // Új technológiához egy sor kell a GAME_RESEARCH-ben; ha épületszintet zár, egy sor a GAME_RESEARCH_GATES-ben is.
 // ================================================================
@@ -38,7 +38,7 @@ const GAME_RESEARCH = [
         'scaffold' => ['name' => 'Állványzat', 'text' => 'Magasabbra csak az épít, aki fel is tud mászni.', 'icon' => 'tower', 'at' => [3, 2], 'level' => 1, 'need' => ['joinery'], 'hours' => 20, 'csp' => 6, 'gold' => 80, 'items' => [], 'opens' => 'A Palánk a 4. szinttől tovább építhető, és négynél több Őrtorony állhat.'],
         'cement' => ['name' => 'Római beton', 'text' => 'Mész, vulkáni hamu, víz. Víz alatt is megköt.', 'icon' => 'wall', 'at' => [2, 3], 'level' => 2, 'need' => ['scaffold'], 'hours' => 36, 'csp' => 9, 'gold' => 140, 'items' => [], 'gain' => ['store' => 10], 'opens' => 'A Raktár a 7. szinttől tovább fejleszthető.'],
         'torsion' => ['name' => 'Csavart ínköteg', 'text' => 'Az erő nem a fában van, hanem a kötélben.', 'icon' => 'bow', 'at' => [4, 3], 'level' => 3, 'need' => ['scaffold'], 'hours' => 48, 'csp' => 12, 'gold' => 250, 'items' => ['gem' => 1], 'opens' => 'Megépíthető a Katapult.'],
-        'aqueduct' => ['name' => 'Vízvezeték', 'text' => 'Mérföldekről hozza a tiszta vizet, csak a lejtés hajtja.', 'icon' => 'column', 'at' => [3, 4], 'level' => 4, 'need' => ['cement', 'torsion'], 'all' => true, 'hours' => 72, 'csp' => 16, 'gold' => 400, 'items' => ['gem' => 2], 'gain' => ['payday' => 1, 'heal' => 10, 'field' => 1], 'opens' => ''],
+        'aqueduct' => ['name' => 'Vízvezeték', 'text' => 'Mérföldekről hozza a tiszta vizet, csak a lejtés hajtja.', 'icon' => 'column', 'at' => [3, 4], 'level' => 4, 'need' => ['cement', 'torsion'], 'all' => true, 'hours' => 72, 'csp' => 16, 'gold' => 400, 'items' => ['gem' => 2, 'ruby' => 1], 'gain' => ['payday' => 1, 'heal' => 10, 'field' => 1], 'opens' => ''],
     ]],
     'arms' => ['name' => 'Fegyverművesség', 'text' => 'Kiegészítők fegyverre, vértre, pajzsra, sisakra és cipőre.', 'list' => [
         'whetstone' => ['name' => 'Fenőkő', 'text' => 'Vízzel, türelemmel, mindig egy irányba.', 'icon' => 'swords', 'at' => [3, 1], 'level' => 1, 'need' => [], 'hours' => 10, 'csp' => 4, 'gold' => 40, 'items' => [], 'fit' => 'edge', 'opens' => ''],
@@ -49,8 +49,8 @@ const GAME_RESEARCH = [
         'hobnails' => ['name' => 'Bakancsszegek', 'text' => 'Nyolcvan szeg egy talpban. A sár sem fog ki rajtuk.', 'icon' => 'boot', 'at' => [5, 3], 'level' => 2, 'need' => ['quilting'], 'hours' => 20, 'csp' => 6, 'gold' => 90, 'items' => [], 'fit' => 'nails', 'opens' => ''],
         'steel' => ['name' => 'Noricumi acél', 'text' => 'Az alpesi érc titka a lassú tűz.', 'icon' => 'hammer', 'at' => [2, 4], 'level' => 3, 'need' => ['rimwork', 'balance'], 'hours' => 48, 'csp' => 12, 'gold' => 280, 'items' => ['gem' => 1], 'gain' => ['smithgold' => 6], 'opens' => 'A Kovácsműhely a 8. szinttől tovább fejleszthető.'],
         'plume' => ['name' => 'Taréjtartó', 'text' => 'Messziről látszik, ki vezeti a sort, és a csapás is lecsúszik róla.', 'icon' => 'eagle', 'at' => [4, 4], 'level' => 3, 'need' => ['balance', 'hobnails'], 'hours' => 30, 'csp' => 8, 'gold' => 160, 'items' => ['gem' => 1], 'fit' => 'crest', 'opens' => ''],
-        'serration' => ['name' => 'Fogazás', 'text' => 'Csúnya seb, gyors vég.', 'icon' => 'bolt', 'at' => [2, 5], 'level' => 4, 'need' => ['steel'], 'hours' => 60, 'csp' => 14, 'gold' => 370, 'items' => ['gem' => 2], 'fit' => 'teeth', 'opens' => ''],
-        'lamellar' => ['name' => 'Pikkelypáncél', 'text' => 'Száz kis lemez, egymás fölé varrva.', 'icon' => 'wall', 'at' => [4, 5], 'level' => 4, 'need' => ['steel', 'plume'], 'hours' => 60, 'csp' => 14, 'gold' => 380, 'items' => ['gem' => 2], 'fit' => 'scales', 'opens' => ''],
+        'serration' => ['name' => 'Fogazás', 'text' => 'Csúnya seb, gyors vég.', 'icon' => 'bolt', 'at' => [2, 5], 'level' => 4, 'need' => ['steel'], 'hours' => 60, 'csp' => 14, 'gold' => 370, 'items' => ['gem' => 2, 'ruby' => 1], 'fit' => 'teeth', 'opens' => ''],
+        'lamellar' => ['name' => 'Pikkelypáncél', 'text' => 'Száz kis lemez, egymás fölé varrva.', 'icon' => 'wall', 'at' => [4, 5], 'level' => 4, 'need' => ['steel', 'plume'], 'hours' => 60, 'csp' => 14, 'gold' => 380, 'items' => ['gem' => 2, 'ruby' => 1], 'fit' => 'scales', 'opens' => ''],
     ]],
     'life' => ['name' => 'Orvoslás és ellátás', 'text' => 'Egészséges emberek, erős lovak, tele kamra.', 'list' => [
         'herbs' => ['name' => 'Gyógyfüvek', 'text' => 'Fűzfakéreg lázra, méz a sebre.', 'icon' => 'leaf', 'at' => [3, 1], 'level' => 1, 'need' => [], 'hours' => 12, 'csp' => 4, 'gold' => 30, 'items' => [], 'gain' => ['heal' => 8], 'opens' => ''],
@@ -60,7 +60,7 @@ const GAME_RESEARCH = [
         'salting' => ['name' => 'Sózás', 'text' => 'A tengerparti só télen aranyat ér.', 'icon' => 'ham', 'at' => [3, 3], 'level' => 2, 'need' => ['scalpel', 'fodder'], 'hours' => 30, 'csp' => 7, 'gold' => 130, 'items' => [], 'gain' => ['food' => 1], 'opens' => ''],
         'galen' => ['name' => 'A görög orvos könyvei', 'text' => 'A test titkai tekercsekbe írva.', 'icon' => 'book', 'at' => [2, 4], 'level' => 3, 'need' => ['splint', 'salting'], 'hours' => 48, 'csp' => 11, 'gold' => 200, 'items' => ['gem' => 1], 'gain' => ['heal' => 10], 'opens' => 'A Kórház a 11. szinttől tovább fejleszthető.'],
         'breeding' => ['name' => 'Nemesítés', 'text' => 'Hispán mén, gall kanca.', 'icon' => 'horse', 'at' => [4, 4], 'level' => 3, 'need' => ['fodder', 'salting'], 'hours' => 48, 'csp' => 11, 'gold' => 230, 'items' => ['gem' => 1], 'gain' => ['mounted' => 4], 'opens' => 'Az Istálló a 7. szinttől tovább fejleszthető.'],
-        'hygiene' => ['name' => 'Tábori rend', 'text' => 'Latrina a szél alatt, kút a szél felől.', 'icon' => 'sun', 'at' => [3, 5], 'level' => 4, 'need' => ['galen', 'breeding'], 'all' => true, 'hours' => 72, 'csp' => 15, 'gold' => 340, 'items' => ['gem' => 2], 'gain' => ['hp' => 4, 'heal' => 10], 'opens' => ''],
+        'hygiene' => ['name' => 'Tábori rend', 'text' => 'Latrina a szél alatt, kút a szél felől.', 'icon' => 'sun', 'at' => [3, 5], 'level' => 4, 'need' => ['galen', 'breeding'], 'all' => true, 'hours' => 72, 'csp' => 15, 'gold' => 340, 'items' => ['gem' => 2, 'ruby' => 1], 'gain' => ['hp' => 4, 'heal' => 10], 'opens' => ''],
     ]],
     'lore' => ['name' => 'Rajz és hadtudomány', 'text' => 'Saját tervrajzok, jobb kiképzés, új képességpontok.', 'list' => [
         'desk' => ['name' => 'Rajzolóasztal', 'text' => 'Körző, vonalzó, és egy csendes sarok.', 'icon' => 'quill', 'at' => [3, 1], 'level' => 1, 'need' => [], 'hours' => 14, 'csp' => 5, 'gold' => 50, 'items' => [], 'opens' => 'Megnyílik a Rajzasztal: a megkezdett tervrajzaitokhoz magatok is kidolgozhatjátok a hiányzó lapokat.'],
@@ -71,7 +71,7 @@ const GAME_RESEARCH = [
         'strategy' => ['name' => 'Hadmérnöki iskola', 'text' => 'Homokasztal, fabábuk, hosszú esték.', 'icon' => 'map', 'at' => [5, 3], 'level' => 2, 'need' => ['reverse'], 'hours' => 48, 'csp' => 10, 'gold' => 150, 'items' => [], 'gain' => ['points' => 1], 'opens' => ''],
         'beacons' => ['name' => 'Jelzőtüzek', 'text' => 'Dombról dombra száll a hír, gyorsabban, mint a ló.', 'icon' => 'tower', 'at' => [2, 4], 'level' => 3, 'need' => ['signals', 'archive'], 'hours' => 40, 'csp' => 10, 'gold' => 180, 'items' => ['gem' => 1], 'gain' => ['warning' => 24, 'raid' => 4], 'opens' => ''],
         'copyists' => ['name' => 'Másolóműhely', 'text' => 'Hat írnok, egy felolvasó.', 'icon' => 'letter', 'at' => [4, 4], 'level' => 3, 'need' => ['archive', 'strategy'], 'hours' => 48, 'csp' => 11, 'gold' => 200, 'items' => ['gem' => 1], 'gain' => ['draft' => 30], 'opens' => ''],
-        'commentary' => ['name' => 'A gall háború jegyzetei', 'text' => 'Caesar saját kezű feljegyzései, a végén néhány üres lappal.', 'icon' => 'laurel', 'at' => [3, 5], 'level' => 5, 'need' => ['beacons', 'copyists'], 'all' => true, 'hours' => 96, 'csp' => 20, 'gold' => 500, 'items' => ['gem' => 4], 'gain' => ['points' => 3, 'attack' => 3], 'opens' => ''],
+        'commentary' => ['name' => 'A gall háború jegyzetei', 'text' => 'Caesar saját kezű feljegyzései, a végén néhány üres lappal.', 'icon' => 'laurel', 'at' => [3, 5], 'level' => 5, 'need' => ['beacons', 'copyists'], 'all' => true, 'hours' => 96, 'csp' => 20, 'gold' => 500, 'items' => ['gem' => 4, 'ruby' => 2], 'gain' => ['points' => 3, 'attack' => 3], 'opens' => ''],
     ]],
 ];
 

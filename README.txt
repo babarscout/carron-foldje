@@ -431,3 +431,11 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - A Raktárban négy tároló fejleszthető külön-külön, 10. szintig: Fegyverállvány (+2 hely szintenként), Íjtartó (+2), Páncélállvány (+3) és
   Tárolópolc (+4). Együtt 110 hely, a raktár fejlesztése nélkül.
 - A szekér és a katapult új képet kapott.
+
+0.41 – Nagyobb tábor, új híd, ametiszt és rubin
+- A tábor képe nagyjából 5%-kal nagyobb, az épületek feliratai pedig kisebbek, és a képpel együtt méreteződnek.
+- A nyílvetők már nem látszanak a tornyokon. A Helyzetjelentés új „Tornyok” sora és a Védelem oldal írja ki, hány toronyban van bent nyílvető.
+- A vizes ároknál új pallóhíd vezet a kapuhoz.
+- Új nyersanyag a rubin, az ametiszt pedig új képet kapott. Az ametiszt a 3. szintű kutatásoktól kell, a rubin a 4. szintűektől:
+  Vízvezeték, Fogazás, Pikkelypáncél és Tábori rend 1-1, A gall háború jegyzetei 2 darab.
+- Mindkét drágakő hegyi bányászatból jön (a rubin feleakkora eséllyel), vagy egy barlang legveszélyesebb útjának végén várja a szakaszt.

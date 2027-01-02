@@ -84,14 +84,16 @@ function game_gear_items(PDO $pdo): void
     }
 }
 
-/** A 0.40-ben érkezett íjak és gyűrűk, és a szekér új képe. Az új és a régi mentésekbe is egyszer kerül be. */
+/** A 0.40-ben érkezett íjak és gyűrűk, a szekér új képe; a 0.41-ben a rubin és az ametiszt új képe. Az új és a régi mentésekbe is egyszer kerül be. */
 function game_gear_refresh(PDO $pdo): void
 {
-    if (game_state_int($pdo, 'gear_set') >= 40) return;
+    if (game_state_int($pdo, 'gear_set') >= 41) return;
     game_gear_items($pdo);
     foreach (GAME_RINGS as $slug => $r) game_add_item($pdo, $slug, $r['tab'], 'ring', $r['image'], 'gyűrű', array_slice($r['base'], 0, 3));
     $pdo->exec("UPDATE items SET image='item_wagon.webp' WHERE slug='cart'");
-    game_set_state($pdo, 'gear_set', '40');
+    game_add_item($pdo, 'ruby', 'Rubin', 'resource', 'item_ruby.webp', 'tárgy', [0, 0, 0]);
+    $pdo->exec("UPDATE items SET image='item_amethyst.webp' WHERE slug='gem'");
+    game_set_state($pdo, 'gear_set', '41');
 }
 
 function game_gear_name(string $name, string $color, int $plus, string $fit = ''): string

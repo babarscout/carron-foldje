@@ -266,7 +266,7 @@ function game_item_slots(string $category, string $slug): array
     $category = strtolower($category);
     if ($slot = ['weapon' => 'main_hand', 'bow' => 'main_hand', 'armor' => 'body', 'boots' => 'feet', 'helmet' => 'head', 'shield' => 'off_hand', 'ring' => 'ring'][$category] ?? null) return [$slot];
     $has = static fn (string ...$words): bool => (bool) array_filter($words, static fn (string $w): bool => str_contains($category, $w) || str_contains($slug, $w));
-    if (in_array($slug, ['log', 'brushwood', 'supplies', 'wheel', 'cart', 'iron_ore', 'coal'], true)) return []; // a nyersanyag nem felszerelés
+    if (in_array($slug, ['log', 'brushwood', 'supplies', 'wheel', 'cart', 'iron_ore', 'coal', 'gem', 'ruby'], true)) return []; // a nyersanyag nem felszerelés
     $slots = [];
     if ($has('head', 'helmet', 'sisak')) $slots[] = 'head';
     if ($has('weapon')) $slots[] = 'main_hand';

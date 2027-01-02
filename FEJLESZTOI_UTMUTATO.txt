@@ -555,3 +555,9 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - Nyílvető: GAME_WORKS['ballista'], a mostani felső határ a game_work_max (4 + őrtornyok). Hatás: game_raid_sides, csak 'wall' harcmodornál.
   Rajz: campBallistas, a saroktornyok helye BALLISTA_CORNERS, kép camp_ballista.webp. A GAME_WORKS image mezője a kártya képe.
 - Tárolók: GAME_RACKS és GAME_RACK_MAX (game-supply.php), szintjük a game_state rack_KULCS; a game_building_places adja a raktárhoz. Művelet: build_rack.
+
+0.41 – Drágakövek és a tábor képe
+- Rubin: items.slug = 'ruby'; az ametiszté továbbra is 'gem'. A game_gear_refresh veszi fel a régi mentésekbe (gear_set = 41).
+  Esély emberenként: GAME_MINE gem és ruby; barlangi lelet: GAME_ROUTE_PRIZES['cave']; a kutatások ára: GAME_RESEARCH items.
+- A nyílvetőket már semmi nem rajzolja a táborra (campBallistas és camp_ballista.webp megszűnt), a BALLISTA_CORNERS csak a szöveghez kell.
+- A vizes árok háttere camp_field_moat.webp (a camp_field_3.webp helyett). A feliratok mérete a .hotspot span szabályban, a kép szélességéhez (cqw) kötve.
