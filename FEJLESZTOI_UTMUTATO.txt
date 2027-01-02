@@ -545,3 +545,5 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - GAME_WORKS: a flat védmű minden darabja ugyanannyiba kerül (őrtorony, legfeljebb 8); a steps a szintek neve (árok). A CAMP_TOWERS sorrendje az építés
   sorrendje, nyolc helye legyen, amíg a max 8. game_tower_units egyszer átváltja a régi toronyszinteket (tower_units jelző).
 - A dev_towers művelet, a tower_size, a tower_set és a camp_ground_bare.webp megszűnt.
+
+0.39.1 – camp_abatis_N.webp (1360×892, átlátszó, N = a szöges fák szintje) a camp_field_N.webp és a camp_ground.webp között.

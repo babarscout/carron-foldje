@@ -417,3 +417,6 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
   támadását. Négynél többhöz az Állványzat kutatás kell. A régi mentésekben minden toronyszint két tornyot ér, a hatás nem változott.
 - A palánk, az őrtornyok, az árok és a szöges fák építése az Építőudvarból a Védelem oldalra került. A tábor kapuja nyitja meg.
 - A fejlesztői fülről kikerültek a próbatornyok.
+
+0.39.1 – Szöges fák a tábor képén
+- A megépített szöges fák az árok és a palánk között látszanak, a kapu előtt szabadon hagyják az utat. Mindhárom szintjük sűrűbb az előzőnél.
