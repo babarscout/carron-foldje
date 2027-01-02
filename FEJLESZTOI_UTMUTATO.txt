@@ -561,3 +561,7 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
   Esély emberenként: GAME_MINE gem és ruby; barlangi lelet: GAME_ROUTE_PRIZES['cave']; a kutatások ára: GAME_RESEARCH items.
 - A nyílvetőket már semmi nem rajzolja a táborra (campBallistas és camp_ballista.webp megszűnt), a BALLISTA_CORNERS csak a szöveghez kell.
 - A vizes árok háttere camp_field_moat.webp (a camp_field_3.webp helyett). A feliratok mérete a .hotspot span szabályban, a kép szélességéhez (cqw) kötve.
+
+0.41.1 – Támadásnapló: game_raid_log és game_raid_log_report (game-raids.php), műveletek: raid_log, raid_report; felület: raidLog.
+  A raids.report mostantól a napot (day) és a parancsot (tactic) is tárolja; a GAME_RAID_REPORTS-nál régebbiekből a fighters, rounds és foes törlődik.
+  Váltságnál a report {day, tribute}. Ahol nincs feljegyzett nap, a levél napja, annak híján az őrszemek jelzésének napja látszik („kb.”).

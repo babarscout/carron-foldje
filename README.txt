@@ -439,3 +439,8 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - Új nyersanyag a rubin, az ametiszt pedig új képet kapott. Az ametiszt a 3. szintű kutatásoktól kell, a rubin a 4. szintűektől:
   Vízvezeték, Fogazás, Pikkelypáncél és Tábori rend 1-1, A gall háború jegyzetei 2 darab.
 - Mindkét drágakő hegyi bányászatból jön (a rubin feleakkora eséllyel), vagy egy barlang legveszélyesebb útjának végén várja a szakaszt.
+
+0.41.1 – Támadásnapló
+- A Védelem oldal tetején új gomb nyílik: „Eddigi támadások”. Hónapok szerint, a legfrissebbel kezdve sorolja fel az összes betörést: dátum, törzs,
+  létszám, eredmény, zsákmány vagy veszteség, sebesültek. A korábbi „Eddigi védelem” kártya megszűnt.
+- A negyven legutóbbi csata teljes jelentése is megnyitható innen. A régebbiekből az összefoglaló marad meg.

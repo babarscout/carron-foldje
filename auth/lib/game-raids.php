@@ -171,13 +171,44 @@ function game_raid_held(array $result): bool
     return $result['win'] || !$result['broke'];
 }
 
+/** Ennyi csata teljes jelentése marad meg a támadásnaplóban; a régebbiekből a dátum, a törzs, az eredmény és a veszteség. */
+const GAME_RAID_REPORTS = 40;
+
+/** A támadásnapló: minden eddigi betörés, a legfrissebb elöl. approx: a pontos nap nincs feljegyezve, az őrszemek jelzésének napja látszik. */
+function game_raid_log(PDO $pdo): array
+{
+    // A napló előtti csaták napját a róluk szóló levél őrizte meg.
+    $mail = $pdo->query("SELECT at,day,body FROM letters WHERE kind='raid'")->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
+    $list = [];
+    foreach ($pdo->query("SELECT id,tribe,strength,seen_day,arrive_at,status,report FROM raids WHERE status<>'coming' ORDER BY id DESC")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $x = json_decode((string) $r['report'], true) ?: [];
+        $letter = $mail[$r['arrive_at']] ?? null;
+        $known = $x['day'] ?? $letter['day'] ?? null;
+        $day = (int) ($known ?? $r['seen_day']);
+        $full = isset($x['fighters']);
+        $list[] = ['id' => (int) $r['id'], 'day' => $day, 'date' => game_date_text($day), 'approx' => $known === null, 'tribe' => $r['tribe'], 'strength' => (int) $r['strength'], 'status' => $r['status'], 'demo' => game_raid_is_demo($r),
+            'tribute' => $x['tribute'] ?? null, 'report' => $full, 'text' => isset($x['lines']) ? '' : (string) ($letter['body'] ?? '')]
+            + (isset($x['lines']) ? ['slain' => $x['slain'], 'lines' => $x['lines'], 'wounded' => count($x['wounded']), 'tactic' => GAME_TACTICS[$x['tactic'] ?? ''][0] ?? ''] : []);
+    }
+    return $list;
+}
+
+/** Egy régi csata teljes jelentése a naplóból. */
+function game_raid_log_report(PDO $pdo, int $id): array
+{
+    $q = $pdo->prepare("SELECT report FROM raids WHERE id=? AND status IN ('won','lost')");
+    $q->execute([$id]);
+    $report = json_decode((string) $q->fetchColumn(), true);
+    return isset($report['fighters']) ? $report : throw new RuntimeException('Erről a csatáról már nincs meg a részletes jelentés.');
+}
+
 /** A közelgő betörés minden adata a felületnek. */
 function game_raid_view(PDO $pdo): array
 {
     $raid = game_raid_current($pdo);
     $last = $pdo->query("SELECT id,tribe,status,arrive_at,report FROM raids WHERE status IN ('won','lost') ORDER BY id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC) ?: null;
     if ($last) $last['report'] = json_decode((string) $last['report'], true);
-    $view = ['camp' => game_camp_view($pdo), 'coming' => null, 'order' => game_raid_order($pdo), 'last' => $last, 'works' => game_works($pdo), 'palisade' => game_state_int($pdo, 'palisade'), 'won' => (int) $pdo->query("SELECT COUNT(*) FROM raids WHERE status='won'")->fetchColumn(), 'defenders' => count(game_defenders($pdo))];
+    $view = ['camp' => game_camp_view($pdo), 'coming' => null, 'order' => game_raid_order($pdo), 'last' => $last, 'count' => (int) $pdo->query("SELECT COUNT(*) FROM raids WHERE status<>'coming'")->fetchColumn(), 'works' => game_works($pdo), 'palisade' => game_state_int($pdo, 'palisade'), 'won' => (int) $pdo->query("SELECT COUNT(*) FROM raids WHERE status='won'")->fetchColumn(), 'defenders' => count(game_defenders($pdo))];
     if (!$raid) return $view;
     $demo = game_raid_is_demo($raid);
     $view['defenders'] = count(game_defenders($pdo, $demo));
@@ -298,9 +329,9 @@ function game_process_raids(PDO $pdo, string $now): void
         if ($wall) $lines[] = 'a palánk egy szintet romlott';
     }
     if (!$demo && $army = game_add_army_xp($pdo, GAME_ARMY_XP[$held ? 'raid' : 'raid_lost'])) $lines[] = '+' . $army . ' hadsereg-tapasztalat';
-    $report = ['demo' => $demo, 'won' => $held, 'fled' => $held && !$result['win'], 'tribe' => $raid['tribe'], 'strength' => (int) $raid['strength'], 'foes' => game_raid_band($s['foes'], $result['left']), 'slain' => $slain, 'lines' => $lines, 'fighters' => $fighters, 'wounded' => $wounded, 'bruised' => $bruised, 'allies' => $s['allies'], 'rounds' => $result['rounds']];
+    $report = ['day' => game_state_int($pdo, 'day_counter'), 'tactic' => $raid['tactic'], 'demo' => $demo, 'won' => $held, 'fled' => $held && !$result['win'], 'tribe' => $raid['tribe'], 'strength' => (int) $raid['strength'], 'foes' => game_raid_band($s['foes'], $result['left']), 'slain' => $slain, 'lines' => $lines, 'fighters' => $fighters, 'wounded' => $wounded, 'bruised' => $bruised, 'allies' => $s['allies'], 'rounds' => $result['rounds']];
     $pdo->prepare('UPDATE raids SET status=?,report=? WHERE id=?')->execute([$held ? 'won' : 'lost', json_encode($report, JSON_UNESCAPED_UNICODE), $raid['id']]);
-    $pdo->exec("UPDATE raids SET report=NULL WHERE id<(SELECT MAX(id) FROM raids)");
+    $pdo->exec("UPDATE raids SET report=json_remove(report,'$.fighters','$.rounds','$.foes') WHERE json_type(report,'$.fighters') IS NOT NULL AND id NOT IN (SELECT id FROM raids WHERE json_type(report,'$.fighters') IS NOT NULL ORDER BY id DESC LIMIT " . GAME_RAID_REPORTS . ')');
     game_mail($pdo, $at, 'raid', $demo ? ($held ? 'Elűztétek a portyázót' : 'A portyázó átjutott') : ($held ? 'Visszavert barbár betörés' : 'Barbárok törtek be a helyőrségbe'), game_raid_story($report), 'defence', $report);
     game_log_event($pdo, $at, $held ? 'pay' : 'warning', ($held ? 'Visszavertétek a betörést! ' : 'A támadók betörtek a helyőrségbe. ') . $raid['tribe'] . ': ' . implode(', ', $lines) . '.' . ($wounded ? ' Kórházba került: ' . implode(', ', array_column($wounded, 'name')) . '.' : ''));
 }
