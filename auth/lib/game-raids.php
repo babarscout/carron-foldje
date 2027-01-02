@@ -21,14 +21,14 @@ const GAME_RAID_SCALE = ['base' => 24, 'follow' => 0.5];
 /** A palánk szintenként ennyi védelmet ad, és ennyivel gyengíti a támadók csapásait. */
 const GAME_PALISADE = ['max' => 5, 'log' => 4, 'csp' => 4, 'defense' => 2, 'weaken' => 0.07];
 /**
- * Védművek a palánk mellett. Költség: a hozzávalók és a CSP szorozva a következő szinttel. need: [mi kell hozzá, hányadik szint].
+ * Védművek a palánk mellett. Költség: a hozzávalók és a CSP szorozva a következő szinttel; flat: minden darab ugyanannyiba kerül. need: [mi kell hozzá, hányadik szint].
  * Hatás szintenként, ha a palánkon védekeztek: ranged = a lövészek támadása, slow = a támadók gyorsasága és csapásai, hp = a támadók életereje.
  */
 const GAME_WORKS = [
-    'tower' => ['name' => 'Őrtornyok', 'one' => 'őrtorony', 'max' => 4, 'items' => ['log' => 3, 'rope' => 1], 'csp' => 3, 'need' => ['palisade', 1], 'group' => 'defence', 'ranged' => 0.08, 'text' => 'Magasról messzebbre száll a nyíl: a lövészek támadása tornyonként 8%-kal nő.'],
-    'ditch' => ['name' => 'Árok', 'one' => 'árok', 'max' => 3, 'items' => [], 'csp' => 5, 'need' => ['palisade', 1], 'group' => 'defence', 'slow' => 0.04, 'text' => 'A mélyebb árokban lelassul a roham: a támadók szintenként lassabbak, és 4%-kal gyengébbet ütnek. Csak ásni kell, anyag nem fogy.'],
+    'tower' => ['name' => 'Őrtornyok', 'one' => 'őrtorony', 'max' => 8, 'flat' => true, 'items' => ['log' => 4, 'rope' => 1], 'csp' => 4, 'need' => ['palisade', 1], 'group' => 'defence', 'ranged' => 0.04, 'text' => 'Magasról messzebbre száll a nyíl: a lövészek támadása tornyonként 4%-kal nő. Egyesével épülnek a falra, a négy saroktorony közé.'],
+    'ditch' => ['name' => 'Árok', 'one' => 'árok', 'max' => 3, 'steps' => ['Sekély árok', 'Mély árok', 'Vizes árok'], 'items' => [], 'csp' => 5, 'need' => ['palisade', 1], 'group' => 'defence', 'slow' => 0.04, 'text' => 'A mélyebb árokban lelassul a roham: a támadók szintenként lassabbak, és 4%-kal gyengébbet ütnek. Előbb sekély, aztán mély, végül vizes árok lesz belőle. Csak ásni kell, anyag nem fogy.'],
     'abatis' => ['name' => 'Szöges fák', 'one' => 'szöges fák', 'max' => 3, 'items' => ['log' => 3], 'csp' => 3, 'need' => ['palisade', 1], 'group' => 'defence', 'hp' => 0.05, 'text' => 'Kihegyezett ágú, ledöntött fák gyűrűje a tábor körül. A támadók szintenként 5% életerőt veszítenek, mire a palánkhoz érnek.'],
-    'catapult' => ['name' => 'Katapult', 'one' => 'katapult', 'max' => 2, 'items' => ['log' => 6, 'rope' => 3, 'iron_ore' => 3], 'csp' => 10, 'need' => ['tower', 2], 'group' => 'siege', 'text' => 'Ostromgép. A palánk védelmében nem vesz részt: a későbbi ostromokhoz készíted elő.'],
+    'catapult' => ['name' => 'Katapult', 'one' => 'katapult', 'max' => 2, 'items' => ['log' => 6, 'rope' => 3, 'iron_ore' => 3], 'csp' => 10, 'need' => ['tower', 4], 'group' => 'siege', 'text' => 'Ostromgép. A palánk védelmében nem vesz részt: a későbbi ostromokhoz készíted elő.'],
 ];
 const GAME_TACTICS = [
     'wall' => ['Védelem a palánkon', 'A katonák a palánk mögül harcolnak. A palánk, a tornyok, az árok és a szöges fák minden szintje véd.'],
@@ -128,6 +128,15 @@ function game_works(PDO $pdo): array
     return $list;
 }
 
+/** 0.39 óta minden őrtorony külön épül: a régi mentések egy toronyszintje két tornyot ér, így a hatása nem változik. */
+function game_tower_units(PDO $pdo): void
+{
+    if (game_state_int($pdo, 'tower_units')) return;
+    game_set_state($pdo, 'work_tower', (string) min(GAME_WORKS['tower']['max'], 2 * game_state_int($pdo, 'work_tower')));
+    game_set_state($pdo, 'tower_units', '1');
+    $pdo->exec("DELETE FROM game_state WHERE k IN ('tower_size','tower_set')");
+}
+
 /** Egy CSP-nyi munka egy védművön. */
 function game_build_work(PDO $pdo, string $key, bool $free): string
 {
@@ -136,10 +145,13 @@ function game_build_work(PDO $pdo, string $key, bool $free): string
     if ($n > $w['max']) throw new RuntimeException($w['name'] . ': ez már a legmagasabb szint.');
     if (!$free) game_require_research($pdo, $key, $n);
     [$need, $level] = $w['need'];
-    if (game_state_int($pdo, $need === 'palisade' ? 'palisade' : 'work_' . $need) < $level) throw new RuntimeException('Előbb kell hozzá: ' . ($need === 'palisade' ? 'palánk, ' : mb_strtolower(GAME_WORKS[$need]['name']) . ', ') . $level . '. szint.');
-    game_take_materials($pdo, 'build:work_' . $key, $free ? [] : array_map(static fn (int $x): int => $x * $n, $w['items']));
-    if (!game_pay_step($pdo, 'build:work_' . $key, $free ? 0 : $w['csp'] * $n)) return '';
+    if (game_state_int($pdo, $need === 'palisade' ? 'palisade' : 'work_' . $need) < $level) throw new RuntimeException('Előbb kell hozzá: ' . ($need === 'palisade' ? 'palánk, ' : mb_strtolower(GAME_WORKS[$need]['name']) . ', ') . $level . ($need === 'tower' ? ' db.' : '. szint.'));
+    $times = empty($w['flat']) ? $n : 1;
+    game_take_materials($pdo, 'build:work_' . $key, $free ? [] : array_map(static fn (int $x): int => $x * $times, $w['items']));
+    if (!game_pay_step($pdo, 'build:work_' . $key, $free ? 0 : $w['csp'] * $times)) return '';
     game_set_state($pdo, 'work_' . $key, (string) $n);
+    if (!empty($w['flat'])) return 'Elkészült egy új ' . $w['one'] . '. Most ' . $n . ' áll a saroktornyokon kívül.';
+    if (isset($w['steps'])) return 'Elkészült: ' . mb_strtolower($w['steps'][$n - 1]) . '.';
     return $w['name'] . ': elkészült ' . ($n === 1 ? 'az ' : 'a ') . $n . '. szint.';
 }
 

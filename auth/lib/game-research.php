@@ -15,7 +15,7 @@ const GAME_RESEARCH_RULES = ['faster' => 6, 'slots' => [1 => 1, 3 => 2, 5 => 3],
 const GAME_RESEARCH_GATES = [
     'warehouse' => [4 => 'joinery', 7 => 'cement'], 'barracks' => [8 => 'joinery'], 'smithy' => [6 => 'bellows', 8 => 'steel'],
     'stable' => [4 => 'fodder', 7 => 'breeding'], 'training' => [6 => 'manual'], 'hospital' => [8 => 'scalpel', 11 => 'galen'],
-    'palisade' => [4 => 'scaffold'], 'tower' => [3 => 'scaffold'], 'catapult' => [1 => 'torsion'],
+    'palisade' => [4 => 'scaffold'], 'tower' => [5 => 'scaffold'], 'catapult' => [1 => 'torsion'],
 ];
 /** Kiegészítők: egy darabra egy kerülhet. group: mire való; tag: a tárgy nevében; stats: amennyivel többet ad. level: a műhely szintje. */
 const GAME_FITS = [
@@ -35,7 +35,7 @@ const GAME_FITS = [
 const GAME_RESEARCH = [
     'build' => ['name' => 'Építészet', 'text' => 'Új épületek és magasabb szintek.', 'list' => [
         'joinery' => ['name' => 'Ácskötések', 'text' => 'Fecskefark és csap: szög nélkül is tart.', 'icon' => 'saw', 'at' => [3, 1], 'level' => 1, 'need' => [], 'hours' => 12, 'csp' => 4, 'gold' => 40, 'items' => [], 'gain' => ['build' => 5], 'opens' => 'A Raktár a 4. szinttől, a Laktanya a 8. szinttől tovább fejleszthető.'],
-        'scaffold' => ['name' => 'Állványzat', 'text' => 'Magasabbra csak az épít, aki fel is tud mászni.', 'icon' => 'tower', 'at' => [3, 2], 'level' => 1, 'need' => ['joinery'], 'hours' => 20, 'csp' => 6, 'gold' => 80, 'items' => [], 'opens' => 'A Palánk a 4., az Őrtornyok a 3. szinttől tovább építhetők.'],
+        'scaffold' => ['name' => 'Állványzat', 'text' => 'Magasabbra csak az épít, aki fel is tud mászni.', 'icon' => 'tower', 'at' => [3, 2], 'level' => 1, 'need' => ['joinery'], 'hours' => 20, 'csp' => 6, 'gold' => 80, 'items' => [], 'opens' => 'A Palánk a 4. szinttől tovább építhető, és négynél több Őrtorony állhat.'],
         'cement' => ['name' => 'Római beton', 'text' => 'Mész, vulkáni hamu, víz. Víz alatt is megköt.', 'icon' => 'wall', 'at' => [2, 3], 'level' => 2, 'need' => ['scaffold'], 'hours' => 36, 'csp' => 9, 'gold' => 140, 'items' => [], 'gain' => ['store' => 10], 'opens' => 'A Raktár a 7. szinttől tovább fejleszthető.'],
         'torsion' => ['name' => 'Csavart ínköteg', 'text' => 'Az erő nem a fában van, hanem a kötélben.', 'icon' => 'bow', 'at' => [4, 3], 'level' => 3, 'need' => ['scaffold'], 'hours' => 48, 'csp' => 12, 'gold' => 250, 'items' => ['gem' => 1], 'opens' => 'Megépíthető a Katapult.'],
         'aqueduct' => ['name' => 'Vízvezeték', 'text' => 'Mérföldekről hozza a tiszta vizet, csak a lejtés hajtja.', 'icon' => 'column', 'at' => [3, 4], 'level' => 4, 'need' => ['cement', 'torsion'], 'all' => true, 'hours' => 72, 'csp' => 16, 'gold' => 400, 'items' => ['gem' => 2], 'gain' => ['payday' => 1, 'heal' => 10, 'field' => 1], 'opens' => ''],

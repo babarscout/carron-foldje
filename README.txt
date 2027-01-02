@@ -409,3 +409,11 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 - Az egyik gomb 50%-kal növeli a tábor tornyait (kétszer nyomható, a végén kétszeres a méretük).
 - A másik gomb új tornyokat épít: először kettőt-kettőt az északi és a déli falra, aztán kettőt a kapu mellé, végül kettőt a kapuval szemben.
 - Az „Eredeti tornyok” gomb mindent visszaállít. Csak a saját tábor képe változik, a harcra nincs hatással.
+
+0.39 – Egyesével épülő őrtornyok, árok és vizes árok a tábor körül
+- A tábor képe köré rét került, a helyőrség nagyjából 10%-kal kisebb. Az árok három lépésben épül: sekély árok, mély árok, végül vizes árok
+  fahíddal. Mindegyik látszik a képen.
+- Az őrtornyok egyesével épülnek a négy saroktorony közé, legfeljebb nyolc. Egy torony 4 farönk, 1 kötél és 4 CSP, és 4%-kal növeli a lövészek
+  támadását. Négynél többhöz az Állványzat kutatás kell. A régi mentésekben minden toronyszint két tornyot ér, a hatás nem változott.
+- A palánk, az őrtornyok, az árok és a szöges fák építése az Építőudvarból a Védelem oldalra került. A tábor kapuja nyitja meg.
+- A fejlesztői fülről kikerültek a próbatornyok.

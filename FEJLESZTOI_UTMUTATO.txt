@@ -538,3 +538,10 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 - game_state: tower_size (0–2 = 1×, 1,5×, 2×), tower_set (0–3 adag új torony). Művelet: dev_towers (grow, add, reset), csak adminnak.
 - Képek: camp_tower_nw/ne/sw/se.webp, a camp_ground.webp-ből kivágva. Nagyított tornyoknál a camp_ground_bare.webp a háttér, abból hiányoznak a
   sarki tornyok. Helyek: CAMP_TOWERS (kép, közepe x, talpa y; negatív y = a teteje). Kirajzolás: campTowers, a közelebbi torony kerül felülre.
+
+0.39 – Védművek a kapunál, árok a képen
+- A tábor háttere camp_field_N.webp (1360×892, N = az árok szintje), rajta a camp_ground.webp (1220×752) 70 képponttal beljebb. A campAt ezt számolja,
+  a CAMP_SPOTS és a CAMP_TOWERS számai továbbra is a camp_ground képpontjai.
+- GAME_WORKS: a flat védmű minden darabja ugyanannyiba kerül (őrtorony, legfeljebb 8); a steps a szintek neve (árok). A CAMP_TOWERS sorrendje az építés
+  sorrendje, nyolc helye legyen, amíg a max 8. game_tower_units egyszer átváltja a régi toronyszinteket (tower_units jelző).
+- A dev_towers művelet, a tower_size, a tower_set és a camp_ground_bare.webp megszűnt.
