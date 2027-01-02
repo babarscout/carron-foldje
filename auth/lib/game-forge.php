@@ -125,7 +125,7 @@ function game_smith_need(PDO $pdo, int $level, string $plan): void
 /** A hozzávaló és a pénz az első ütemben fogy el, a CSP egyesével. Igaz, ha a munka elkészült. */
 function game_smith_work(PDO $pdo, string $job, array $rule): bool
 {
-    if (game_step_paid($pdo, $job) === 0) game_pay($pdo, (int) ceil($rule['gold'] * (1 - min(50, game_bonus($pdo, 'smithgold')) / 100)));
+    if (game_step_paid($pdo, $job) === 0) game_pay($pdo, (int) ceil($rule['gold'] * (1 - min(50, game_bonus($pdo, 'smithgold')) / 100)), 'Kovácsműhely');
     game_take_materials($pdo, $job, $rule['items']);
     if (!game_pay_step($pdo, $job, $rule['csp'])) return false;
     // Semmi sem vész kárba: néha minden hozzávaló visszakerül a raktárba.

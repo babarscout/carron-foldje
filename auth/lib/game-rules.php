@@ -113,24 +113,37 @@ function game_count(PDO $pdo, string $key, int $by = 1): void
 }
 
 /** Levonás egyetlen utasítással, így két egyszerre érkező kérés sem költheti el kétszer ugyanazt. */
-function game_spend(PDO $pdo, string $key, int $amount, string $error): void
+function game_spend(PDO $pdo, string $key, int $amount, string $error, string $why = ''): void
 {
     if (game_free_work()) return;
     $q = $pdo->prepare('UPDATE game_state SET v=CAST(v AS INTEGER)-? WHERE k=? AND CAST(v AS INTEGER)>=?');
     $q->execute([$amount, $key, $amount]);
     if ($q->rowCount() !== 1) throw new RuntimeException($error);
+    if ($key === 'gold') game_note_flow($pdo, 'gold', -$amount, $why);
 }
 
-/** Fizetés ezüstben; ha kevés a pénz, az üzenet megmondja, mennyi kell. */
-function game_pay(PDO $pdo, int $silver): void
+/** Fizetés ezüstben; ha kevés a pénz, az üzenet megmondja, mennyi kell. why: ez áll a napi összefoglalóban. */
+function game_pay(PDO $pdo, int $silver, string $why): void
 {
-    game_spend($pdo, 'gold', $silver, 'Nincs elég pénzed: ' . game_money($silver) . ' kell.');
+    game_spend($pdo, 'gold', $silver, 'Nincs elég pénzed: ' . game_money($silver) . ' kell.', $why);
 }
 
-/** Bevétel vagy veszteség ezüstben. */
-function game_add_gold(PDO $pdo, int $amount): void
+/** Bevétel vagy veszteség ezüstben. why: ez áll a napi összefoglalóban. */
+function game_add_gold(PDO $pdo, int $amount, string $why): void
 {
-    game_set_state($pdo, 'gold', (string) max(0, game_state_int($pdo, 'gold') + $amount));
+    $had = game_state_int($pdo, 'gold');
+    $now = max(0, $had + $amount);
+    game_set_state($pdo, 'gold', (string) $now);
+    game_note_flow($pdo, 'gold', $now - $had, $why);
+}
+
+/** Feljegyzi, miért változott a pénz (gold) vagy az ellátmány (supplies). A napi összefoglaló okonként összeadva mutatja, és utána tiszta lappal indul. */
+function game_note_flow(PDO $pdo, string $what, int $n, string $why): void
+{
+    if (!$n || $why === '') return;
+    $flow = json_decode((string) $pdo->query("SELECT v FROM game_state WHERE k='flow'")->fetchColumn(), true) ?: [];
+    $flow[$what][$why] = ($flow[$what][$why] ?? 0) + $n;
+    game_set_state($pdo, 'flow', json_encode($flow, JSON_UNESCAPED_UNICODE));
 }
 
 /** Napló: az idő múlásával történt események, hogy visszatéréskor lásd, mi történt. */

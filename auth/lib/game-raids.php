@@ -240,7 +240,7 @@ function game_process_raids(PDO $pdo, string $now): void
     $lines = [];
     if ($held) {
         $gold = $demo ? GAME_RAID_DEMO['gold'] : (int) round($slain * GAME_RAID_LOOT * ($raid['tactic'] === 'sortie' ? GAME_SORTIE['loot'] : 1));
-        game_add_gold($pdo, $gold);
+        game_add_gold($pdo, $gold, 'Zsákmány a visszavert betörésből');
         $lines[] = '+' . game_money($gold) . ' zsákmány';
         if (!$demo && random_int(1, 100) <= 35) {
             $slug = ['iron_ore', 'coal', 'rope', 'iron_ore'][random_int(0, 3)];
@@ -259,15 +259,16 @@ function game_process_raids(PDO $pdo, string $now): void
         if (!$demo) foreach ($fighters as $f) if ($f['id'] > 0) { if ($f['kills'] >= 2 && !in_array($f['name'], array_column($wounded, 'name'), true)) game_give_medal($pdo, $f['id'], 'vallaris', $at); break; }
     } elseif ($demo) {
         $gold = min(GAME_RAID_DEMO['gold'], game_state_int($pdo, 'gold'));
-        game_add_gold($pdo, -$gold);
+        game_add_gold($pdo, -$gold, 'A portyázó elszaladt vele');
         $lines = ['−' . game_money($gold), 'a portyázó elszaladt vele'];
     } else {
         // A raktár rejtekhelye megvédi a pénzt és az ellátmányt.
         $hidden = game_building_level($pdo, 'warehouse') >= 8;
         $gold = $hidden ? 0 : min(GAME_RAID_LOSS, intdiv(game_state_int($pdo, 'gold'), 4));
-        game_add_gold($pdo, -$gold);
+        game_add_gold($pdo, -$gold, 'A betörők elvitték');
         $food = $hidden ? 0 : min(3, (int) $pdo->query("SELECT qty FROM items WHERE slug='supplies'")->fetchColumn());
         $pdo->prepare("UPDATE items SET qty=qty-? WHERE slug='supplies'")->execute([$food]);
+        game_note_flow($pdo, 'supplies', -$food, 'A betörők elvitték');
         $wall = game_state_int($pdo, 'palisade');
         if ($wall) game_set_state($pdo, 'palisade', (string) ($wall - 1));
         game_change_morale($pdo, array_map('intval', $pdo->query('SELECT id FROM soldiers')->fetchAll(PDO::FETCH_COLUMN)), -4);

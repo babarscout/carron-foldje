@@ -187,7 +187,7 @@ function player_game_migrate_v25_to_v26(PDO $pdo): void
         $pdo->prepare('INSERT OR IGNORE INTO officer_skills(soldier_id,officer,trained_at) VALUES(?,?,?)')->execute([$id, $key, $now]);
         $pdo->prepare('UPDATE soldiers SET leader=1 WHERE id=?')->execute([$id]);
     }
-    if ($gold) game_add_gold($pdo, $gold);
+    if ($gold) game_add_gold($pdo, $gold, 'Változások a táborban');
     if ($csp) game_set_state($pdo, 'csp', (string) (game_state_int($pdo, 'csp') + $csp));
     if ($got || $gold || $csp) game_mail($pdo, $now, 'story', 'Változások a táborban', trim(($got ? 'A kovács a kész tervrajzaitokból elkészítette az első darabokat: ' . implode(', ', $got) . '. A raktárban találod őket. ' : '') . ($gold ? 'Ami pénzt megszűnt munkákra vagy félkész tárgyrajzokra költöttél, visszakaptad: ' . game_money($gold) . '. ' : '') . ($csp ? 'A befizetett CSP is visszajött: ' . $csp . '.' : '')), 'store');
     $pdo->prepare('INSERT INTO game_schema_migrations(version) VALUES (?)')->execute([26]);

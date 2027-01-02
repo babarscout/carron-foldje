@@ -89,7 +89,7 @@ function game_focus_done(PDO $pdo, string $now): string
     $text = [];
     foreach ($x['gain'] as $k => $n) $text[] = str_replace('{n}', (string) $n, GAME_BONUS_TEXT[$k]);
     game_log_event($pdo, $now, 'quest', 'Elértétek a célt: ' . $x['name'] . '.' . ($got ? ' ' . implode(', ', $got) . '.' : ''));
-    game_mail($pdo, $now, 'story', 'Elért cél: ' . $x['name'], $x['text'] . ' Mostantól állandóan hat: ' . implode('; ', $text) . '.' . ($got ? ' Azonnal megkaptátok: ' . implode(', ', $got) . '.' : '') . ' Jelöld ki a következő célt a Parancsnoki sátorban.', 'goals');
+    game_mail($pdo, $now, 'story', 'Elért cél: ' . $x['name'], $x['text'] . ' Mostantól állandóan hat: ' . implode('; ', $text) . '.' . ($got ? ' Azonnal megkaptátok: ' . implode(', ', $got) . '.' : '') . ' Jelöld ki a következő célt a Tisztikarban.', 'goals');
     return 'Elértétek a célt: ' . $x['name'] . '.';
 }
 
@@ -98,7 +98,7 @@ function game_give(PDO $pdo, array $list): array
 {
     $got = [];
     foreach ($list as $what => $n) {
-        if ($what === 'gold') { game_add_gold($pdo, $n); $got[] = '+' . game_money($n); }
+        if ($what === 'gold') { game_add_gold($pdo, $n, 'Célok és rendeletek'); $got[] = '+' . game_money($n); }
         elseif ($what === 'fame') { game_set_state($pdo, 'fame', (string) (game_state_int($pdo, 'fame') + $n)); $got[] = '+' . $n . ' hírnév'; }
         elseif ($what === 'csp') { game_set_state($pdo, 'csp', (string) (game_state_int($pdo, 'csp') + $n)); $got[] = '+' . $n . ' CSP'; }
         elseif ($what === 'army_xp') { game_set_state($pdo, 'army_xp', (string) (game_state_int($pdo, 'army_xp') + $n)); $got[] = '+' . $n . ' hadsereg-tapasztalat'; }
@@ -147,7 +147,7 @@ function game_issue_decree(PDO $pdo, string $key): string
     if (($wait = ($list[$key]['rest'] ?? 0) - $day) > 0) throw new RuntimeException('Ezt a rendeletet nemrég adtad ki. ' . $wait . ' nap múlva lehet újra.');
     if ($d['days'] && count(array_filter($list, static fn (array $x): bool => $x['until'] > $day)) >= GAME_DECREE_SLOTS) throw new RuntimeException('Egyszerre legfeljebb ' . GAME_DECREE_SLOTS . ' rendelet lehet érvényben.');
     foreach ($d['pay'] as $what => $n) {
-        if ($what === 'gold') game_pay($pdo, $n);
+        if ($what === 'gold') game_pay($pdo, $n, 'Rendeletek');
         elseif ($what === 'army_xp') game_pay_army($pdo, $n);
         else game_spend($pdo, $what, $n, 'Nincs elég ' . ($what === 'csp' ? 'CSP' : 'hírneved') . ': ' . $n . ' kell.');
     }
@@ -213,7 +213,7 @@ function game_send_spy(PDO $pdo, string $tribe): string
     if (isset($list[$tribe])) throw new RuntimeException('Ennél a törzsnél már van embered.');
     if (count($list) >= game_spy_slots($pdo)) throw new RuntimeException('Most ' . game_spy_slots($pdo) . ' kémed lehet egyszerre. Előbb hívd vissza a másikat.');
     game_spend($pdo, 'csp', GAME_SPY['csp'], 'Nincs elég CSP: ' . GAME_SPY['csp'] . ' kell.');
-    game_pay($pdo, GAME_SPY['gold']);
+    game_pay($pdo, GAME_SPY['gold'], 'Kém küldése');
     game_set_state($pdo, 'spies', json_encode($list + [$tribe => 0], JSON_UNESCAPED_UNICODE));
     return 'A kém elindult. ' . $tribe . ': naponta többet tudtok majd róluk.';
 }
@@ -250,7 +250,7 @@ function game_spy_day(PDO $pdo, string $now): void
     $next = game_next_raid($pdo);
     foreach ($list as $tribe => $known) {
         if (game_state_int($pdo, 'gold') < GAME_SPY['keep']) { unset($list[$tribe]); game_log_event($pdo, $now, 'warning', 'Nem jutott pénz a kémre, ezért otthagyta a munkát: ' . $tribe . '.'); continue; }
-        game_add_gold($pdo, -GAME_SPY['keep']);
+        game_add_gold($pdo, -GAME_SPY['keep'], 'Kémek napi fizetése');
         if (random_int(1, 100) <= GAME_SPY['risk']) { unset($list[$tribe]); game_log_event($pdo, $now, 'warning', 'Lebukott a kémed, de ép bőrrel hazaért: ' . $tribe . '.'); continue; }
         $list[$tribe] = min(100, $known + GAME_SPY['daily'] + game_bonus($pdo, 'spy'));
         if ($next && $next['tribe'] !== $tribe && $list[$tribe] >= GAME_SPY['who'] && !in_array($tribe, $next['clear'], true)) {

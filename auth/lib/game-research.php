@@ -156,7 +156,7 @@ function game_study(PDO $pdo, string $key): string
     if (($why = game_tree_blocked(game_research_list(), $t, $s['done'])) !== '') throw new RuntimeException($why);
     game_research_room($pdo, $s);
     $job = 'study:' . $key;
-    if (game_step_paid($pdo, $job) === 0) { game_pay_army($pdo, GAME_TECH_ARMY[$key] ?? 0); game_pay($pdo, (int) ceil($t['gold'] * (1 - game_bonus($pdo, 'studygold') / 100))); }
+    if (game_step_paid($pdo, $job) === 0) { game_pay_army($pdo, GAME_TECH_ARMY[$key] ?? 0); game_pay($pdo, (int) ceil($t['gold'] * (1 - game_bonus($pdo, 'studygold') / 100)), 'Kutatás'); }
     game_take_materials($pdo, $job, $t['items']);
     if (!game_pay_step($pdo, $job, $t['csp'])) return '';
     return game_research_run($pdo, $s, ['key' => $key], (int) round($t['hours'] * game_research_factor($pdo)), $t['name']);
@@ -202,7 +202,7 @@ function game_draft(PDO $pdo, string $plan): string
     $d = game_drafts($pdo)[$plan] ?? throw new RuntimeException('Ezt a rajzot most nem tudjátok kidolgozni.');
     game_research_need($pdo, 1);
     game_research_room($pdo, $s);
-    if (game_step_paid($pdo, 'study:page:' . $plan) === 0) game_pay($pdo, $d['gold']);
+    if (game_step_paid($pdo, 'study:page:' . $plan) === 0) game_pay($pdo, $d['gold'], 'Tervrajz kidolgozása');
     if (!game_pay_step($pdo, 'study:page:' . $plan, $d['csp'])) return '';
     return game_research_run($pdo, $s, ['key' => 'page', 'plan' => $plan, 'gold' => $d['gold']], $d['hours'], 'egy lap ehhez: ' . game_plan_info($plan)['name']);
 }
@@ -220,7 +220,7 @@ function game_process_research(PDO $pdo, string $now): void
         if ($r['key'] === 'page') {
             $p = game_plan_info($r['plan']);
             if ((game_plans($pdo)[$r['plan']] ?? 0) >= $p['pages']) {
-                game_add_gold($pdo, (int) ($r['gold'] ?? 0));
+                game_add_gold($pdo, (int) ($r['gold'] ?? 0), 'Feleslegessé vált rajz ára vissza');
                 game_mail($pdo, $r['until'], 'research', 'Feleslegessé vált rajz', 'Mire a tudósok végeztek, máshonnan is megkaptátok az utolsó lapot ehhez: ' . $p['name'] . '. Az árát visszakaptad: ' . game_money((int) ($r['gold'] ?? 0)) . '.', 'research');
                 continue;
             }

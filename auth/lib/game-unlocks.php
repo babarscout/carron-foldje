@@ -29,7 +29,7 @@ const GAME_LOCKS = [
     'campaign' => ['name' => 'Hadjáratok', 'xp' => 96, 'page' => 'campaign', 'text' => 'Egységeket küldhetsz a provinciákba pénzért és tapasztalatért. A műhelyben kereket és szekeret is készíthetsz hozzá.'],
     'decree' => ['name' => 'Rendeletek', 'xp' => 106, 'page' => 'command', 'text' => 'Néhány napig ható parancsokat adhatsz ki: dupla őrséget betörés előtt, erőltetett menetet hosszú út előtt, ünnepet a fáradt katonáknak.'],
     'career' => ['name' => 'Karrier Rómában', 'xp' => 117, 'page' => 'command', 'text' => 'Az eddig gyűjtött hírneveddel rangot, leveleket és pártfogót szerezhetsz Rómában.'],
-    'focus' => ['name' => 'A helyőrség céljai', 'xp' => 128, 'page' => 'command', 'text' => 'Eldöntheted, mivé legyen a tábor. A kiválasztott cél magától halad, és az előnye örökre megmarad.'],
+    'focus' => ['name' => 'A helyőrség céljai', 'how' => 'Akkor választhattok célt, amikor a Tisztikarban mind a négy beosztásnak van tisztje.', 'page' => 'officers', 'text' => 'Eldöntheted, mivé legyen a tábor. A kiválasztott cél magától halad, és az előnye örökre megmarad.'],
     'depot' => ['name' => 'Előretolt raktár', 'xp' => 139, 'page' => 'map2', 'text' => 'Raktárt építhettek a távoli vidékeken, így a tábortól messze sem gyengülnek a szakaszaitok.'],
     'mountain' => ['name' => 'A hegy mélye', 'xp' => 150, 'page' => 'map2', 'text' => 'Bemerészkedhettek a hegyi járatokba. Goblinok és orkok várnak ott, erősebbek minden vadállatnál, de a kincsük is nagyobb.'],
 ];
@@ -86,6 +86,7 @@ function game_lock_ready(PDO $pdo, string $key, int $total): bool
     return match ($key) {
         'palisade' => (bool) $pdo->query('SELECT 1 FROM raids LIMIT 1')->fetchColumn(),
         'leader' => game_building_level($pdo, 'training') >= 3 && (int) $pdo->query('SELECT MAX(level) FROM soldiers')->fetchColumn() >= GAME_TRAININGS['leader']['level'],
+        'focus' => !array_diff_key(GAME_OFFICERS, game_officers($pdo)),
         default => true,
     };
 }
@@ -99,6 +100,12 @@ function game_unlocks_refresh(PDO $pdo): void
         $open = array_values(array_unique([...$open, ...GAME_LOCKS_NEW]));
         if ($known !== false) game_set_state($pdo, 'unlocked', json_encode($open));
         game_set_state($pdo, 'lock_set', '36');
+    }
+    // A célok 0.38 óta a tisztikar betöltésével nyílnak: a korábban XP-ért megnyitott lakat egyszer visszazárul. Az elért és a futó cél megmarad.
+    if (game_state_int($pdo, 'lock_set') < 38) {
+        $open = array_values(array_diff($open, ['focus']));
+        if ($known !== false) game_set_state($pdo, 'unlocked', json_encode($open));
+        game_set_state($pdo, 'lock_set', '38');
     }
     $total = game_commander_total($pdo);
     $new = array_values(array_filter(array_keys(GAME_LOCKS), static fn (string $k): bool => !in_array($k, $open, true) && game_lock_ready($pdo, $k, $total)));

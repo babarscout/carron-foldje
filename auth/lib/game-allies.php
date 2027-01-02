@@ -128,7 +128,7 @@ function game_reward_request(PDO $pdo, array $x): string
 {
     $pdo->prepare("UPDATE requests SET status='done' WHERE id=?")->execute([$x['id']]);
     game_change_relation($pdo, (int) $x['relation_id'], (int) $x['relation']);
-    game_add_gold($pdo, (int) $x['gold']);
+    game_add_gold($pdo, (int) $x['gold'], 'Szomszédok kérései');
     $fame = game_add_prestige($pdo, 'request');
     return $x['name'] . ' hálás a segítségért: +' . game_money((int) $x['gold']) . ', +' . $x['relation'] . ' kapcsolat, +' . $fame . ' hírnév.';
 }

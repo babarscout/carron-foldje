@@ -94,7 +94,7 @@ function game_journey_clear(PDO $pdo): void
 /** Egy tárgy vagy pénz hazavitele. @return string a nyereség szövege */
 function game_journey_gain(PDO $pdo, string $slug, int $qty): string
 {
-    if ($slug === 'gold') { game_add_gold($pdo, $qty); return '+' . game_money($qty); }
+    if ($slug === 'gold') { game_add_gold($pdo, $qty, 'Leletek az ösvényen'); return '+' . game_money($qty); }
     $q = $pdo->prepare('SELECT name FROM items WHERE slug=?');
     $q->execute([$slug]);
     $name = mb_strtolower((string) $q->fetchColumn());

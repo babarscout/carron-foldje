@@ -201,7 +201,7 @@ function game_route_reward(PDO $pdo): array
     $gold = (int) max(1, round(random_int(...$x['gold']) * ($evaded ? GAME_ROUTE_EVADED : 1)));
     $ally = game_joint_trip_end($pdo, true, $gold);
     $gold -= $ally['gold'] ?? 0;
-    game_add_gold($pdo, $gold);
+    game_add_gold($pdo, $gold, 'Végigjárt ösvények');
     if (($x['place'] ?? '') !== 'mountain') $x['xp'] = game_chance_round($x['xp'] * GAME_FOREST_XP);
     $up = game_award_xp($pdo, $ids, $x['xp']);
     game_award_commander_xp($pdo, $x['lead']);

@@ -119,7 +119,7 @@ function game_camp_attack(PDO $pdo, array $ids, int $squad): array
     game_after_battle($pdo, $kills, $x['win'], $bruised, $now);
     game_award_commander_xp($pdo, GAME_COMMANDER_XP['battle']);
     $lines = [];
-    if ($gold = $slain * GAME_CAMP['gold']) { game_add_gold($pdo, $gold); $lines[] = '+' . game_money($gold) . ' zsákmány'; }
+    if ($gold = $slain * GAME_CAMP['gold']) { game_add_gold($pdo, $gold, 'Zsákmány a betörők táborából'); $lines[] = '+' . game_money($gold) . ' zsákmány'; }
     if ($army = game_add_army_xp($pdo, GAME_ARMY_XP[$x['win'] ? 'camp' : 'camp_lost'])) $lines[] = '+' . $army . ' hadsereg-tapasztalat';
     if ($x['win']) {
         game_save_camp($pdo, null);

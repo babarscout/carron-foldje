@@ -90,7 +90,7 @@ function game_answer_letter(PDO $pdo, int $choice, bool $offer = false): string
     $key = (string) $pdo->query("SELECT v FROM game_state WHERE k='$from'")->fetchColumn();
     $answer = game_letter($pdo, $key)[2][$choice] ?? throw new RuntimeException('Erre a levélre már válaszoltál.');
     foreach ($answer[1] as $what => $n) {
-        if ($what === 'gold' || $what === 'csp') { game_spend($pdo, $what, $n, $what === 'gold' ? 'Nincs elég pénzed: ' . game_money($n) . ' kell.' : 'Nincs elég CSP: ' . $n . ' kell.'); continue; }
+        if ($what === 'gold' || $what === 'csp') { game_spend($pdo, $what, $n, $what === 'gold' ? 'Nincs elég pénzed: ' . game_money($n) . ' kell.' : 'Nincs elég CSP: ' . $n . ' kell.', 'Levelek Rómából'); continue; }
         $q = $pdo->prepare('UPDATE items SET qty=qty-? WHERE slug=? AND qty>=?');
         $q->execute([$n, $what, $n]);
         if ($q->rowCount() !== 1) throw new RuntimeException('Nincs ennyi a raktárban.');
@@ -98,7 +98,7 @@ function game_answer_letter(PDO $pdo, int $choice, bool $offer = false): string
     $got = [];
     foreach ($answer[2] as $what => $n) {
         if ($what === 'fame') game_set_state($pdo, 'fame', (string) (game_state_int($pdo, 'fame') + $n));
-        elseif ($what === 'gold') game_add_gold($pdo, $n);
+        elseif ($what === 'gold') game_add_gold($pdo, $n, 'Levelek Rómából');
         elseif ($what === 'xp') game_award_commander_xp($pdo, $n);
         elseif ($what === 'morale') game_change_morale($pdo, array_map('intval', $pdo->query('SELECT id FROM soldiers')->fetchAll(PDO::FETCH_COLUMN)), $n);
         $got[] = $what === 'gold' ? '+' . game_money($n) : '+' . $n . ' ' . ['fame' => 'hírnév', 'xp' => 'parancsnoki XP', 'morale' => 'morál'][$what];

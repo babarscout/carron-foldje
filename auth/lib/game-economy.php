@@ -9,7 +9,7 @@ function game_payday_income(PDO $pdo, string $now): void
     $gold += game_rank($pdo)['gold'] + (game_patron($pdo) === 'pallas' ? 40 : 0);
     $gold = (int) round($gold * (game_officer($pdo, 'quaestor') ? GAME_OFFICER_VALUES['income'] : 1) * (1 + game_bonus($pdo, 'income') / 100));
     $crates = game_store_item($pdo, 'supplies', intdiv((int) $pdo->query('SELECT COUNT(*) FROM veterans')->fetchColumn(), GAME_VETERANS_PER_CRATE));
-    if ($gold) game_add_gold($pdo, $gold);
+    if ($gold) game_add_gold($pdo, $gold, 'Heti bevétel: szerződések, Róma');
     $list = array_filter([$gold ? '+' . game_money($gold) . ' (szerződések, Róma)' : '', $crates ? '+' . $crates . ' láda ellátmány a letelepedett veteránoktól' : '']);
     if ($list) game_log_event($pdo, $now, 'pay', 'Heti bevétel: ' . implode(', ', $list) . '.');
 }
@@ -36,15 +36,16 @@ function game_process_payday(PDO $pdo, string $now): void
 
     $gold = game_state_int($pdo, 'gold');
     $paid = min($gold, $cost);
-    game_set_state($pdo, 'gold', (string) ($gold - $paid));
+    game_add_gold($pdo, -$paid, 'Heti zsold a katonáknak');
     $need = game_payday_need($pdo);
     $given = min($need, (int) $pdo->query("SELECT qty FROM items WHERE slug='supplies'")->fetchColumn());
     $pdo->prepare("UPDATE items SET qty=qty-? WHERE slug='supplies'")->execute([$given]);
+    game_note_flow($pdo, 'supplies', -$given, 'Heti fejadag a katonáknak');
 
     if ($paid === $cost && $given === $need) {
         $morale = GAME_PAYDAY_MORALE + game_relic_effects($pdo)['payday'] + (int) (game_building_level($pdo, 'barracks') >= 5) + (game_officer($pdo, 'signifer') ? GAME_OFFICER_VALUES['morale'] : 0) + game_bonus($pdo, 'payday');
         // Kamatozó kassza: a megmaradt pénz egy része, legfeljebb egy arany.
-        if ($more = min(100, intdiv(($gold - $paid) * game_bonus($pdo, 'interest'), 100))) { game_add_gold($pdo, $more); game_log_event($pdo, $now, 'pay', 'A kamatozó kassza megfialt: +' . game_money($more) . '.'); }
+        if ($more = min(100, intdiv(($gold - $paid) * game_bonus($pdo, 'interest'), 100))) { game_add_gold($pdo, $more, 'Kamatozó kassza'); game_log_event($pdo, $now, 'pay', 'A kamatozó kassza megfialt: +' . game_money($more) . '.'); }
         game_change_morale($pdo, $soldiers, $morale);
         game_log_event($pdo, $now, 'pay', 'Zsoldnap: −' . game_money($paid) . ', −' . $given . ' láda ellátmány. A katonák elégedettek, +' . $morale . ' morál.');
         return;

@@ -84,6 +84,7 @@ function game_process_work(PDO $pdo, string $now): void
         if ($w['kind'] === 'field') {
             $qty = count($ids) * (int) $w['yield'] + $skilled('farmer') + game_bonus($pdo, 'field');
             $stored = game_store_item($pdo, 'supplies', $qty);
+            game_note_flow($pdo, 'supplies', $stored, 'Munka a mezőkön');
             $names = $pdo->query('SELECT name FROM soldiers WHERE id IN (' . implode(',', $ids) . ') ORDER BY name')->fetchAll(PDO::FETCH_COLUMN);
             $text = implode(' és ', $names) . ' végzett a földeken: +' . $stored . ' láda ellátmány';
         } elseif ($w['kind'] === 'mine') {

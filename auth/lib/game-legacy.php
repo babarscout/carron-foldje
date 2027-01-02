@@ -88,11 +88,12 @@ function game_digest(PDO $pdo): ?array
     if (!$s || $s['day'] >= $day) return null;
     $q = $pdo->prepare("SELECT kind,message FROM game_events WHERE at>? AND message NOT LIKE 'Megnyílt:%' ORDER BY at,id");
     $q->execute([$s['at']]);
-    return ['days' => $day - $s['day'], 'gold' => game_state_int($pdo, 'gold') - $s['gold'], 'supplies' => (int) $pdo->query("SELECT qty FROM items WHERE slug='supplies'")->fetchColumn() - $s['supplies'], 'events' => $q->fetchAll(PDO::FETCH_ASSOC)];
+    return ['days' => $day - $s['day'], 'gold' => game_state_int($pdo, 'gold') - $s['gold'], 'supplies' => (int) $pdo->query("SELECT qty FROM items WHERE slug='supplies'")->fetchColumn() - $s['supplies'], 'flow' => (object) (json_decode((string) $pdo->query("SELECT v FROM game_state WHERE k='flow'")->fetchColumn(), true) ?: []), 'events' => $q->fetchAll(PDO::FETCH_ASSOC)];
 }
 
 function game_digest_seen(PDO $pdo): void
 {
+    game_set_state($pdo, 'flow', '');
     game_set_state($pdo, 'digest', json_encode(['day' => game_state_int($pdo, 'day_counter'), 'at' => game_simulated_time($pdo), 'gold' => game_state_int($pdo, 'gold'), 'supplies' => (int) $pdo->query("SELECT qty FROM items WHERE slug='supplies'")->fetchColumn()]));
 }
 

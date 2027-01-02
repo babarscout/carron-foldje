@@ -234,7 +234,7 @@ function game_learn_talent(PDO $pdo, string $key): string
 function game_reset_talents(PDO $pdo): string
 {
     if (!game_talents($pdo)) throw new RuntimeException('Még nincs mit újraosztani.');
-    game_pay($pdo, GAME_TALENT_RESET);
+    game_pay($pdo, GAME_TALENT_RESET, 'Képességek újraosztása');
     game_set_state($pdo, 'talents', '[]');
     game_set_state($pdo, 'army_xp', (string) (game_state_int($pdo, 'army_xp') + game_state_int($pdo, 'army_talents')));
     game_set_state($pdo, 'army_talents', '0');

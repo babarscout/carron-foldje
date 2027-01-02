@@ -71,7 +71,7 @@ function game_duty_day(PDO $pdo, int $day, string $now): void
         elseif ($key === 'optio') game_award_xp($pdo, game_defenders($pdo), $n);
         // Aki ettől meggyógyul, a következő órában már kiléphet a kórházból.
         elseif ($key === 'medicus') $pdo->exec('UPDATE wounds SET minutes=MAX(1,minutes-' . $n * 60 . ')');
-        else game_add_gold($pdo, $n);
+        else game_add_gold($pdo, $n, 'A quaestor feladata');
         game_award_xp($pdo, [(int) $man['id']], GAME_DUTY['xp']);
         game_log_event($pdo, $now, 'home', $man['name'] . ' (' . mb_strtolower(GAME_OFFICERS[$key]['name']) . ') ' . $d['done'] . ': ' . sprintf($d['gain'], $n) . '.');
     }

@@ -525,3 +525,11 @@ Mentésséma: marad 15; az új adatok a game_state táblában vannak.
 0.37.1 – GAME_FOREST_XP (game-battle.php)
 - Az erdei csaták közös XP-jének és az erdei út végén járó XP-nek a szorzója (1,15). Használja: game_fight_settle, game_route_reward, a felületen routeCard (rules.fight.forestXp).
 - A törtrészt a game_chance_round kerekíti véletlenszerűen, így az átlag pontos.
+
+0.38 – Pénznapló, célok lakatja, kapu
+- game_add_gold, game_pay: új, kötelező paraméter az ok (why); game_spend-nél pénz esetén az utolsó paraméter. Ez a szöveg látszik az összefoglalóban,
+  az azonos okok összeadódnak. A game_note_flow írja a game_state „flow” sorába (gold, supplies), a game_digest_seen üríti. Kirajzolás: flowList.
+  Ha máshol változtatod az ellátmányt, és látszódjon az oka, hívd meg a game_note_flow-t is.
+- GAME_LOCKS „focus”: nem XP, hanem a négy tiszt nyitja (game_lock_ready). A lock_set 38 egyszer visszazárja a régi mentésekben. Ha egyszer kinyílt,
+  egy tiszt felmentése után is nyitva marad. Fülek: officersTab ('posts' | 'goals').
+- Kapu: assets/camp_gate.webp a camp_ground.webp-ből kivágva, helye CAMP_SPOTS.defence. Ha a háttérkép kapuja változik, ezt is újra kell vágni.

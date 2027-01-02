@@ -189,7 +189,7 @@ function player_game_seed(PDO $pdo): void
     // Az istállót a játékos építi fel; akkor érkezik bele az első két ló.
     $pdo->exec("UPDATE game_buildings SET level=0 WHERE building_key='stable'");
     game_set_state($pdo, 'unlocked', '[]');
-    game_set_state($pdo, 'lock_set', '36');
+    game_set_state($pdo, 'lock_set', '38');
 }
 
 /** A személyes térkép alapállapota: a birodalom minden szárazföldi hexája. */

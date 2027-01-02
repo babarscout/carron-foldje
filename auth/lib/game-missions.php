@@ -111,7 +111,7 @@ function game_process_travel(PDO $pdo, string $now): void
             if ($n) $loot = ', +' . $n . ' farönk';
         } elseif ($e['terrain'] === 'mountain') {
             $n = random_int(5, 15);
-            game_add_gold($pdo, $n);
+            game_add_gold($pdo, $n, 'Felderítés');
             $loot = ', +' . game_money($n);
         } elseif ($e['terrain'] === 'plains') {
             $n = game_store_item($pdo, 'brushwood', random_int(1, 3) + game_backpack_extra($pdo, $ids));
@@ -142,7 +142,7 @@ function game_process_travel(PDO $pdo, string $now): void
         foreach ($horses as $horse) game_tire_horse($pdo, $horse, 20);
         if ($days > 0) {
             game_set_state($pdo, 'stat_campaigns', (string) (game_state_int($pdo, 'stat_campaigns') + 1));
-            game_add_gold($pdo, $reward['gold']);
+            game_add_gold($pdo, $reward['gold'], 'Hadjáratok');
             game_award_xp($pdo, $ids, $reward['xp']);
             game_add_prestige($pdo, 'campaign');
             // Egyetlen katona kevesebbet lát a háborúból, mint egy szakasz.
@@ -218,7 +218,7 @@ function game_process_loans(PDO $pdo, string $now): void
         if ($loan['due_at'] === '' || $loan['due_at'] > $now || $gold <= 0) continue;
         $paid = min($gold, $loan['amount']);
         $gold -= $paid;
-        game_set_state($pdo, 'gold', (string) $gold);
+        game_add_gold($pdo, -$paid, 'Kölcsön visszafizetése');
         if ($paid === $loan['amount']) {
             game_close_loan($pdo, $loan);
             game_log_event($pdo, $now, 'loan', 'Lejárt kölcsön visszafizetve (' . $loan['name'] . '): −' . game_money($paid) . '.');
@@ -258,7 +258,7 @@ function game_process_day(PDO $pdo, int $day, string $now): void
             $message = 'A helyőrség vezetője üdvözletét küldi.';
             if ($score >= 50 && random_int(1, 100) <= 35) {
                 $gift = random_int(2, 5) * 5;
-                game_add_gold($pdo, $gift);
+                game_add_gold($pdo, $gift, 'Szomszédok ajándéka');
                 $message = 'Barátságunk jeléül pénzt küldünk a helyőrségednek: ' . game_money($gift) . '.';
                 game_log_event($pdo, $now, 'diplomacy', $g['name'] . ' ajándékot küldött: +' . game_money($gift) . '.');
             }

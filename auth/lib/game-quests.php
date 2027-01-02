@@ -97,7 +97,7 @@ function game_quest_claim(PDO $pdo, array $q): string
     if (isset($rule['give'])) game_quest_give($pdo, [$rule['give'] => (int) $q['goal']]);
     $pdo->prepare("UPDATE quests SET status='claimed',claimed_day=? WHERE id=?")->execute([game_state_int($pdo, 'day_counter'), $q['id']]);
     $gold = game_quest_gold($pdo, (int) $q['reward'], $failed ? $level['broken'] : $level['pay']);
-    game_add_gold($pdo, $gold);
+    game_add_gold($pdo, $gold, 'Küldetések');
     game_award_commander_xp($pdo, $rule['xp']);
     $fame = game_add_prestige($pdo, $rule['fame']);
     $lost = $failed ? game_lose_fame($pdo, $level['fame']) : 0;
@@ -195,7 +195,7 @@ function game_urgent_finish(PDO $pdo): string
     game_set_state($pdo, 'urgent', '');
     game_set_state($pdo, 'urgent_next', (string) (game_state_int($pdo, 'day_counter') + GAME_URGENT_RULES['pause']));
     $gold = game_quest_gold($pdo, $u['gold'], 1);
-    game_add_gold($pdo, $gold);
+    game_add_gold($pdo, $gold, 'Sürgős kérések');
     game_change_relation($pdo, $u['relation'], GAME_URGENT_RULES['relation']);
     game_set_state($pdo, 'fame', (string) (game_state_int($pdo, 'fame') + GAME_URGENT_RULES['fame']));
     $page = game_plan_find($pdo, GAME_URGENT_RULES['plan'], 'sürgős segítség: ' . $u['name']);
@@ -409,7 +409,7 @@ function game_saga_step(PDO $pdo): string
     if ($v['goal'] && !$v['ready']) throw new RuntimeException('Ez még nincs kész: ' . $v['progress'] . '/' . $v['goal'] . ' ' . $v['unit'] . '.');
     if ($v['give']) game_quest_give($pdo, $v['give']);
     if ($v['csp'] && !game_pay_step($pdo, 'saga:' . $s['key'] . ':' . $s['step'], $v['csp'])) return '';
-    game_add_gold($pdo, GAME_SAGA_RULES['gold']);
+    game_add_gold($pdo, GAME_SAGA_RULES['gold'], 'Történetek');
     game_award_commander_xp($pdo, GAME_SAGA_RULES['xp']);
     game_saga_enter($pdo, $s, $s['step'] + 1);
     return $v['name'] . ': kész. +' . game_money(GAME_SAGA_RULES['gold']) . ', +' . GAME_SAGA_RULES['xp'] . ' parancsnoki XP.';
@@ -432,7 +432,7 @@ function game_saga_choose(PDO $pdo, int $choice): string
         if ($g) { game_change_relation($pdo, (int) $g['relation_id'], $gain['relation']); $got[] = '+' . $gain['relation'] . ' kapcsolat (' . $g['name'] . ')'; }
         else $gain['fame'] = ($gain['fame'] ?? 0) + 6;
     }
-    if (isset($gain['gold'])) { $gold = game_quest_gold($pdo, $gain['gold'], 1); game_add_gold($pdo, $gold); $got[] = '+' . game_money($gold); }
+    if (isset($gain['gold'])) { $gold = game_quest_gold($pdo, $gain['gold'], 1); game_add_gold($pdo, $gold, 'Történetek'); $got[] = '+' . game_money($gold); }
     if (isset($gain['fame'])) { game_set_state($pdo, 'fame', (string) (game_state_int($pdo, 'fame') + $gain['fame'])); $got[] = '+' . $gain['fame'] . ' hírnév'; }
     if (isset($gain['morale'])) { game_change_morale($pdo, $men, $gain['morale']); $got[] = ($gain['morale'] < 0 ? '−' : '+') . abs($gain['morale']) . ' morál mindenkinek'; }
     if (isset($gain['xp'])) { game_award_xp($pdo, $men, $gain['xp']); $got[] = '+' . $gain['xp'] . ' XP minden katonának'; }

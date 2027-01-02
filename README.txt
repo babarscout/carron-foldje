@@ -397,3 +397,10 @@ A régi mentések megnyitáskor maguktól frissülnek, előtte másolat készül
 0.37.1 – Több tapasztalat az erdőben
 - A katonák 15%-kal több tapasztalatot kapnak az erdei utakon: a csatákban és az út végén is. A hegyi utaké nem változott.
 - Az ösvény kártyája az átlagot mutatja (például +3,45 XP fejenként). Egész pont jár: ilyenkor hol 3, hol 4.
+
+0.38 – Miért változott a pénz, célok a Tisztikarban, kattintható kapu
+- A „Mi történt, amíg távol voltál?” ablak okonként felsorolja, mire ment el és miből jött a pénz, és miért változott az ellátmány.
+  Ami nincs feljegyezve, az Egyéb sorban áll.
+- A helyőrség céljai a Parancsnoki sátorból a Tisztikar oldalra kerültek, külön fülre. Célt akkor választhattok, amikor mind a négy
+  beosztásnak van tisztje. Az elért és a már futó célok megmaradnak.
+- A tábor képén a kapura kattintva nyílik meg a Védelem. Ha betörés közeleg, a kapun piros jel figyelmeztet.
